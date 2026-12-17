@@ -1,0 +1,249 @@
+{
+ "Quayside": {
+  "verts": 4232,
+  "tris": 6380,
+  "tiny": 0
+ },
+ "StoneCourses": {
+  "verts": 592,
+  "tris": 888,
+  "tiny": 0
+ },
+ "Reflections": {
+  "verts": 321,
+  "tris": 530,
+  "tiny": 0
+ },
+ "LanternRow": {
+  "verts": 4836,
+  "tris": 8680,
+  "tiny": 0
+ },
+ "Restaurant_Frame": {
+  "verts": 2560,
+  "tris": 4392,
+  "tiny": 0
+ },
+ "Loft_Frame": {
+  "verts": 2560,
+  "tris": 4392,
+  "tiny": 0
+ },
+ "Restaurant_Dougong": {
+  "verts": 2016,
+  "tris": 3024,
+  "tiny": 0
+ },
+ "Loft_Dougong": {
+  "verts": 2016,
+  "tris": 3024,
+  "tiny": 0
+ },
+ "Screens": {
+  "verts": 4912,
+  "tris": 7368,
+  "tiny": 0
+ },
+ "Loft_RoofDeck": {
+  "verts": 1480,
+  "tris": 2632,
+  "tiny": 0
+ },
+ "Loft_Clay": {
+  "verts": 7600,
+  "tris": 13204,
+  "tiny": 0
+ },
+ "EaveBand": {
+  "verts": 9560,
+  "tris": 15664,
+  "tiny": 0
+ },
+ "KitchenRoof": {
+  "verts": 2345,
+  "tris": 3934,
+  "tiny": 0
+ },
+ "Loft_Crest": {
+  "verts": 1892,
+  "tris": 3644,
+  "tiny": 0
+ },
+ "WaveCrest": {
+  "verts": 672,
+  "tris": 1312,
+  "tiny": 0
+ },
+ "TeahouseGallery": {
+  "verts": 4256,
+  "tris": 7152,
+  "tiny": 0
+ },
+ "FestivalSilks": {
+  "verts": 4554,
+  "tris": 6204,
+  "tiny": 0
+ },
+ "Steamer": {
+  "verts": 2059,
+  "tris": 3670,
+  "tiny": 0
+ },
+ "Pennant": {
+  "verts": 209,
+  "tris": 334,
+  "tiny": 0
+ },
+ "WineCounter": {
+  "verts": 5480,
+  "tris": 10288,
+  "tiny": 0
+ },
+ "Banquet": {
+  "verts": 5715,
+  "tris": 10062,
+  "tiny": 0
+ },
+ "LampBracket": {
+  "verts": 524,
+  "tris": 1020,
+  "tiny": 0
+ },
+ "Mooring": {
+  "verts": 508,
+  "tris": 908,
+  "tiny": 0
+ },
+ "Carp": {
+  "verts": 4498,
+  "tris": 6590,
+  "tiny": 0,
+  "angles": [
+   -4.0,
+   -3.75,
+   -3.5,
+   -3.25,
+   -3.0,
+   -2.75,
+   -2.5,
+   -2.25,
+   -2.0,
+   -1.75,
+   -1.5,
+   -1.25,
+   -1.0,
+   -0.75,
+   -0.5,
+   -0.25,
+   0.0,
+   0.25,
+   0.5,
+   0.75,
+   1.0,
+   1.25,
+   1.5,
+   1.75,
+   2.0,
+   2.25,
+   2.5,
+   2.75,
+   3.0,
+   3.25,
+   3.5,
+   3.75,
+   4.0
+  ],
+  "intersections": [
+   {},
+   {},
+   {},
+   {},
+   {},
+   {},
+   {},
+   {},
+   {},
+   {},
+   {},
+   {},
+   {},
+   {},
+   {},
+   {},
+   {},
+   {},
+   {},
+   {},
+   {},
+   {},
+   {},
+   {},
+   {},
+   {},
+   {},
+   {},
+   {},
+   {},
+   {},
+   {},
+   {}
+  ]
+ },
+ "Courtyard": {
+  "verts": 912,
+  "tris": 1180,
+  "tiny": 0
+ },
+ "LotusFerry": {
+  "verts": 308,
+  "tris": 236,
+  "tiny": 0
+ },
+ "RearGarden": {
+  "verts": 2350,
+  "tris": 1990,
+  "tiny": 0
+ },
+ "People": {
+  "verts": 4294,
+  "tris": 7800,
+  "tiny": 0,
+  "contacts": {
+   "Banquet": [
+    453,
+    [
+     [
+      -3.5,
+      -0.6000000238418579,
+      4.5
+     ],
+     [
+      -1.5,
+      -0.6000000238418579,
+      1.0
+     ],
+     [
+      -3.5,
+      -0.6000000238418579,
+      1.0
+     ],
+     [
+      -0.30000001192092896,
+      -1.0,
+      4.5
+     ],
+     [
+      1.7999999523162842,
+      1.2000000476837158,
+      4.5
+     ],
+     [
+      -3.299999952316284,
+      -0.699999988079071,
+      4.400000095367432
+     ]
+    ]
+   ]
+  }
+ }
+}

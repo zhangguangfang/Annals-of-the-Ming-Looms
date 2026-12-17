@@ -1,0 +1,263 @@
+{
+  "origin": "top_left",
+  "projection": "2:1 dimetric",
+  "azimuth_degrees": 45,
+  "elevation_degrees": 30,
+  "pixel_axes": {
+    "x": "right",
+    "y": "down"
+  },
+  "master": {
+    "size": [
+      1920,
+      1920
+    ],
+    "pivot": [
+      960,
+      1280
+    ],
+    "pixels_per_meter": 100
+  },
+  "runtime": {
+    "size": [
+      960,
+      960
+    ],
+    "pivot": [
+      480,
+      640
+    ],
+    "pixels_per_meter": 50
+  },
+  "alpha_bounds_format": "left_top_right_bottom_exclusive",
+  "images": [
+    {
+      "building": "Baifu",
+      "light": "Day",
+      "occupied": true,
+      "master_png": "Baifu.png",
+      "master_alpha_bounds": [
+        144,
+        468,
+        1778,
+        1734
+      ],
+      "game_png": "Baifu-Day.png",
+      "game_alpha_bounds": [
+        72,
+        233,
+        890,
+        867
+      ]
+    },
+    {
+      "building": "Baifu",
+      "light": "Day",
+      "occupied": false,
+      "master_png": "Baifu-Quiet.png",
+      "master_alpha_bounds": [
+        144,
+        468,
+        1778,
+        1734
+      ],
+      "game_png": "Baifu-Day-Quiet.png",
+      "game_alpha_bounds": [
+        72,
+        233,
+        890,
+        867
+      ]
+    },
+    {
+      "building": "Baifu",
+      "light": "Night",
+      "occupied": true,
+      "master_png": "Baifu-Night.png",
+      "master_alpha_bounds": [
+        144,
+        468,
+        1778,
+        1734
+      ],
+      "game_png": "Baifu-Night.png",
+      "game_alpha_bounds": [
+        72,
+        233,
+        890,
+        867
+      ]
+    },
+    {
+      "building": "Baifu",
+      "light": "Night",
+      "occupied": false,
+      "master_png": "Baifu-Night-Quiet.png",
+      "master_alpha_bounds": [
+        144,
+        468,
+        1778,
+        1734
+      ],
+      "game_png": "Baifu-Night-Quiet.png",
+      "game_alpha_bounds": [
+        72,
+        233,
+        890,
+        867
+      ]
+    },
+    {
+      "building": "Yunjian",
+      "light": "Day",
+      "occupied": true,
+      "master_png": "Yunjian.png",
+      "master_alpha_bounds": [
+        141,
+        165,
+        1833,
+        1734
+      ],
+      "game_png": "Yunjian-Day.png",
+      "game_alpha_bounds": [
+        70,
+        82,
+        917,
+        867
+      ]
+    },
+    {
+      "building": "Yunjian",
+      "light": "Day",
+      "occupied": false,
+      "master_png": "Yunjian-Quiet.png",
+      "master_alpha_bounds": [
+        141,
+        165,
+        1833,
+        1734
+      ],
+      "game_png": "Yunjian-Day-Quiet.png",
+      "game_alpha_bounds": [
+        70,
+        82,
+        917,
+        867
+      ]
+    },
+    {
+      "building": "Yunjian",
+      "light": "Night",
+      "occupied": true,
+      "master_png": "Yunjian-Night.png",
+      "master_alpha_bounds": [
+        141,
+        165,
+        1833,
+        1734
+      ],
+      "game_png": "Yunjian-Night.png",
+      "game_alpha_bounds": [
+        70,
+        83,
+        917,
+        867
+      ]
+    },
+    {
+      "building": "Yunjian",
+      "light": "Night",
+      "occupied": false,
+      "master_png": "Yunjian-Night-Quiet.png",
+      "master_alpha_bounds": [
+        141,
+        165,
+        1833,
+        1734
+      ],
+      "game_png": "Yunjian-Night-Quiet.png",
+      "game_alpha_bounds": [
+        70,
+        83,
+        917,
+        867
+      ]
+    },
+    {
+      "building": "Yudeng",
+      "light": "Day",
+      "occupied": true,
+      "master_png": "Yudeng-Day.png",
+      "master_alpha_bounds": [
+        152,
+        115,
+        1776,
+        1733
+      ],
+      "game_png": "Yudeng-Day.png",
+      "game_alpha_bounds": [
+        76,
+        57,
+        888,
+        867
+      ]
+    },
+    {
+      "building": "Yudeng",
+      "light": "Day",
+      "occupied": false,
+      "master_png": "Yudeng-Day-Quiet.png",
+      "master_alpha_bounds": [
+        152,
+        115,
+        1776,
+        1733
+      ],
+      "game_png": "Yudeng-Day-Quiet.png",
+      "game_alpha_bounds": [
+        76,
+        57,
+        888,
+        867
+      ]
+    },
+    {
+      "building": "Yudeng",
+      "light": "Night",
+      "occupied": true,
+      "master_png": "Yudeng.png",
+      "master_alpha_bounds": [
+        153,
+        115,
+        1776,
+        1733
+      ],
+      "game_png": "Yudeng-Night.png",
+      "game_alpha_bounds": [
+        76,
+        57,
+        888,
+        867
+      ]
+    },
+    {
+      "building": "Yudeng",
+      "light": "Night",
+      "occupied": false,
+      "master_png": "Yudeng-Quiet.png",
+      "master_alpha_bounds": [
+        153,
+        115,
+        1776,
+        1733
+      ],
+      "game_png": "Yudeng-Night-Quiet.png",
+      "game_alpha_bounds": [
+        76,
+        57,
+        888,
+        867
+      ]
+    }
+  ]
+}

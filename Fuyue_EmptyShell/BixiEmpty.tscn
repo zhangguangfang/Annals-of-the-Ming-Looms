@@ -1,0 +1,7 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="PackedScene" path="res://Fuyue_EmptyShell/Bixi-Animated.glb" id="1_bixi_empty"]
+
+[node name="BixiEmpty" type="Node3D"]
+
+[node name="TitanMotion" parent="." instance=ExtResource("1_bixi_empty")]

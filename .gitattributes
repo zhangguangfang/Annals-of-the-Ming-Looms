@@ -1,0 +1,17 @@
+# 《负岳》GitHub 协作仓库 — Git LFS 规则
+# 单文件超过 100MB 会被 GitHub 直接拒收，故把大型二进制交给 LFS。
+# 只托管真正的大文件类型，避免把每张 PNG 都变成 LFS 对象拖慢推送。
+
+*.blend   filter=lfs diff=lfs merge=lfs -text
+*.glb     filter=lfs diff=lfs merge=lfs -text
+*.rar     filter=lfs diff=lfs merge=lfs -text
+
+# Godot 文本文件保持 UTF-8，避免不同系统换行符冲突
+*.gd      text eol=lf
+*.gdshader text eol=lf
+*.tscn    text eol=lf
+*.tres    text eol=lf
+*.py      text eol=lf
+*.md      text eol=lf
+*.json    text eol=lf
+*.html    text eol=lf

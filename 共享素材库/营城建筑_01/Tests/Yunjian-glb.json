@@ -1,0 +1,21 @@
+{
+  "code": "Yunjian",
+  "path": "Yunjian.glb",
+  "bytes": 9280636,
+  "triangles": 84564,
+  "vertices": 126630,
+  "surfaces": 19,
+  "nodes": [
+    "Foundation",
+    "KoiWater",
+    "Garden",
+    "Timber",
+    "Roof",
+    "CloudScroll",
+    "WritingDesks",
+    "WelcomingPine",
+    "PurpleRain",
+    "People"
+  ],
+  "AO_samples": 14
+}

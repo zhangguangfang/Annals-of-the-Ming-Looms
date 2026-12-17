@@ -1,0 +1,21 @@
+{
+  "code": "Yudeng",
+  "path": "Yudeng.glb",
+  "bytes": 9235844,
+  "triangles": 136502,
+  "vertices": 187592,
+  "surfaces": 25,
+  "nodes": [
+    "Foundation",
+    "Reflections",
+    "LanternRow",
+    "Timber",
+    "Roof",
+    "FestivalSilks",
+    "Banquet",
+    "Carp",
+    "Garden",
+    "People"
+  ],
+  "AO_samples": 14
+}

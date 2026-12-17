@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>《负岳》山河三界图 · 大地图 v4.4 交互预览（逐关解封 · 雾散见景 · 全境清明长卷）</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0b0a0c; overflow: hidden;
+    font-family: "KaiTi", "STKaiti", "楷体", "Microsoft YaHei", sans-serif; }
+  #viewport { position: fixed; inset: 0; }
+  #stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; user-select: none; }
+  #bg { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+  #bgfull { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; pointer-events: none;
+    opacity: 0; transition: opacity 1.8s ease; will-change: opacity; }
+  .fog { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; pointer-events: none; opacity: 1; will-change: opacity, mask-image; }
+  .node { position: absolute; width: 360px; height: 326px; cursor: pointer; transition: transform .16s ease-out, filter .45s ease; transform-origin: 50% 56%; }
+  .node:hover { transform: scale(1.06); }
+  .node img { width: 100%; height: 100%; display: block; pointer-events: none; }
+  .node .float { position: absolute; inset: 0; }
+  .node .lock { display: none; position: absolute; top: 20px; right: 14px; padding: 3px 12px 4px; border-radius: 5px;
+    background: rgba(34, 29, 27, .9); border: 1px solid rgba(206, 178, 130, .9); color: #ecdeb8;
+    font-size: 17px; letter-spacing: 1px; line-height: 1.35; pointer-events: none; }
+  .node.locked { filter: grayscale(.8) brightness(.6); cursor: not-allowed; }
+  .node.locked:hover { transform: none; }
+  .node.locked .lock { display: block; }
+  @keyframes shake { 0%, 100% { transform: translateX(0); } 18% { transform: translateX(-11px); } 38% { transform: translateX(9px); } 58% { transform: translateX(-7px); } 78% { transform: translateX(4px); } }
+  .node.shake .float { animation: shake .42s ease; }
+  #ring { position: absolute; width: 280px; height: 140px; pointer-events: none; opacity: .85;
+    animation: pulse 1.6s ease-in-out infinite; }
+  #ring img { width: 100%; height: 100%; display: block; }
+  @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.07); } }
+  #bixi { position: absolute; width: 248px; height: 216px; pointer-events: none; will-change: transform; transform-origin: 124px 175px; }
+  .puff, .ripple { position: absolute; pointer-events: none; }
+  .puff { width: 96px; height: 58px; opacity: .82; animation: puff .62s ease-out forwards; }
+  .puff img { width: 100%; height: 100%; }
+  @keyframes puff { from { transform: scale(.7); opacity: .85; } to { transform: scale(1.5) translateY(18px); opacity: 0; } }
+  .ripple { width: 220px; height: 110px; opacity: .95; animation: ripple .66s cubic-bezier(.2,.7,.3,1) forwards; }
+  .ripple img { width: 100%; height: 100%; }
+  @keyframes ripple { from { transform: scale(.45); opacity: .95; } to { transform: scale(1.7); opacity: 0; } }
+
+  #panel { position: absolute; left: 26px; right: 26px; bottom: 12px; height: 142px; box-sizing: border-box;
+    border-radius: 14px; padding: 12px 22px; display: flex; gap: 20px; align-items: center;
+    background: rgba(22, 18, 18, .92); border: 2px solid rgba(220, 178, 100, .92);
+    box-shadow: 0 8px 24px rgba(0,0,0,.45); transition: border-color .25s; }
+  #panel .info { flex: 1; min-width: 0; }
+  #panel .title { font-size: 25px; font-weight: 700; color: #ffe8ae; letter-spacing: 1px; margin-bottom: 4px;
+    transition: color .25s; }
+  #panel .meta { font-size: 15.5px; margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #panel .meta .z { color: #a9e8cc; }
+  #panel .meta .o { color: #f6c890; margin-left: 26px; }
+  #panel .desc { font-size: 15.5px; color: #ece4d3; line-height: 1.45; }
+  #enter { flex: none; width: 250px; height: 58px; border-radius: 10px; border: 2px solid #f2c670; cursor: pointer;
+    background: linear-gradient(180deg, #a63323, #8a271b); color: #fff2d0; font-family: inherit; font-size: 21px;
+    font-weight: 700; letter-spacing: 1px; box-shadow: 0 4px 12px rgba(0,0,0,.4); transition: filter .15s, transform .1s; }
+  #enter:hover { filter: brightness(1.15); }
+  #enter:active { transform: translateY(1px); }
+  #hint { position: absolute; left: 0; right: 0; top: 16px; text-align: center; color: #f4e2b8; font-size: 17px;
+    pointer-events: none; text-shadow: 0 2px 6px rgba(0,0,0,.9); opacity: 0; transition: opacity .4s; letter-spacing: 1px; }
+  #hint.show { opacity: .92; }
+</style>
+</head>
+<body>
+<div id="viewport">
+  <div id="stage">
+    <img id="bg" data-asset="world_map_bg.png" alt="山河三界图">
+    <img id="bgfull" data-asset="world_map_bg_full.png" alt="山河三界图 · 全境清明">
+    <img id="fog1" class="fog" data-asset="fog_zone1.png" alt="">
+    <img id="fog2" class="fog" data-asset="fog_zone2.png" alt="">
+    <img id="fog3" class="fog" data-asset="fog_zone3.png" alt="">
+    <div id="nodes"></div>
+    <img id="ring" data-asset="ink_ripple.png" alt="">
+    <img id="bixi" data-asset="bixi_2d_idle.png" alt="负岳">
+    <div id="panel">
+      <div class="info">
+        <div class="title" id="p-title"></div>
+        <div class="meta"><span class="z" id="p-zones"></span><span class="o" id="p-outer"></span></div>
+        <div class="desc" id="p-desc"></div>
+      </div>
+      <button id="enter">踏入负岳 3D 城邦 ▶</button>
+    </div>
+    <div id="hint">单击已解封立绘：神兽踏云跃迁、迷雾随跃迁散尽 ｜ 点右侧按钮：模拟通关本关（解封下一关；三关皆通后整幅化为全境清明长卷）</div>
+  </div>
+</div>
+<script>
+const B64 = /*__B64__*/{};
+function A(n) { return B64[n] || ""; }
+const ASSETS = "";
+const STAGES = [
+  { id: 1, tag: "第一关", name: "苍原初辟", realm: "第一域 · 人间青绿", accent: "#5c9c86", pos: [405, 348], off: [-150, 6],
+    tex: "stage_1_grassland.png",
+    zones: "开放区域：石碑【北 · 白浮翠甸】【南 · 昌平芳洲】（两大草地营城区）",
+    outer: "神兽身下：百丈高崖之下连绵苍茫的青黛草原与远河",
+    desc: "神兽负岳初行至苍原山麓。先民依中央初立石碑南北两片沃野草甸安家筑城，引天山瑶池清泉入白浮水车，兴建云笺书院与芳洲鱼灯市井。此域为青绿晨光：淡彩群峰、天池飞瀑、青溪草甸，青龙隐于云雾，悬空古寺依崖而立。" },
+  { id: 2, tag: "第二关", name: "九霄星汉", realm: "第二域 · 天界星火", accent: "#7a82b8", pos: [1580, 722], off: [132, -12],
+    tex: "stage_2_highsky.png",
+    zones: "新增开放：石碑【东 · 鸣沙绿洲】（暖金沙洲与清泉绿洲平滑融入主城）",
+    outer: "神兽身下：腾跃九霄高空，四周深渊尽是璀璨星河与绚烂火烧云",
+    desc: "负岳昂首腾入九霄云汉，背上城邦完整继承。东侧鸣沙绿洲云封消散，中央通天石碑随城邦兴盛拔高至第二阶。此域为靛蓝星夜：银河斜贯、弯月疏星、云海仙宫，飞天披帛掠影，广寒宫浮于云上。" },
+  { id: 3, tag: "第三关", name: "瀚海雪岳", realm: "第三域 · 西极金雪", accent: "#c49a62", pos: [830, 728], off: [-152, 10],
+    tex: "stage_3_desertsnow.png",
+    zones: "新增开放：石碑【西 · 苍雪琼台】（瑞雪松原解锁，西端望龙台直面云中威严龙首）",
+    outer: "神兽身下：遍地赤金黄沙、磅礴大漠沙海与天际皑皑昆仑雪山",
+    desc: "神兽横越瀚海大漠与远方雪岳。西侧苍雪琼台彻底贯通，向最西建设至望龙台即可仰望云海中半隐半现的神兽威严龙首，石碑直指苍穹。此域为金漠雪岳：金黄沙丘、月牙清泉、驼队缓行、残柱斜天，冷蓝雪峰与月牙泉畔的鸣月阁同框。" },
+  { id: 4, tag: "终章 · 自由经营", name: "九州同辉", realm: "南天金阙 · 三界同辉", accent: "#c47a5e", pos: [1150, 305], off: [146, -10],
+    tex: "stage_4_freeplay.png",
+    zones: "完全自主经营：九宫四向建造区全开 + 四角神话奇观辉映 + 通天圣碑满阶",
+    outer: "万古山河：可在 3D 城邦内自由切换三关天地奇景、昼夜灯会与扩建楼宇",
+    desc: "三关功成，万古山河仍在。进入完全自主经营环节，中央通天圣碑升至三阶鎏金宝顶，全城昼夜烟火与精细 3D 楼宇内部尽收眼底。九州仙碑巍然矗立于金阙之上——青白玉碑身高耸、碑面鎏金大字、盘龙金柱护持、宝珠金晕背光，金碧辉煌，仙气蒸腾，青绿、星夜、金漠三域霞光同辉。" }
+];
+const DESIGN_W = 1920, DESIGN_H = 1080, PIVOT = [124, 175];
+const ZONE_OF_STAGE = [1, 2, 3, 0];   // 0 = 终章，全图雾散
+// 雾心与消散半径（与 WorldMap2D.FOG_ZONES 同步）：跃迁时雾以此为中心径向散尽
+const ZONE_FOG = [
+  { cx: 400,  cy: 318, r: 649 },
+  { cx: 1590, cy: 765, r: 485 },
+  { cx: 860,  cy: 790, r: 488 },
+];
+const fogEls = [1, 2, 3].map(i => document.getElementById("fog" + i));
+const bgFullEl = document.getElementById("bgfull");
+const fogProg = [0, 0, 0];          // 0 = 薄雾朦胧（隐约见景），1 = 完全散尽
+const clearedZones = new Set();     // 已通关的区域（1..3）：雾永久消失（localStorage 持久化，可 #clear=1,2 注入）
+function persistCleared() { try { localStorage.setItem("fuyue_cleared_zones", JSON.stringify([...clearedZones])); } catch (e) {} }
+function loadCleared() {
+  if (/reset=1/.test(location.hash)) clearedZones.clear();
+  try { if (!/clear=/.test(location.hash)) (JSON.parse(localStorage.getItem("fuyue_cleared_zones") || "[]") || []).forEach(z => clearedZones.add(z)); } catch (e) {}
+  const m = location.hash.match(/clear=([0-3,]+)/);
+  if (m) {
+    m[1].split(",").forEach(z => {
+      const n = parseInt(z);
+      if (n >= 1 && n <= 3) for (let k = 1; k <= n; k++) clearedZones.add(k);   // 通关第 n 关 → 第 1..n 域全散
+    });
+  }
+  persistCleared();
+}
+function drawFog(i, p) {
+  const el = fogEls[i], z = ZONE_FOG[i];
+  fogProg[i] = Math.max(0, Math.min(1, p));
+  if (p <= 0.001) { el.style.opacity = "1"; el.style.webkitMaskImage = el.style.maskImage = "none"; return; }
+  if (p >= 0.999) { el.style.opacity = "0"; el.style.webkitMaskImage = el.style.maskImage = "none"; return; }
+  const rr = p * z.r, edge = 90;
+  const g = `radial-gradient(circle at ${z.cx}px ${z.cy}px, rgba(0,0,0,0) ${rr.toFixed(1)}px, #000 ${(rr + edge).toFixed(1)}px)`;
+  el.style.opacity = "1";
+  el.style.webkitMaskImage = g; el.style.maskImage = g;
+}
+function animateFogTo(i, target, ms) {
+  const from = fogProg[i];
+  if (Math.abs(from - target) < 0.001) { drawFog(i, target); return Promise.resolve(); }
+  return animate(ms, t => { const k = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; drawFog(i, from + (target - from) * k); })
+    .then(() => drawFog(i, target));
+}
+function fogTargets(stageIdx) {
+  const z = ZONE_OF_STAGE[stageIdx];
+  return [1, 2, 3].map(n => (z === 0 || clearedZones.has(n) || z === n) ? 1 : 0);
+}
+function applyFogInstant(stageIdx) { fogTargets(stageIdx).forEach((t, i) => drawFog(i, t)); }
+// 三关皆通：整幅换成「全境清明」三界长卷 —— 原留白似雾处皆有实景
+function syncFullBg(instant) {
+  const on = clearedZones.has(1) && clearedZones.has(2) && clearedZones.has(3);
+  if (instant) { bgFullEl.style.transition = "none"; bgFullEl.style.opacity = on ? "1" : "0"; void bgFullEl.offsetWidth; bgFullEl.style.transition = ""; }
+  else { bgFullEl.style.opacity = on ? "1" : "0"; }
+}
+function isUnlocked(i) {   // i 为 0 起关卡索引：第一关默认开放；通关第 i 关（域 i）后解锁第 i+1 关
+  if (i <= 0) return true;
+  return clearedZones.has(i) || clearedZones.has(4);
+}
+function refreshLocks() {
+  nodeEls.forEach((el, i) => el.classList.toggle("locked", !isUnlocked(i)));
+}
+window.clearStage = function (n) {   // 模拟通关第 n 关：第 1..n 关对应区域迷雾全部永久散尽，并解锁下一关（第 4 关=终章，全散）
+  if (!(n >= 1 && n <= 4)) return;
+  const last = Math.min(n, 3);
+  let changed = false;
+  for (let z = 1; z <= last; z++) { if (!clearedZones.has(z)) { clearedZones.add(z); changed = true; } }
+  if (changed) persistCleared();
+  for (let z = 1; z <= last; z++) animateFogTo(z - 1, 1, 1400);
+  syncFullBg(false);
+  refreshLocks();
+  return changed;
+};
+const stageEl = document.getElementById("stage");
+const bixi = document.getElementById("bixi");
+const ring = document.getElementById("ring");
+const hint = document.getElementById("hint");
+let current = 0;      // 当前驻留关卡索引
+let jumping = false;
+let idlePhase = 0;
+
+/* ---------- 自适应缩放（完整展示 16:9 设计稿） ---------- */
+function fit() {
+  const vw = innerWidth, vh = innerHeight;
+  const sc = Math.min(vw / DESIGN_W, vh / DESIGN_H);
+  stageEl.style.transform = `translate(${(vw - DESIGN_W * sc) / 2}px, ${(vh - DESIGN_H * sc) / 2}px) scale(${sc})`;
+}
+addEventListener("resize", fit); fit();
+
+/* ---------- 构建关卡节点 ---------- */
+const nodesEl = document.getElementById("nodes");
+const nodeEls = [];
+STAGES.forEach((s, i) => {
+  const d = document.createElement("div");
+  d.className = "node";
+  d.style.left = (s.pos[0] - 180) + "px";
+  d.style.top = (s.pos[1] - 182.56) + "px";
+  d.title = `${s.tag} · ${s.name}`;
+  d.innerHTML = `<div class="float"><img src="${A(s.tex)}" alt="${s.name}"></div><div class="lock">未解锁</div>`;
+  d.addEventListener("click", () => jumpTo(i, false));
+  d.addEventListener("dblclick", () => jumpTo(i, true));
+  nodesEl.appendChild(d);
+  nodeEls.push(d);
+});
+
+/* ---------- 面板与光环保留 ---------- */
+function refreshPanel(i) {
+  const s = STAGES[i];
+  document.getElementById("p-title").textContent = `【${s.tag} · ${s.name}】  ${s.realm}`;
+  document.getElementById("p-title").style.color = s.accent;
+  document.getElementById("p-zones").textContent = "◆ " + s.zones;
+  document.getElementById("p-outer").textContent = "◆ " + s.outer;
+  document.getElementById("p-desc").textContent = s.desc;
+  document.getElementById("panel").style.borderColor = s.accent;
+}
+function anchorOf(i) { const s = STAGES[i]; return [s.pos[0] + s.off[0] - PIVOT[0], s.pos[1] + s.off[1] - PIVOT[1]]; }
+function placeBixiInstant(i) {
+  const [x, y] = anchorOf(i); bixi.style.transform = `translate(${x}px, ${y}px)`;
+  bixi.src = A("bixi_2d_idle.png");
+  placeRing(i);
+}
+function placeRing(i) { const s = STAGES[i]; ring.style.left = (s.pos[0] - 140) + "px"; ring.style.top = (s.pos[1] + 32 - 70) + "px"; }
+function spawnFx(cls, img, cx, cy, w, h) {
+  const d = document.createElement("div"); d.className = cls;
+  d.style.left = (cx - w / 2) + "px"; d.style.top = (cy - h / 2) + "px";
+  d.innerHTML = `<img src="${A(img)}">`;
+  stageEl.insertBefore(d, document.getElementById("panel"));
+  d.addEventListener("animationend", () => d.remove());
+}
+
+/* ---------- 未解锁关卡提示 ---------- */
+function showHintMsg(text, ms = 2200) {
+  hint.textContent = text;
+  hint.classList.add("show");
+  clearTimeout(showHintMsg._t); showHintMsg._t = setTimeout(() => hint.classList.remove("show"), ms);
+}
+function showLockHint(i) {
+  const s = STAGES[i], prev = STAGES[i - 1];
+  showHintMsg(`${s.tag} · ${s.name} 尚未解封 —— 请先通关【${prev ? prev.tag + " · " + prev.name : "上一关"}】（预览：点右侧按钮可模拟通关当前关）`);
+  const el = nodeEls[i];
+  el.classList.remove("shake"); void el.offsetWidth; el.classList.add("shake");
+}
+
+/* ---------- 神兽踏云跃迁 ---------- */
+async function jumpTo(target, autoEnter) {
+  if (jumping) return;
+  if (!isUnlocked(target)) { showLockHint(target); return; }
+  if (target === current) { spawnFx("ripple", "ink_ripple.png", STAGES[target].pos[0], STAGES[target].pos[1] + 26, 220, 110); if (autoEnter) onEnter(); return; }
+  jumping = true;
+  refreshPanel(target);
+  const from = anchorOf(current), to = anchorOf(target);
+  const dx = to[0] - from[0], dy = to[1] - from[1];
+  const dist = Math.hypot(dx, dy);
+  const faceLeft = STAGES[target].off[0] > 0;   // 驻于立绘右侧则朝左
+  const sx = faceLeft ? -1 : 1;
+  const jumpH = Math.min(290, Math.max(160, 145 + dist * 0.18));
+  const dur = Math.min(1050, Math.max(620, 580 + dist / 1450 * 1000));
+
+  // 1) 蓄力微蹲
+  await animate(120, t => { const k = 1 - Math.pow(1 - t, 2); bixi.style.transform = `translate(${from[0]}px, ${from[1]}px) scale(${1 + k * 0.12}, ${1 - k * 0.14}) scaleX(${sx})`; });
+  // 腾空即起雾散：目标域之雾随滞空全程径向完全散尽（终章三域全散）；已通关之域保持清明；离开的未通关域重新罩回薄雾
+  fogTargets(target).forEach((t, i) => { animateFogTo(i, t, t > 0.5 ? dur : 700); });
+  bixi.src = A("bixi_2d_jump.png");
+  spawnFx("puff", "cloud_step.png", from[0] + PIVOT[0], from[1] + PIVOT[1], 96, 58);
+
+  // 2) 抛物线腾跃 + 沿途祥云
+  let puffStep = 0;
+  await animate(dur, t => {
+    const u = t, s = u * u * (3 - 2 * u);
+    const x = from[0] + dx * s, y = from[1] + dy * s - Math.sin(u * Math.PI) * jumpH;
+    const tilt = (u - 0.5) * 20 * sx;
+    bixi.style.transform = `translate(${x}px, ${y}px) rotate(${tilt}deg) scaleX(${sx})`;
+    if (Math.floor(u * 5) > puffStep) {
+      puffStep = Math.floor(u * 5);
+      spawnFx("puff", "cloud_step.png", x + PIVOT[0] + (sx > 0 ? -38 : 38), y + PIVOT[1] + 24, 96, 58);
+    }
+  });
+
+  // 3) 落地回弹 + 金波扩散
+  bixi.src = A("bixi_2d_idle.png");
+  bixi.style.transform = `translate(${to[0]}px, ${to[1]}px) scaleX(${sx})`;
+  current = target;
+  placeRing(target);
+  spawnFx("ripple", "ink_ripple.png", STAGES[target].pos[0], STAGES[target].pos[1] + 26, 220, 110);
+  spawnFx("ripple", "ink_ripple.png", to[0] + PIVOT[0], to[1] + PIVOT[1] + 10, 220, 110);
+  await animate(160, t => {
+    const sc = t < 0.4 ? 1 + 0.09 * (t / 0.4) : 1.09 - 0.09 * ((t - 0.4) / 0.6);
+    bixi.style.transform = `translate(${to[0]}px, ${to[1]}px) scale(${sc}) scaleX(${sx})`;
+  });
+  jumping = false;
+  if (autoEnter) onEnter();
+}
+function animate(ms, fn) {
+  return new Promise(res => {
+    const t0 = performance.now();
+    function step(now) {
+      const t = Math.min(1, (now - t0) / ms);
+      fn(t); if (t < 1) requestAnimationFrame(step); else res();
+    }
+    requestAnimationFrame(step);
+  });
+}
+
+/* ---------- 进入 3D 城邦（预览中视为「模拟通关本关」） ---------- */
+const CLEAR_MSG = {
+  1: "（预览模拟）第一关通关：苍原迷雾永久散尽，【第二关 · 九霄星汉】已解封",
+  2: "（预览模拟）第二关通关：苍原、九霄迷雾尽散，【第三关 · 瀚海雪岳】已解封",
+  3: "（预览模拟）第三关通关：三关皆成，全图迷雾尽散，山河连成「全境清明」长卷，【终章 · 九州同辉】已解封",
+  4: "（预览模拟）【终章 · 九州同辉】通关：山河三界尽在眼底",
+};
+function onEnter() {
+  const n = current + 1;
+  clearStage(n);
+  showHintMsg(CLEAR_MSG[n] || CLEAR_MSG[4], 2600);
+}
+document.getElementById("enter").addEventListener("click", () => { if (!jumping) onEnter(); });
+
+/* ---------- 循环动画：立绘呼吸悬浮 + 神兽轻浮动 ---------- */
+const baseTop = STAGES.map(s => s.pos[1] - 182.56);
+let last = performance.now();
+function loop(now) {
+  const t = now / 1000;
+  nodeEls.forEach((el, i) => { el.style.top = (baseTop[i] + Math.sin(t * 1.65 + i * 1.3) * 4.5) + "px"; });
+  if (!jumping) { const [x, y] = anchorOf(current); bixi.style.transform = `translate(${x}px, ${y + Math.sin(t * 2.4) * 3.8}px) scaleX(${STAGES[current].off[0] > 0 ? -1 : 1})`; }
+  requestAnimationFrame(loop);
+}
+document.querySelectorAll("[data-asset]").forEach(el => { el.src = A(el.dataset.asset); });
+loadCleared(); refreshPanel(0); placeBixiInstant(0); applyFogInstant(0); syncFullBg(true); refreshLocks(); requestAnimationFrame(loop);
+const _auto = location.hash.match(/auto=(\d)/); if (_auto) setTimeout(() => jumpTo(parseInt(_auto[1]) - 1, false), 600);
+const _goto = location.hash.match(/goto=(\d)/); if (_goto) { current = parseInt(_goto[1]) - 1; refreshPanel(current); placeBixiInstant(current); applyFogInstant(current); }
+</script>
+</body>
+</html>

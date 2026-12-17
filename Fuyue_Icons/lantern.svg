@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="560" viewBox="0 0 640 560">
+<defs><radialGradient id="g"><stop stop-color="#fffce4"/><stop offset=".62" stop-color="#ffda6a"/><stop offset=".89" stop-color="#ff8b21"/><stop offset="1" stop-color="#ee4d1a"/></radialGradient></defs>
+<path fill="none" stroke="#f6b450" stroke-width="3" d="M506 158L530 118L555 158M530 233L530 256"/>
+<path fill="#88201a" d="M524 245L536 245L542 284L527 280Z"/>
+<path fill="#fbd475" d="M501 156L558 156L561 165L498 165ZM505 226L554 226L550 235L507 235Z"/>
+<rect x="493" y="163" width="74" height="67" rx="24" fill="url(#g)"/>
+<path fill="none" stroke-width="2.2" stroke="#ffad3f" d="M504 166Q491 193 504 227M556 166Q569 196 556 227"/>
+<circle cx="530" cy="246" r="6" fill="#ffbd47"/>
+</svg>

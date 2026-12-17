@@ -1,0 +1,14 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://Fuyue_City/Building.gd" id="1"]
+[ext_resource type="PackedScene" path="res://Fuyue_City/Art/Model/Baifu.glb" id="2"]
+[ext_resource type="PackedScene" path="res://Fuyue_City/Art/Model/Baifu_Town.glb" id="3"]
+
+[node name="Baifu" type="Node3D"]
+script = ExtResource("1")
+building = "Baifu"
+near_asset = ExtResource("2")
+town_asset = ExtResource("3")
+
+[node name="Architecture" parent="." instance=ExtResource("2")]
+

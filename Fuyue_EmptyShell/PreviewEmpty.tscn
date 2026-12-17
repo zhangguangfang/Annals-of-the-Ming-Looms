@@ -1,0 +1,9 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://Fuyue_EmptyShell/PreviewEmpty.gd" id="1_script"]
+[ext_resource type="PackedScene" path="res://Fuyue_EmptyShell/BixiEmpty.tscn" id="2_empty"]
+
+[node name="PreviewEmpty" type="Node3D"]
+script = ExtResource("1_script")
+
+[node name="BixiEmpty" parent="." instance=ExtResource("2_empty")]

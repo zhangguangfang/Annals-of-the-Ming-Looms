@@ -1,0 +1,57 @@
+{
+ "Flagstones": {
+  "verts": 464,
+  "tris": 696,
+  "tiny": 0
+ },
+ "Hall": {
+  "verts": 1108,
+  "tris": 1672,
+  "tiny": 0
+ },
+ "Hall_RoofDeck": {
+  "verts": 1789,
+  "tris": 2190,
+  "tiny": 0
+ },
+ "Stacks_RoofDeck": {
+  "verts": 1327,
+  "tris": 1738,
+  "tiny": 0
+ },
+ "TwinCranes": {
+  "verts": 86,
+  "tris": 148,
+  "tiny": 0
+ },
+ "CloudScroll": {
+  "verts": 192,
+  "tris": 298,
+  "tiny": 0
+ },
+ "WritingDesks": {
+  "verts": 280,
+  "tris": 432,
+  "tiny": 0
+ },
+ "KoiWater": {
+  "verts": 148,
+  "tris": 232,
+  "tiny": 0
+ },
+ "WelcomingPine": {
+  "verts": 892,
+  "tris": 912,
+  "tiny": 0
+ },
+ "PurpleRain": {
+  "verts": 546,
+  "tris": 924,
+  "tiny": 0
+ },
+ "ScholarRocks": {
+  "verts": 160,
+  "tris": 288,
+  "tiny": 0
+ }
+}

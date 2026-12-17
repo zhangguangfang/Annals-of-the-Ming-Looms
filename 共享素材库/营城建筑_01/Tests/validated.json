@@ -1,0 +1,428 @@
+{
+  "meshes": {
+    "Baifu.glb": {
+      "triangles": 74584,
+      "vertices": 115972,
+      "surfaces": 18,
+      "animation_seconds": {
+        "Wheel": 12.0
+      },
+      "bounds_m": [
+        [
+          -5.8323,
+          -0.5265,
+          -7.0712
+        ],
+        [
+          5.8738,
+          7.9194,
+          5.7826
+        ]
+      ],
+      "sha256": "a1fb2664e793c30973d87b0555f360e995019b1c3ccbd2a1b948cdeb95219cd6"
+    },
+    "Baifu_Town.glb": {
+      "triangles": 6932,
+      "vertices": 13668,
+      "surfaces": 13,
+      "animation_seconds": {
+        "Wheel": 12.0
+      },
+      "bounds_m": [
+        [
+          -5.776,
+          -0.518,
+          -7.4518
+        ],
+        [
+          5.9975,
+          6.8189,
+          5.722
+        ]
+      ],
+      "sha256": "fd05e7f21946b58d628bdc655d6945e4c8c0f91b29a613f4a706bd3d7f3981f0"
+    },
+    "Yudeng.glb": {
+      "triangles": 136502,
+      "vertices": 187592,
+      "surfaces": 25,
+      "animation_seconds": {
+        "Carp": 8.0
+      },
+      "bounds_m": [
+        [
+          -6.6603,
+          -0.5215,
+          -6.0434
+        ],
+        [
+          5.876,
+          11.1442,
+          5.7252
+        ]
+      ],
+      "sha256": "88c1bf3a39283209431e4405f7400a222245a3af4a69bda28b1588dac78a6755"
+    },
+    "Yudeng_Town.glb": {
+      "triangles": 8242,
+      "vertices": 13718,
+      "surfaces": 12,
+      "animation_seconds": {
+        "Carp": 8.0
+      },
+      "bounds_m": [
+        [
+          -5.9253,
+          -0.518,
+          -5.6675
+        ],
+        [
+          5.857,
+          10.8962,
+          5.6675
+        ]
+      ],
+      "sha256": "bb27a97e07bd2bb8fec7e12ce3498cea6de1864e35e41ee6ecdfa16545aed239"
+    },
+    "Yunjian.glb": {
+      "triangles": 84564,
+      "vertices": 126630,
+      "surfaces": 19,
+      "animation_seconds": {},
+      "bounds_m": [
+        [
+          -9.7729,
+          -0.5265,
+          -6.3434
+        ],
+        [
+          6.0289,
+          8.885,
+          5.8288
+        ]
+      ],
+      "sha256": "b3eccee365661d18784e23bb4767abf56b04529292810e60f6757e12a7b3f300"
+    },
+    "Yunjian_Town.glb": {
+      "triangles": 9530,
+      "vertices": 18127,
+      "surfaces": 13,
+      "animation_seconds": {},
+      "bounds_m": [
+        [
+          -8.1135,
+          -0.518,
+          -6.2845
+        ],
+        [
+          5.9758,
+          8.8299,
+          5.777
+        ]
+      ],
+      "sha256": "07de27288f59750e7ca595fd55ce9fc45e8f9a1091df467c8a4b4e0ff589f97a"
+    }
+  },
+  "sheets": {
+    "Baifu-Day": [
+      "Baifu.png",
+      [
+        144,
+        468,
+        1778,
+        1734
+      ]
+    ],
+    "Baifu-Day-Quiet": [
+      "Baifu-Quiet.png",
+      [
+        144,
+        468,
+        1778,
+        1734
+      ]
+    ],
+    "Baifu-Night": [
+      "Baifu-Night.png",
+      [
+        144,
+        468,
+        1778,
+        1734
+      ]
+    ],
+    "Baifu-Night-Quiet": [
+      "Baifu-Night-Quiet.png",
+      [
+        144,
+        468,
+        1778,
+        1734
+      ]
+    ],
+    "Yunjian-Day": [
+      "Yunjian.png",
+      [
+        141,
+        165,
+        1833,
+        1734
+      ]
+    ],
+    "Yunjian-Day-Quiet": [
+      "Yunjian-Quiet.png",
+      [
+        141,
+        165,
+        1833,
+        1734
+      ]
+    ],
+    "Yunjian-Night": [
+      "Yunjian-Night.png",
+      [
+        141,
+        165,
+        1833,
+        1734
+      ]
+    ],
+    "Yunjian-Night-Quiet": [
+      "Yunjian-Night-Quiet.png",
+      [
+        141,
+        165,
+        1833,
+        1734
+      ]
+    ],
+    "Yudeng-Day": [
+      "Yudeng-Day.png",
+      [
+        152,
+        115,
+        1776,
+        1733
+      ]
+    ],
+    "Yudeng-Day-Quiet": [
+      "Yudeng-Day-Quiet.png",
+      [
+        152,
+        115,
+        1776,
+        1733
+      ]
+    ],
+    "Yudeng-Night": [
+      "Yudeng.png",
+      [
+        153,
+        115,
+        1776,
+        1733
+      ]
+    ],
+    "Yudeng-Night-Quiet": [
+      "Yudeng-Quiet.png",
+      [
+        153,
+        115,
+        1776,
+        1733
+      ]
+    ]
+  },
+  "studio": {
+    "Baifu": {
+      "file": "Baifu.blend",
+      "packed": {
+        "bronze.png": [
+          768,
+          768
+        ],
+        "elm.png": [
+          768,
+          768
+        ],
+        "ripples.png": [
+          768,
+          768
+        ],
+        "rock.png": [
+          768,
+          768
+        ],
+        "scroll.png": [
+          2172,
+          724
+        ],
+        "silk.png": [
+          768,
+          768
+        ],
+        "tile.png": [
+          768,
+          768
+        ]
+      },
+      "units": "METRIC",
+      "meshes": 26,
+      "catalog": {
+        "负岳_白浮·临水柳": [
+          "负岳/营城建筑/陈设与构件",
+          1
+        ],
+        "负岳_白浮·束竹长案": [
+          "负岳/营城建筑/陈设与构件",
+          1
+        ],
+        "负岳_白浮·筒车": [
+          "负岳/营城建筑/陈设与构件",
+          2
+        ],
+        "负岳_白浮·赑屃吐水口": [
+          "负岳/营城建筑/陈设与构件",
+          1
+        ],
+        "负岳_白浮水车": [
+          "负岳/营城建筑",
+          26
+        ]
+      },
+      "triangles": 309762,
+      "render_triangles": 494898,
+      "loops": {
+        "Wheel": {
+          "frame_count": 288,
+          "peak_test_rad": 1.5707961320877075
+        }
+      }
+    },
+    "Yunjian": {
+      "file": "Yunjian.blend",
+      "packed": {
+        "bronze.png": [
+          768,
+          768
+        ],
+        "elm.png": [
+          768,
+          768
+        ],
+        "ripples.png": [
+          768,
+          768
+        ],
+        "rock.png": [
+          768,
+          768
+        ],
+        "scroll.png": [
+          2172,
+          724
+        ],
+        "silk.png": [
+          768,
+          768
+        ],
+        "tile.png": [
+          768,
+          768
+        ]
+      },
+      "units": "METRIC",
+      "meshes": 28,
+      "catalog": {
+        "负岳_云笺·天寿山色": [
+          "负岳/营城建筑/陈设与构件",
+          1
+        ],
+        "负岳_云笺·经籍书架": [
+          "负岳/营城建筑/陈设与构件",
+          1
+        ],
+        "负岳_云笺·迎客松": [
+          "负岳/营城建筑/陈设与构件",
+          1
+        ],
+        "负岳_云笺·阅书案": [
+          "负岳/营城建筑/陈设与构件",
+          1
+        ],
+        "负岳_云笺书院": [
+          "负岳/营城建筑",
+          28
+        ]
+      },
+      "triangles": 373432,
+      "render_triangles": 642216,
+      "loops": {}
+    },
+    "Yudeng": {
+      "file": "Yudeng.blend",
+      "packed": {
+        "bronze.png": [
+          768,
+          768
+        ],
+        "elm.png": [
+          768,
+          768
+        ],
+        "ripples.png": [
+          768,
+          768
+        ],
+        "rock.png": [
+          768,
+          768
+        ],
+        "scroll.png": [
+          2172,
+          724
+        ],
+        "silk.png": [
+          768,
+          768
+        ],
+        "tile.png": [
+          768,
+          768
+        ]
+      },
+      "units": "METRIC",
+      "meshes": 28,
+      "catalog": {
+        "负岳_鱼灯·柜台与酒坛": [
+          "负岳/营城建筑/陈设与构件",
+          1
+        ],
+        "负岳_鱼灯·笼屉明档": [
+          "负岳/营城建筑/陈设与构件",
+          2
+        ],
+        "负岳_鱼灯·葫芦酒幌": [
+          "负岳/营城建筑/陈设与构件",
+          1
+        ],
+        "负岳_鱼灯·锦鲤花灯": [
+          "负岳/营城建筑/陈设与构件",
+          1
+        ],
+        "负岳_鱼灯酒楼": [
+          "负岳/营城建筑",
+          28
+        ]
+      },
+      "triangles": 376128,
+      "render_triangles": 609948,
+      "loops": {
+        "Carp": {
+          "frame_count": 192,
+          "peak_test_rad": 0.05299750342965126
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,74 @@
+{
+  "godot": "4.7.2",
+  "renderer": "Compatibility",
+  "test_device": "GeForce RTX 2060",
+  "results": {
+    "shared_copy": {
+      "exercise": {
+        "checks": 207,
+        "errors": []
+      },
+      "check_sprites": {
+        "checks": 67,
+        "errors": []
+      },
+      "animation": {
+        "checks": 484,
+        "errors": [],
+        "max_angle_error_rad": {
+          "Baifu.glb": 0.0009765625097,
+          "Baifu_Town.glb": 0.0009765625097,
+          "Yudeng.glb": 0.00229024219536,
+          "Yudeng_Town.glb": 0.00229024219536
+        }
+      }
+    },
+    "local_library": {
+      "exercise": {
+        "checks": 207,
+        "errors": []
+      },
+      "check_sprites": {
+        "checks": 67,
+        "errors": []
+      },
+      "animation": {
+        "checks": 484,
+        "errors": [],
+        "max_angle_error_rad": {
+          "Baifu.glb": 0.0009765625097,
+          "Baifu_Town.glb": 0.0009765625097,
+          "Yudeng.glb": 0.00229024219536,
+          "Yudeng_Town.glb": 0.00229024219536
+        }
+      }
+    },
+    "extracted_project": {
+      "exercise": {
+        "checks": 207,
+        "errors": []
+      },
+      "check_sprites": {
+        "checks": 67,
+        "errors": []
+      }
+    },
+    "only_3d": {
+      "exercise": {
+        "checks": 207,
+        "errors": []
+      }
+    },
+    "only_2d": {
+      "check_sprites": {
+        "checks": 67,
+        "errors": []
+      }
+    }
+  },
+  "blender": {
+    "version": "5.3.1",
+    "shared_masters": 3,
+    "appendable_collections": 15
+  }
+}

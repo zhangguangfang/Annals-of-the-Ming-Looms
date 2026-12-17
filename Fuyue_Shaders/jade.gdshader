@@ -1,0 +1,93 @@
+shader_type spatial;
+render_mode cull_disabled, diffuse_burley, specular_disabled, fog_disabled;
+uniform sampler3D rock_field : repeat_enable, filter_linear;
+uniform vec4 pigment : source_color;
+uniform float gild = 0.0;
+uniform float patina = 0.0;
+uniform float resist = 0.0;
+uniform float weathering = 1.0;
+uniform bool anchor = true;
+uniform float wake = 0.0;
+uniform float study=0.;
+uniform float selection=0.;
+uniform float pulse_ring=-2.;
+varying vec2 seat;
+uniform float spirit = 0.0;
+uniform float surge = -25.0;
+uniform vec2 gaze = vec2(0.0);
+uniform vec3 sun = vec3(-0.67,0.46,-0.58);
+varying vec3 coord;
+varying vec3 wp;
+varying vec3 wn;
+void vertex(){
+	seat=VERTEX.xz;
+	coord = anchor ? (vec3(UV,UV2.x)-.5)*128.0 : vec3(UV*6.,1.6);
+	wp = (MODEL_MATRIX * vec4(VERTEX,1.)).xyz;
+	wn = normalize(mat3(MODEL_MATRIX)*NORMAL);
+}
+void fragment(){
+	vec3 a = normalize(wn);
+	vec3 v = normalize(CAMERA_POSITION_WORLD-wp);
+	float fres = pow(clamp(1.-abs(dot(v,a)),0.,1.),3.0);
+	vec4 base = texture(rock_field,coord*.047);
+	vec4 mid = texture(rock_field,coord*.193);
+	vec4 fine = texture(rock_field,coord*.97);
+	float chips = smoothstep(.65,.84,.36*mid.g+.19*mid.r+.45*fine.a);
+	float l = length(fwidth(coord));
+	float seam = 1.-smoothstep(.002,.024+min(.053,l*.57),mid.b);
+	float crack = (1.-smoothstep(.005,.028+min(.029,l*.3),base.b))*smoothstep(.17,.55,mid.r);
+	float vein = (1.-smoothstep(.001,.013+min(.012,l*.4),base.b))*smoothstep(.386,.74,mid.r);
+	float wet = smoothstep(.42,.91,base.g*.65+.35*mid.r);
+	float coverage = smoothstep(.48,.79,.51*base.r+.26*mid.a+.23*fine.r)*smoothstep(-.12,.94,a.y);
+	float age = (.74+.39*base.g+.21*mid.g+.15*fine.a);
+	float occ = anchor ? clamp(COLOR.r,.14,1.) : .53;
+	occ = mix(occ,1.,.11);
+	vec3 c = mix(pigment.rgb,vec3(.19,.361,.356),.31*wet);
+	float windward=smoothstep(.436,.78,base.a*.7+mid.r*.3);
+	c*=mix(.85,1.1,windward);
+	c=mix(c,vec3(.24,.31,.17),coverage*weathering);
+	c=mix(c,vec3(.10,.34,.324),patina*.59);
+	c*=age;
+	float oxide=smoothstep(.48,.79,mid.r*.51+base.a*.36+fine.g*.13);
+	c=mix(c,vec3(.234,.372,.337),oxide*.46*(1.-gild));
+	c*=mix(.84,1.18,fine.a);
+	c*=1.0-.15*smoothstep(.58,.79,fine.r);
+	float flecks = clamp(vein*.90+chips*.78+seam*smoothstep(.65,.84,base.a)*.64,0.,1.);
+	float leaf=max(gild, flecks*(1.-resist));
+	c*=1.-(crack*.67+seam*.24)*weathering;
+	c=mix(c,vec3(.934,.611,.234),leaf);
+	c*=occ;
+	vec2 orbit=vec2(UV.x-.5,.5-UV.y)*7.;
+	vec3 skull=vec3(coord.x+49.2,coord.y-1.02,abs(coord.z)-7.42);
+	if(anchor)orbit=vec2(dot(skull,vec3(.866,.0,.5)),skull.y);
+	vec2 iris=orbit-gaze;
+	float inside=anchor ? 1.-smoothstep(2.3,4.5,length(skull)) : 1.;
+	float glaze=spirit*inside*exp(-length(iris*vec2(1.41,1.78)))*(1.-.4*smoothstep(-.1,1.1,iris.y));
+	float flourish=exp(-pow(abs(length(skull)-surge)/5.6,2.))*float(anchor);
+	vec3 ember=vec3(1.,.434,.125)*(glaze*(.57+.91*fine.a)+flourish*occ*(.035+1.19*vein+.268*leaf));
+	float relief = mid.a*.26 + mid.r*.13 + fine.g*.13 - .29*crack - seam*.12 + coverage*.14;
+	vec3 dx=dFdx(VERTEX),dy=dFdy(VERTEX);
+	vec3 tx=cross(dy,NORMAL), ty=cross(NORMAL,dx);
+	float det=dot(tx,dx);
+	vec3 grad=sign(det)*(dFdx(relief)*tx+dFdy(relief)*ty);
+	NORMAL=normalize(max(abs(det),1e-8)*NORMAL-.131*grad*(1.-gild*.7)*weathering);
+	ALBEDO=c;
+	float sky=smoothstep(-.86,1.,a.y);
+	vec3 hemi=mix(vec3(.29,.34,.416),vec3(.65,.75,.89),sky);
+	float edge=fres*pow(max(0.,dot(sun,a)*.55+.45),2.);
+	vec3 shine=vec3(1.,.678,.382)*(edge*1.21+leaf*(.21+fres*.46));
+	EMISSION=c*hemi*.905 + shine*mix(.38,1.,occ) + vec3(1.,.48,.108)*wake*vein*occ*2.1 + ember+study*c*vec3(.62,.651,.73)*(.65+.77*(1.-sky))+vec3(.435,.186,.026)*selection*(.53+.61*fres+1.86*leaf);
+	if (pulse_ring>.0){
+		float r=length(seat)*.166;
+		float ray=1.-smoothstep(.023,.21,abs(r-(pulse_ring*2.9-.25)+.11*mid.g));
+		EMISSION+=vec3(1.,.467,.056)*ray*(.42+1.48*vein+.28*leaf);
+	}
+	ROUGHNESS=clamp(.79-leaf*.48-patina*.1-wet*.08,.22,1.);
+}
+void light(){
+	float k=clamp((dot(NORMAL,LIGHT)+.06)/1.06,0.,1.);
+	vec3 h=normalize(LIGHT+VIEW);
+	float shine=pow(clamp(dot(NORMAL,h),0.,1.),mix(104.,14.,ROUGHNESS));
+	DIFFUSE_LIGHT+=ALBEDO*(.09+.91*pow(k,.88))*ATTENUATION*LIGHT_COLOR/PI;
+	SPECULAR_LIGHT+=shine*pow(1.-ROUGHNESS,1.8)*ATTENUATION*LIGHT_COLOR*.32;
+}

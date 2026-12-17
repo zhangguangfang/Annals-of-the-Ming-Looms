@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="560" viewBox="0 0 640 560">
+<defs>
+<linearGradient id="brocade" x2=".2" y2="1"><stop stop-color="#ff5431"/><stop offset=".4" stop-color="#d41920"/><stop offset="1" stop-color="#741225"/></linearGradient>
+<linearGradient id="cap" x2=".94" y2=".3"><stop stop-color="#77132a"/><stop offset=".56" stop-color="#c82322"/><stop offset="1" stop-color="#ff6232"/></linearGradient>
+<linearGradient id="ink" x2=".77" y2="1"><stop stop-color="#4d3030"/><stop offset=".4" stop-color="#211a25"/><stop offset="1" stop-color="#110f1e"/></linearGradient>
+</defs>
+<!-- travelling coat, pleated skirt -->
+<path fill="#131321" d="M288 327L359 307Q387 418 421 484Q342 502 192 477Q260 401 288 327"/>
+<path fill="#ac5239" d="M286 385L257 462L313 479L328 393L326 480L365 484L354 393L387 472L395 469L351 355Z"/>
+<path fill="#241a28" d="M299 164Q363 151 376 201L364 260L353 304Q387 412 410 454L361 461L320 320L334 458L232 451Q306 366 294 285Z"/>
+<path fill="#f8bc60" d="M359 338L391 442L380 443L368 415L373 442L356 445L347 388L345 444L340 445L335 320Z"/>
+<path fill="#562932" d="M267 217L225 315L248 375L282 329L307 238Z"/>
+<path fill="#ea4330" d="M260 324L246 384L219 361L214 344Z"/>
+<path fill="#d98f46" d="M278 257L364 260L363 287L298 297Z"/>
+<path fill="#471622" d="M279 265L364 267L364 280L282 291Z"/>
+<path fill="url(#brocade)" d="M288 161L348 161Q359 185 360 219L343 263Q347 320 365 366L396 470L319 493L249 468Q323 392 308 337Q303 286 284 263Z"/>
+<path fill="#8c1827" d="M348 197Q315 272 355 391L372 459L327 471Q317 346 318 275Q314 248 348 197Z"/>
+<path fill="#ff7842" d="M357 316Q371 365 379 406L408 469Q369 480 329 493L324 486L395 463Z"/>
+<path d="M381 440Q378 462 356 465Q336 468 344 450Q348 446 352 450M375 441Q356 458 352 431Q371 425 370 456M352 476L378 465" fill="none" stroke="#ffbf62" stroke-width="3"/>
+<!-- face in three-quarter silhouette, hair knot and pin -->
+<path fill="#ffc789" d="M317 85L364 93L373 122L380 131L373 135L369 154L350 156L347 183L308 188L315 145Z"/>
+<path fill="url(#ink)" d="M313 78Q332 65 350 82Q372 82 374 119L363 106Q373 132 361 146L361 122L346 152L350 190L296 200L304 163Q282 145 283 114Q277 85 313 78"/>
+<path fill="url(#ink)" d="M295 92Q265 66 282 46Q302 28 326 46Q343 64 317 84Z"/>
+<path fill="#7f4735" d="M288 57Q299 30 320 54Q302 47 288 57M319 88Q357 75 367 102Q345 85 319 88"/>
+<path fill="#ed912b" d="M270 87L331 64L334 69L284 94Z"/>
+<path fill="#ffd687" d="M265 66L343 91L343 96L265 75L249 67Z"/>
+<path fill="#cc391b" d="M291 80Q268 91 263 153L249 189Q257 91 291 80"/>
+<circle fill="#fcbe66" cx="278" cy="77" r="9"/><circle fill="#fe4933" cx="279" cy="77" r="5"/>
+<path fill="none" stroke="#ffe6aa" stroke-width="2" d="M281 46Q304 27 324 46M330 76Q371 73 374 118M375 129L372 135L369 154"/>
+<path fill="#4a2020" d="M363 123L374 120L372 124Z"/>
+<!-- bright collar and brooch -->
+<path fill="url(#cap)" d="M271 153Q320 145 350 148Q375 148 375 168L351 195L302 187Q278 180 271 153"/>
+<path fill="#fc9353" d="M276 156Q330 142 366 152L376 163Q333 151 276 156"/>
+<path fill="#f4bc6a" d="M276 179L364 195L356 203L272 183Z"/>
+<circle fill="#fdd292" cx="354" cy="195" r="9"/><circle fill="#1e5e52" cx="354" cy="195" r="5"/>
+</svg>

@@ -1,0 +1,94 @@
+﻿# 《负岳》共享素材库同步状态
+
+## 2026-12-16 20:55　大地图 01（山河三界图 v4.5）
+
+大地图定稿入库，新增目录 `大地图_山河三界图_v4.5/`（44 个文件，约 77 MB，含 35.9 MB 压缩包）。
+- 底图 2 张（初始 `world_map_bg.png` / 全清长卷 `world_map_bg_full.png`）、雾层 3 张、关卡立绘 4 张、地标抠图 4 张、神兽与特效小图 4 张。
+- Godot 实机脚本 `scripts/WorldMap2D.gd`、雾消散 shader `Fuyue_Shaders/fog_dissolve.gdshader`、生成脚本 4 个。
+- 单文件可交互预览 `preview/world_map_v4.html`（9.18 MB）与定稿规格 `README.md`（10 张预览图，`renders/doc/`）。
+- 四态图与 Godot 实机截图：`renders/state_1..4.png`、`renders/stage4_card_preview.png`、`renders/Godot_Live_*.png`。
+- 入口见同目录的合作者使用说明.md「大地图 01」。
+
+
+ 
+## 2026-12-15 21:11　营城建筑 01
+
+本次按建筑批次增量入库，保留其他已有内容。
+- Blender_Assets 新增 3 份可编辑母版，含 3 座整栋和 12 件陈设，补入 2 个分类。
+- Godot_Assets 新增 Fuyue_City 和 Fuyue_City_2D，共 72 个文件。取用说明与来源已写入 README.md 和 ASSET_LICENSES.md。原启动场景保留。
+- 营城建筑_01 保存 194 个文件，含图文交接册、离线图录、工程快照、原始贴图、高清透明图及 SHA-256 清单。
+- 实测通过 15 项 Blender 追加、207 项三维检查、67 项二维检查和 484 个动画相位。
+- 详细入口见同目录的合作者使用说明.md。
+
+## 前次同步记录
+
+- 最近同步时间：2026-12-15 14:30:00
+- Blender_Assets：13 个文件（62.46 MB）| 本轮更新 13 | 清理 0
+- Godot_Assets：123 个文件（385.05 MB）| 本轮更新 123 | 清理 0
+- 合计体积：447.51 MB（已自动过滤 .godot 缓存、Packages 冗余包与个人无关文件）
+
+## 本轮新增 / 更新文件
+- [Blender] Exports/负岳/README.md
+- [Blender] Exports/负岳/Summits.json
+- [Blender] Exports/负岳/负岳_主视觉.jpg
+- [Blender] Exports/负岳/负岳_十三境图鉴.jpg
+- [Blender] Exports/负岳/负岳_合装十三境.jpg
+- [Blender] Exports/负岳/负岳_天寿山河.jpg
+- [Blender] Exports/负岳/负岳_正面视图.jpg
+- [Blender] Exports/负岳/负岳_赑屃本体.jpg
+- [Blender] blender_assets.cats.txt
+- [Blender] 负岳_十三境.blend
+- [Blender] 负岳_天寿山河.blend
+- [Blender] 负岳_赑屃合装.blend
+- [Blender] 负岳_赑屃空甲.blend
+- [Godot] ASSET_LICENSES.md
+- [Godot] Fuyue/Bixi-Atlas.glb
+- [Godot] Fuyue/Bixi-Atlas.glb.import
+- [Godot] Fuyue/Bixi-Atlas_Amber.png
+- [Godot] Fuyue/Bixi-Atlas_Amber.png.import
+- [Godot] Fuyue/Bixi-Atlas_Body Relief.png
+- [Godot] Fuyue/Bixi-Atlas_Body Relief.png.import
+- [Godot] Fuyue/Bixi-Atlas_Body Roughness Metal.jpg
+- [Godot] Fuyue/Bixi-Atlas_Body Roughness Metal.jpg.import
+- [Godot] Fuyue/Bixi-Atlas_Body Stone.jpg
+- [Godot] Fuyue/Bixi-Atlas_Body Stone.jpg.import
+- [Godot] Fuyue/Bixi-Atlas_Head Relief.png
+- [Godot] Fuyue/Bixi-Atlas_Head Relief.png.import
+- [Godot] Fuyue/Bixi-Atlas_Head Roughness Metal.jpg
+- [Godot] Fuyue/Bixi-Atlas_Head Roughness Metal.jpg.import
+- [Godot] Fuyue/Bixi-Atlas_Head Stone.jpg
+- [Godot] Fuyue/Bixi-Atlas_Head Stone.jpg.import
+- [Godot] Fuyue/Bixi-Atlas_Site inks.png
+- [Godot] Fuyue/Bixi-Atlas_Site inks.png.import
+- [Godot] Fuyue/Bixi.gd
+- [Godot] Fuyue/Bixi.gd.uid
+- [Godot] Fuyue/Bixi.tscn
+- [Godot] Fuyue/Contour.gd
+- [Godot] Fuyue/Contour.gd.uid
+- [Godot] Fuyue/Guide.md
+- [Godot] Fuyue/Preview.gd
+- [Godot] Fuyue/Preview.gd.uid
+- [Godot] Fuyue/Preview.tscn
+- [Godot] Fuyue/SHA256SUMS.txt
+- [Godot] Fuyue/Summits.json
+- [Godot] Fuyue_Audio/Answer.ogg
+- [Godot] Fuyue_Audio/Answer.ogg.import
+- [Godot] Fuyue_Audio/Cloudrise.ogg
+- [Godot] Fuyue_Audio/Cloudrise.ogg.import
+- [Godot] Fuyue_Audio/Raise.ogg
+- [Godot] Fuyue_Audio/Raise.ogg.import
+- [Godot] Fuyue_Audio/Settle.ogg
+- [Godot] Fuyue_Audio/Settle.ogg.import
+- [Godot] Fuyue_Audio/Unfold.ogg
+- [Godot] Fuyue_Audio/Unfold.ogg.import
+- [Godot] Fuyue_Audio/Valley.ogg
+- [Godot] Fuyue_Audio/Valley.ogg.import
+- [Godot] Fuyue_EmptyShell/Bixi-Animated.glb
+- [Godot] Fuyue_EmptyShell/Bixi-Animated.glb.import
+- [Godot] Fuyue_EmptyShell/Bixi-Animated_Amber.png
+- [Godot] Fuyue_EmptyShell/Bixi-Animated_Amber.png.import
+- [Godot] Fuyue_EmptyShell/Bixi-Animated_Body Relief.png
+- [Godot] Fuyue_EmptyShell/Bixi-Animated_Body Relief.png.import
+- [Godot] Fuyue_EmptyShell/Bixi-Animated_Body Roughness Metal.jpg
+- [Godot] Fuyue_EmptyShell/Bixi-Animated_Body Roughness Metal.jpg.import
+- ... 其余 36 项已省略

@@ -1,0 +1,23 @@
+{
+  "code": "Baifu",
+  "path": "Baifu.glb",
+  "bytes": 5705724,
+  "triangles": 74584,
+  "vertices": 115972,
+  "surfaces": 18,
+  "nodes": [
+    "Foundation",
+    "Irrigation",
+    "Channel",
+    "Fall",
+    "Splashes",
+    "Rice",
+    "Willow",
+    "Timber",
+    "Roof",
+    "Wheel",
+    "Garden",
+    "People"
+  ],
+  "AO_samples": 14
+}

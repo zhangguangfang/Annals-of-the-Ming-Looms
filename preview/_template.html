@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>《负岳》山河三界图 · 大地图 v2 交互预览</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0b0a0c; overflow: hidden;
+    font-family: "KaiTi", "STKaiti", "楷体", "Microsoft YaHei", sans-serif; }
+  #viewport { position: fixed; inset: 0; }
+  #stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; user-select: none; }
+  #bg { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+  .node { position: absolute; width: 360px; height: 326px; cursor: pointer; transition: transform .16s ease-out; transform-origin: 50% 56%; }
+  .node:hover { transform: scale(1.06); }
+  .node img { width: 100%; height: 100%; display: block; pointer-events: none; }
+  .node .float { position: absolute; inset: 0; }
+  #ring { position: absolute; width: 280px; height: 140px; pointer-events: none; opacity: .85;
+    animation: pulse 1.6s ease-in-out infinite; }
+  #ring img { width: 100%; height: 100%; display: block; }
+  @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.07); } }
+  #bixi { position: absolute; width: 248px; height: 216px; pointer-events: none; will-change: transform; transform-origin: 124px 175px; }
+  .puff, .ripple { position: absolute; pointer-events: none; }
+  .puff { width: 96px; height: 58px; opacity: .82; animation: puff .62s ease-out forwards; }
+  .puff img { width: 100%; height: 100%; }
+  @keyframes puff { from { transform: scale(.7); opacity: .85; } to { transform: scale(1.5) translateY(18px); opacity: 0; } }
+  .ripple { width: 220px; height: 110px; opacity: .95; animation: ripple .66s cubic-bezier(.2,.7,.3,1) forwards; }
+  .ripple img { width: 100%; height: 100%; }
+  @keyframes ripple { from { transform: scale(.45); opacity: .95; } to { transform: scale(1.7); opacity: 0; } }
+
+  #panel { position: absolute; left: 26px; right: 26px; bottom: 12px; height: 142px; box-sizing: border-box;
+    border-radius: 14px; padding: 12px 22px; display: flex; gap: 20px; align-items: center;
+    background: rgba(22, 18, 18, .92); border: 2px solid rgba(220, 178, 100, .92);
+    box-shadow: 0 8px 24px rgba(0,0,0,.45); transition: border-color .25s; }
+  #panel .info { flex: 1; min-width: 0; }
+  #panel .title { font-size: 25px; font-weight: 700; color: #ffe8ae; letter-spacing: 1px; margin-bottom: 4px;
+    transition: color .25s; }
+  #panel .meta { font-size: 15.5px; margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #panel .meta .z { color: #a9e8cc; }
+  #panel .meta .o { color: #f6c890; margin-left: 26px; }
+  #panel .desc { font-size: 15.5px; color: #ece4d3; line-height: 1.45; }
+  #enter { flex: none; width: 250px; height: 58px; border-radius: 10px; border: 2px solid #f2c670; cursor: pointer;
+    background: linear-gradient(180deg, #a63323, #8a271b); color: #fff2d0; font-family: inherit; font-size: 21px;
+    font-weight: 700; letter-spacing: 1px; box-shadow: 0 4px 12px rgba(0,0,0,.4); transition: filter .15s, transform .1s; }
+  #enter:hover { filter: brightness(1.15); }
+  #enter:active { transform: translateY(1px); }
+  #hint { position: absolute; left: 0; right: 0; top: 16px; text-align: center; color: #f4e2b8; font-size: 17px;
+    pointer-events: none; text-shadow: 0 2px 6px rgba(0,0,0,.9); opacity: 0; transition: opacity .4s; letter-spacing: 1px; }
+  #hint.show { opacity: .92; }
+</style>
+</head>
+<body>
+<div id="viewport">
+  <div id="stage">
+    <img id="bg" data-asset="world_map_bg.png" alt="山河三界图">
+    <div id="nodes"></div>
+    <img id="ring" data-asset="ink_ripple.png" alt="">
+    <img id="bixi" data-asset="bixi_2d_idle.png" alt="负岳">
+    <div id="panel">
+      <div class="info">
+        <div class="title" id="p-title"></div>
+        <div class="meta"><span class="z" id="p-zones"></span><span class="o" id="p-outer"></span></div>
+        <div class="desc" id="p-desc"></div>
+      </div>
+      <button id="enter">踏入负岳 3D 城邦 ▶</button>
+    </div>
+    <div id="hint">单击关卡立绘：神兽踏云跃迁 ｜ 双击或点右侧按钮：进入该关 3D 城邦</div>
+  </div>
+</div>
+<script>
+const B64 = /*__B64__*/{};
+function A(n) { return B64[n] || ""; }
+const ASSETS = "";
+const STAGES = [
+  { id: 1, tag: "第一关", name: "苍原初辟", realm: "第一域 · 人间青绿", accent: "#5cd19f", pos: [322, 704], off: [-140, -10],
+    tex: "stage_1_grassland.png",
+    zones: "开放区域：石碑【北 · 白浮翠甸】【南 · 昌平芳洲】（两大草地营城区）",
+    outer: "神兽身下：百丈高崖之下连绵苍茫的青黛草原与远河",
+    desc: "神兽负岳初行至苍原山麓。先民依中央初立石碑南北两片沃野草甸安家筑城，引天山瑶池清泉入白浮水车，兴建云笺书院与芳洲鱼灯市井。此域为青绿晨光：石青石绿群峰、飞瀑天池、青龙盘云、扶桑神木与朱红朝阳。" },
+  { id: 2, tag: "第二关", name: "九霄星汉", realm: "第二域 · 天界星火", accent: "#f58e66", pos: [1105, 704], off: [118, -18],
+    tex: "stage_2_highsky.png",
+    zones: "新增开放：石碑【东 · 鸣沙绿洲】（暖金沙洲与清泉绿洲平滑融入主城）",
+    outer: "神兽身下：腾跃九霄高空，四周深渊尽是璀璨星河与绚烂火烧云",
+    desc: "负岳昂首腾入九霄云汉，背上城邦完整继承。东侧鸣沙绿洲云封消散，中央通天石碑随城邦兴盛拔高至第二阶。此域为玄夜星火：银河斜贯、金线星宿、望月鲲鹏、披帛飞天、火凤朱雀与昆仑仙宫浮于火云之上。" },
+  { id: 3, tag: "第三关", name: "瀚海雪岳", realm: "第三域 · 西极金雪", accent: "#f9c261", pos: [1690, 708], off: [128, -26],
+    tex: "stage_3_desertsnow.png",
+    zones: "新增开放：石碑【西 · 苍雪琼台】（瑞雪松原解锁，西端望龙台直面云中威严龙首）",
+    outer: "神兽身下：遍地赤金黄沙、磅礴大漠沙海与天际皑皑昆仑雪山",
+    desc: "神兽横越瀚海大漠与远方雪岳。西侧苍雪琼台彻底贯通，向最西建设至望龙台即可仰望云海中半隐半现的神兽威严龙首，石碑直指苍穹。此域为金漠雪岳：赤金流沙、驼队月泉、九层佛塔经幡、不周断柱与冷蓝雪峰同框。" },
+  { id: 4, tag: "终章 · 自由经营", name: "九州同辉", realm: "南天金阙 · 三界同辉", accent: "#ffdc85", pos: [980, 196], off: [-146, 20],
+    tex: "stage_4_freeplay.png",
+    zones: "完全自主经营：九宫四向建造区全开 + 四角神话奇观辉映 + 通天圣碑满阶",
+    outer: "万古山河：可在 3D 城邦内自由切换三关天地奇景、昼夜灯会与扩建楼宇",
+    desc: "三关功成，万古山河仍在。进入完全自主经营环节，中央通天圣碑升至三阶鎏金宝顶，全城昼夜烟火与精细 3D 楼宇内部尽收眼底。金阙悬于九霄南天门之前，青绿、星火、金雪三色霞光同辉。" }
+];
+const DESIGN_W = 1920, DESIGN_H = 1080, PIVOT = [124, 175];
+const stageEl = document.getElementById("stage");
+const bixi = document.getElementById("bixi");
+const ring = document.getElementById("ring");
+const hint = document.getElementById("hint");
+let current = 0;      // 当前驻留关卡索引
+let jumping = false;
+let idlePhase = 0;
+
+/* ---------- 自适应缩放（完整展示 16:9 设计稿） ---------- */
+function fit() {
+  const vw = innerWidth, vh = innerHeight;
+  const sc = Math.min(vw / DESIGN_W, vh / DESIGN_H);
+  stageEl.style.transform = `translate(${(vw - DESIGN_W * sc) / 2}px, ${(vh - DESIGN_H * sc) / 2}px) scale(${sc})`;
+}
+addEventListener("resize", fit); fit();
+
+/* ---------- 构建关卡节点 ---------- */
+const nodesEl = document.getElementById("nodes");
+const nodeEls = [];
+STAGES.forEach((s, i) => {
+  const d = document.createElement("div");
+  d.className = "node";
+  d.style.left = (s.pos[0] - 180) + "px";
+  d.style.top = (s.pos[1] - 182.56) + "px";
+  d.title = `${s.tag} · ${s.name}`;
+  d.innerHTML = `<div class="float"><img src="${A(s.tex)}" alt="${s.name}"></div>`;
+  d.addEventListener("click", () => jumpTo(i, false));
+  d.addEventListener("dblclick", () => jumpTo(i, true));
+  nodesEl.appendChild(d);
+  nodeEls.push(d);
+});
+
+/* ---------- 面板与光环保留 ---------- */
+function refreshPanel(i) {
+  const s = STAGES[i];
+  document.getElementById("p-title").textContent = `【${s.tag} · ${s.name}】  ${s.realm}`;
+  document.getElementById("p-title").style.color = s.accent;
+  document.getElementById("p-zones").textContent = "◆ " + s.zones;
+  document.getElementById("p-outer").textContent = "◆ " + s.outer;
+  document.getElementById("p-desc").textContent = s.desc;
+  document.getElementById("panel").style.borderColor = s.accent;
+}
+function anchorOf(i) { const s = STAGES[i]; return [s.pos[0] + s.off[0] - PIVOT[0], s.pos[1] + s.off[1] - PIVOT[1]]; }
+function placeBixiInstant(i) {
+  const [x, y] = anchorOf(i); bixi.style.transform = `translate(${x}px, ${y}px)`;
+  bixi.src = A("bixi_2d_idle.png");
+  placeRing(i);
+}
+function placeRing(i) { const s = STAGES[i]; ring.style.left = (s.pos[0] - 140) + "px"; ring.style.top = (s.pos[1] + 32 - 70) + "px"; }
+function spawnFx(cls, img, cx, cy, w, h) {
+  const d = document.createElement("div"); d.className = cls;
+  d.style.left = (cx - w / 2) + "px"; d.style.top = (cy - h / 2) + "px";
+  d.innerHTML = `<img src="${A(img)}">`;
+  stageEl.insertBefore(d, document.getElementById("panel"));
+  d.addEventListener("animationend", () => d.remove());
+}
+
+/* ---------- 神兽踏云跃迁 ---------- */
+async function jumpTo(target, autoEnter) {
+  if (jumping) return;
+  if (target === current) { spawnFx("ripple", "ink_ripple.png", STAGES[target].pos[0], STAGES[target].pos[1] + 26, 220, 110); if (autoEnter) onEnter(); return; }
+  jumping = true;
+  refreshPanel(target);
+  const from = anchorOf(current), to = anchorOf(target);
+  const dx = to[0] - from[0], dy = to[1] - from[1];
+  const dist = Math.hypot(dx, dy);
+  const faceLeft = STAGES[target].off[0] > 0;   // 驻于立绘右侧则朝左
+  const sx = faceLeft ? -1 : 1;
+
+  // 1) 蓄力微蹲
+  await animate(120, t => { const k = 1 - Math.pow(1 - t, 2); bixi.style.transform = `translate(${from[0]}px, ${from[1]}px) scale(${1 + k * 0.12}, ${1 - k * 0.14}) scaleX(${sx})`; });
+  bixi.src = A("bixi_2d_jump.png");
+  spawnFx("puff", "cloud_step.png", from[0] + PIVOT[0], from[1] + PIVOT[1], 96, 58);
+
+  // 2) 抛物线腾跃 + 沿途祥云
+  const jumpH = Math.min(290, Math.max(160, 145 + dist * 0.18));
+  const dur = Math.min(1050, Math.max(620, 580 + dist / 1450 * 1000));
+  let puffStep = 0;
+  await animate(dur, t => {
+    const u = t, s = u * u * (3 - 2 * u);
+    const x = from[0] + dx * s, y = from[1] + dy * s - Math.sin(u * Math.PI) * jumpH;
+    const tilt = (u - 0.5) * 20 * sx;
+    bixi.style.transform = `translate(${x}px, ${y}px) rotate(${tilt}deg) scaleX(${sx})`;
+    if (Math.floor(u * 5) > puffStep) {
+      puffStep = Math.floor(u * 5);
+      spawnFx("puff", "cloud_step.png", x + PIVOT[0] + (sx > 0 ? -38 : 38), y + PIVOT[1] + 24, 96, 58);
+    }
+  });
+
+  // 3) 落地回弹 + 金波扩散
+  bixi.src = A("bixi_2d_idle.png");
+  bixi.style.transform = `translate(${to[0]}px, ${to[1]}px) scaleX(${sx})`;
+  current = target;
+  placeRing(target);
+  spawnFx("ripple", "ink_ripple.png", STAGES[target].pos[0], STAGES[target].pos[1] + 26, 220, 110);
+  spawnFx("ripple", "ink_ripple.png", to[0] + PIVOT[0], to[1] + PIVOT[1] + 10, 220, 110);
+  await animate(160, t => {
+    const sc = t < 0.4 ? 1 + 0.09 * (t / 0.4) : 1.09 - 0.09 * ((t - 0.4) / 0.6);
+    bixi.style.transform = `translate(${to[0]}px, ${to[1]}px) scale(${sc}) scaleX(${sx})`;
+  });
+  jumping = false;
+  if (autoEnter) onEnter();
+}
+function animate(ms, fn) {
+  return new Promise(res => {
+    const t0 = performance.now();
+    function step(now) {
+      const t = Math.min(1, (now - t0) / ms);
+      fn(t); if (t < 1) requestAnimationFrame(step); else res();
+    }
+    requestAnimationFrame(step);
+  });
+}
+
+/* ---------- 进入 3D 城邦的提示与氛围动画 ---------- */
+function onEnter() {
+  const s = STAGES[current];
+  hint.textContent = `即将进入【${s.tag} · ${s.name}】的 3D 城邦（本预览仅演示大地图；完整流程请用 Godot 运行项目）`;
+  hint.classList.add("show");
+  clearTimeout(onEnter._t); onEnter._t = setTimeout(() => hint.classList.remove("show"), 2200);
+}
+document.getElementById("enter").addEventListener("click", () => { if (!jumping) onEnter(); });
+
+/* ---------- 循环动画：立绘呼吸悬浮 + 神兽轻浮动 ---------- */
+const baseTop = STAGES.map(s => s.pos[1] - 182.56);
+let last = performance.now();
+function loop(now) {
+  const t = now / 1000;
+  nodeEls.forEach((el, i) => { el.style.top = (baseTop[i] + Math.sin(t * 1.65 + i * 1.3) * 4.5) + "px"; });
+  if (!jumping) { const [x, y] = anchorOf(current); bixi.style.transform = `translate(${x}px, ${y + Math.sin(t * 2.4) * 3.8}px) scaleX(${STAGES[current].off[0] > 0 ? -1 : 1})`; }
+  requestAnimationFrame(loop);
+}
+document.querySelectorAll("[data-asset]").forEach(el => { el.src = A(el.dataset.asset); });
+refreshPanel(0); placeBixiInstant(0); requestAnimationFrame(loop);
+const _auto = location.hash.match(/auto=(\d)/); if (_auto) setTimeout(() => jumpTo(parseInt(_auto[1]) - 1, false), 600);
+const _goto = location.hash.match(/goto=(\d)/); if (_goto) { current = parseInt(_goto[1]) - 1; refreshPanel(current); placeBixiInstant(current); }
+</script>
+</body>
+</html>

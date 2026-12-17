@@ -1,0 +1,28 @@
+# ===== Godot 引擎本地缓存（1.9G，绝对不能入库）=====
+.godot/
+**/.godot/
+
+# ===== Godot 导入过程临时文件（.import 本身是工程文件，保留）=====
+*.import.tmp
+*.import.bak
+
+# ===== Blender 备份与自动保存 =====
+*.blend1
+*.blend2
+*.blend@
+*.blend~
+
+# ===== 操作系统垃圾 =====
+Thumbs.db
+desktop.ini
+.DS_Store
+*.lnk
+ehthumbs.db
+
+# ===== 本地草稿 / 备份目录（非共享库内容，合作者不需要）=====
+scratch/
+
+# ===== 常见编辑器临时文件 =====
+*.tmp
+*.swp
+*~

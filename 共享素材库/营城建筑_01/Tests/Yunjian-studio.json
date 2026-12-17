@@ -1,0 +1,179 @@
+{
+ "Flagstones": {
+  "verts": 5496,
+  "tris": 8472,
+  "tiny": 0
+ },
+ "StoneCourses": {
+  "verts": 5152,
+  "tris": 9024,
+  "tiny": 0
+ },
+ "KoiWater": {
+  "verts": 2108,
+  "tris": 3738,
+  "tiny": 0
+ },
+ "ScholarRocks": {
+  "verts": 15174,
+  "tris": 15366,
+  "tiny": 0
+ },
+ "Osmanthus": {
+  "verts": 12314,
+  "tris": 19574,
+  "tiny": 0
+ },
+ "Hall_Frame": {
+  "verts": 2216,
+  "tris": 3912,
+  "tiny": 0
+ },
+ "Stacks_Frame": {
+  "verts": 1864,
+  "tris": 3300,
+  "tiny": 0
+ },
+ "Hall_Dougong": {
+  "verts": 2880,
+  "tris": 4320,
+  "tiny": 0
+ },
+ "Hall_Windows": {
+  "verts": 768,
+  "tris": 1152,
+  "tiny": 0
+ },
+ "OpenBay": {
+  "verts": 2800,
+  "tris": 4920,
+  "tiny": 0
+ },
+ "Stacks_Dougong": {
+  "verts": 2160,
+  "tris": 3240,
+  "tiny": 0
+ },
+ "Stacks_Windows": {
+  "verts": 416,
+  "tris": 624,
+  "tiny": 0
+ },
+ "Hall_RoofDeck": {
+  "verts": 4520,
+  "tris": 8344,
+  "tiny": 0
+ },
+ "Hall_Clay": {
+  "verts": 51928,
+  "tris": 85968,
+  "tiny": 0
+ },
+ "Stacks_RoofDeck": {
+  "verts": 4456,
+  "tris": 8248,
+  "tiny": 0
+ },
+ "Stacks_Clay": {
+  "verts": 27380,
+  "tris": 47424,
+  "tiny": 0
+ },
+ "Hall_Crest": {
+  "verts": 1180,
+  "tris": 2332,
+  "tiny": 0
+ },
+ "TwinCranes": {
+  "verts": 3094,
+  "tris": 6012,
+  "tiny": 0
+ },
+ "Stacks_Crest": {
+  "verts": 3712,
+  "tris": 7284,
+  "tiny": 0
+ },
+ "SutraShelves": {
+  "verts": 5484,
+  "tris": 8856,
+  "tiny": 0
+ },
+ "CloudScroll": {
+  "verts": 456,
+  "tris": 782,
+  "tiny": 0
+ },
+ "WritingDesks": {
+  "verts": 5192,
+  "tris": 8420,
+  "tiny": 0
+ },
+ "RareVolumes": {
+  "verts": 2022,
+  "tris": 3600,
+  "tiny": 0
+ },
+ "ReadingStand": {
+  "verts": 336,
+  "tris": 544,
+  "tiny": 0
+ },
+ "WelcomingPine": {
+  "verts": 41223,
+  "tris": 28918,
+  "tiny": 0
+ },
+ "PurpleRain": {
+  "verts": 28713,
+  "tris": 43194,
+  "tiny": 0
+ },
+ "Leaves": {
+  "verts": 20250,
+  "tris": 20802,
+  "tiny": 0
+ },
+ "People": {
+  "verts": 7933,
+  "tris": 15062,
+  "tiny": 0,
+  "contacts": {
+   "WritingDesks": [
+    364,
+    [
+     [
+      1.5,
+      -2.4000000953674316,
+      1.2000000476837158
+     ],
+     [
+      -1.0,
+      -2.4000000953674316,
+      1.2000000476837158
+     ],
+     [
+      1.5,
+      -0.4000000059604645,
+      1.2000000476837158
+     ],
+     [
+      -1.0,
+      -0.4000000059604645,
+      1.2000000476837158
+     ],
+     [
+      1.399999976158142,
+      -2.9000000953674316,
+      0.800000011920929
+     ],
+     [
+      1.399999976158142,
+      -0.8999999761581421,
+      0.800000011920929
+     ]
+    ]
+   ]
+  }
+ }
+}

@@ -1,0 +1,179 @@
+{
+ "Flagstones": {
+  "verts": 5344,
+  "tris": 8168,
+  "tiny": 0
+ },
+ "StoneCourses": {
+  "verts": 832,
+  "tris": 1248,
+  "tiny": 0
+ },
+ "KoiWater": {
+  "verts": 815,
+  "tris": 1164,
+  "tiny": 0
+ },
+ "ScholarRocks": {
+  "verts": 2520,
+  "tris": 2474,
+  "tiny": 0
+ },
+ "Osmanthus": {
+  "verts": 1318,
+  "tris": 1780,
+  "tiny": 0
+ },
+ "Hall_Frame": {
+  "verts": 1684,
+  "tris": 2848,
+  "tiny": 0
+ },
+ "Stacks_Frame": {
+  "verts": 1408,
+  "tris": 2388,
+  "tiny": 0
+ },
+ "Hall_Dougong": {
+  "verts": 1344,
+  "tris": 2016,
+  "tiny": 0
+ },
+ "Hall_Windows": {
+  "verts": 640,
+  "tris": 960,
+  "tiny": 0
+ },
+ "OpenBay": {
+  "verts": 1236,
+  "tris": 2032,
+  "tiny": 0
+ },
+ "Stacks_Dougong": {
+  "verts": 1008,
+  "tris": 1512,
+  "tiny": 0
+ },
+ "Stacks_Windows": {
+  "verts": 352,
+  "tris": 528,
+  "tiny": 0
+ },
+ "Hall_RoofDeck": {
+  "verts": 1480,
+  "tris": 2632,
+  "tiny": 0
+ },
+ "Hall_Clay": {
+  "verts": 7360,
+  "tris": 12892,
+  "tiny": 0
+ },
+ "Stacks_RoofDeck": {
+  "verts": 1480,
+  "tris": 2632,
+  "tiny": 0
+ },
+ "Stacks_Clay": {
+  "verts": 4270,
+  "tris": 7468,
+  "tiny": 0
+ },
+ "Hall_Crest": {
+  "verts": 768,
+  "tris": 1508,
+  "tiny": 0
+ },
+ "TwinCranes": {
+  "verts": 1802,
+  "tris": 3428,
+  "tiny": 0
+ },
+ "Stacks_Crest": {
+  "verts": 1892,
+  "tris": 3644,
+  "tiny": 0
+ },
+ "SutraShelves": {
+  "verts": 3684,
+  "tris": 5616,
+  "tiny": 0
+ },
+ "CloudScroll": {
+  "verts": 320,
+  "tris": 510,
+  "tiny": 0
+ },
+ "WritingDesks": {
+  "verts": 1806,
+  "tris": 2944,
+  "tiny": 0
+ },
+ "RareVolumes": {
+  "verts": 688,
+  "tris": 1124,
+  "tiny": 0
+ },
+ "ReadingStand": {
+  "verts": 256,
+  "tris": 400,
+  "tiny": 0
+ },
+ "WelcomingPine": {
+  "verts": 5047,
+  "tris": 4350,
+  "tiny": 0
+ },
+ "PurpleRain": {
+  "verts": 2349,
+  "tris": 2058,
+  "tiny": 0
+ },
+ "Leaves": {
+  "verts": 1812,
+  "tris": 1548,
+  "tiny": 0
+ },
+ "People": {
+  "verts": 2586,
+  "tris": 4692,
+  "tiny": 0,
+  "contacts": {
+   "WritingDesks": [
+    152,
+    [
+     [
+      1.5,
+      -2.4000000953674316,
+      1.2000000476837158
+     ],
+     [
+      -1.0,
+      -2.4000000953674316,
+      1.2000000476837158
+     ],
+     [
+      1.5,
+      -0.4000000059604645,
+      1.2000000476837158
+     ],
+     [
+      -1.0,
+      -0.4000000059604645,
+      1.2000000476837158
+     ],
+     [
+      1.7000000476837158,
+      -3.0,
+      0.800000011920929
+     ],
+     [
+      -0.8999999761581421,
+      -3.0999999046325684,
+      0.800000011920929
+     ]
+    ]
+   ]
+  }
+ }
+}
