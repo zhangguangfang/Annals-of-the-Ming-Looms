@@ -346,7 +346,7 @@ func _build_archive() -> void:
 	history_meta.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	history_meta.visible = false
 	copy.add_child(history_meta)
-	history_banner.custom_minimum_size = Vector2(0, 168)
+	history_banner.custom_minimum_size = Vector2(0, 220)
 	history_banner.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	history_banner.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	history_banner.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
@@ -655,17 +655,16 @@ func _set_history_filter(mode_id: String) -> void:
 func _pick_history_banner(entry_title: String, entry_body: String) -> String:
 	var text := entry_title + " " + entry_body
 	for pair in [
+		["土木堡", "tumu_crisis.png"],
 		["郑和", "yongle_zhenghe.png"],
 		["彩丝罗", "yongle_zhenghe.png"],
 		["军需", "yongle_military.png"],
 		["四色绵布", "yongle_military.png"],
 		["鸳鸯战袄", "yongle_military.png"],
-		["飞雪", "yongle_military.png"],
-		["土木堡", "tumu_crisis.png"],
-		["罢工", "tumu_crisis.png"],
 		["天顺", "tianshun_extra.png"],
 		["低品", "hongzhi_low_rank.png"],
 		["练鹊", "hongzhi_low_rank.png"],
+		["团领衫", "hongzhi_low_rank.png"],
 		["宁靖", "hongzhi_ningwang.png"],
 		["褶折裙", "hongzhi_ningwang.png"],
 		["鞠衣", "hongzhi_ningwang.png"],
@@ -683,24 +682,21 @@ func _pick_history_banner(entry_title: String, entry_body: String) -> String:
 		["巡察", "hongzhi_palace.png"],
 		["礼部嘉奖", "hongzhi_palace.png"],
 		["御赐嘉许", "hongzhi_palace.png"],
+		["申饬", "hongzhi_palace.png"],
+		["罚俸", "hongzhi_palace.png"],
 		["水患", "hongzhi_flood.png"],
 		["流民", "hongzhi_flood.png"],
 		["仁政", "hongzhi_flood.png"],
 		["赈济", "hongzhi_flood.png"],
-		["断粮", "tumu_crisis.png"],
-		["出逃", "tumu_crisis.png"],
-		["逾期", "hongzhi_low_rank.png"],
-		["申饬", "hongzhi_palace.png"],
-		["罚俸", "hongzhi_palace.png"],
 		["万历", "era_wanli.png"],
 		["弘治", "era_hongzhi.png"],
 		["永乐", "era_yongle.png"],
 		["初掌", "era_yongle.png"],
-		["名匠", "yongle_military.png"],
 	]:
 		if String(pair[0]) in text:
 			return String(pair[1])
-	return "era_yongle.png"
+	var era_idx := int(game.era_index) if game != null else 0
+	return ["era_yongle.png", "era_hongzhi.png", "era_wanli.png"][clampi(era_idx, 0, 2)]
 
 
 func get_event_banner_tex(filename_or_path: String) -> Texture2D:

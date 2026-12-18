@@ -2244,7 +2244,7 @@ func _settle_season() -> void:
 				"建议立即打开右侧【仓市】应急籴粮，或增建【稻麦良田 + 水力磨坊】稳住粮仓！",
 				[{"label": "急筹粮饷，安抚匠户", "cb": func() -> void: pass}],
 				COL_CINNABAR,
-				{"banner": "tumu_crisis.png", "tier": "突发危机", "subtitle": "第 %d 季 · 粮荒激变" % season_count}
+				{"banner": "era_yongle.png", "tier": "突发危机", "subtitle": "第 %d 季 · 粮荒激变" % season_count}
 			)
 			if court_exam <= 0.0:
 				_finish_game("【考成失期 · 罢官去职】\n粮荒激变匠户导致御史连番弹劾，考成归零，革职查办！")
@@ -2545,7 +2545,7 @@ func _trigger_snow_urgent_event() -> void:
 			{"label": "量力婉拒（免违约风险，但考成 -4）", "cb": decline_winter},
 		],
 		COL_TEAL,
-		{"banner": "yongle_military.png", "tier": "时令急单", "subtitle": "京畿早雪 · 军民冬衣"}
+		{"banner": "era_yongle.png", "tier": "时令急单", "subtitle": "京畿早雪 · 军民冬衣"}
 	)
 
 
@@ -4490,7 +4490,7 @@ func _show_event_modal(title: String, body: String, actions: Array, border_col: 
 		banner_frame.add_theme_stylebox_override("panel", _style_box(Color("1c1914"), COL_GOLD, 1, 6, 2, 2, false))
 		var banner := TextureRect.new()
 		banner.texture = banner_tex
-		banner.custom_minimum_size = Vector2(0, 172)
+		banner.custom_minimum_size = Vector2(0, 212)
 		banner.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		banner.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		banner.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
@@ -4525,7 +4525,7 @@ func _show_event_modal(title: String, body: String, actions: Array, border_col: 
 	bl.add_theme_color_override("font_color", COL_INK)
 	if body.length() > 160 or body.count("\n") >= 6:
 		var sc := ScrollContainer.new()
-		sc.custom_minimum_size = Vector2(0, 138)
+		sc.custom_minimum_size = Vector2(0, 118)
 		sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 		bl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		sc.add_child(bl)

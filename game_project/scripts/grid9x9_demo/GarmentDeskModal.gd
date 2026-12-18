@@ -1082,7 +1082,7 @@ func _build_ui() -> void:
 	_req_tip_lbl = Label.new()
 	_req_tip_lbl.text = "点图放大验布"
 	_req_tip_lbl.add_theme_font_size_override("font_size", 12)
-	_req_tip_lbl.add_theme_color_override("font_color", COL_GOLD)
+	_req_tip_lbl.add_theme_color_override("font_color", COL_SUBINK)
 	_req_tip_lbl.mouse_filter = MOUSE_FILTER_IGNORE
 	ref_head.add_child(_req_tip_lbl)
 	var ref_frame := PanelContainer.new()
@@ -1407,13 +1407,13 @@ func _build_sample_compare_sheet() -> void:
 
 	var left_lbl := _label(_sample_compare_sheet, "敕令官样（原样）", Rect2(22, 62, 280, 28), 16, COL_CINNABAR, true)
 	left_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var right_lbl := _label(_sample_compare_sheet, "当前自配（对照）", Rect2(314, 62, 280, 28), 16, COL_TEAL, true)
+	var right_lbl := _label(_sample_compare_sheet, "当前自配（对照）", Rect2(314, 62, 280, 28), 16, COL_CARD_ACTIVE, true)
 	right_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
 	for side in 2:
 		var x := 22.0 if side == 0 else 314.0
 		var frame := PanelContainer.new()
-		frame.add_theme_stylebox_override("panel", _make_box(Color("241e19"), COL_CINNABAR if side == 0 else COL_TEAL, 2, 4, 3, 3))
+		frame.add_theme_stylebox_override("panel", _make_box(Color("241e19"), COL_CINNABAR if side == 0 else COL_CARD_ACTIVE, 2, 4, 3, 3))
 		frame.mouse_filter = MOUSE_FILTER_IGNORE
 		_put(_sample_compare_sheet, frame, x, 94, 280, 396)
 		var rect := ColorRect.new()
