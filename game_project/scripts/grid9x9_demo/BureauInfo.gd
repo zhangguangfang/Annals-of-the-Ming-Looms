@@ -476,7 +476,13 @@ func _title_default() -> void:
 func _clear_controls() -> void:
 	for child in archive_controls.get_children():
 		archive_controls.remove_child(child)
-		child.queue_free()
+		if child != rename_input:
+			child.queue_free()
+
+
+func _exit_tree() -> void:
+	if is_instance_valid(rename_input) and rename_input.get_parent() == null:
+		rename_input.queue_free()
 
 
 func _add_filter_controls() -> void:
@@ -532,6 +538,16 @@ func _read_entry(i: int) -> void:
 			lines.append("年代　%s　｜　%s 年　｜　匠人　%s" % [String(entry.get("last_era_label", entry.get("era_label", ""))), str(int(entry.get("last_crafted_year", entry.get("crafted_year", 0)))), String(entry.get("last_craftsman", entry.get("craftsman", "")))])
 			lines.append("藏品　最高品质 %d　｜　历史最高成交 %d 两　｜　累计 %d 件" % [int(entry.get("best_quality", 0)), roundi(float(entry.get("highest_price", 0.0))), int(entry.get("crafted_count", 1))])
 			detail.text = "\n".join(lines) + "\n\n" + String(entry.get("culture_intro", ""))
+			if not is_instance_valid(rename_input):
+				rename_input = LineEdit.new()
+				rename_input.max_length = 18
+				rename_input.custom_minimum_size = Vector2(210, 34)
+				rename_input.add_theme_font_size_override("font_size", 16)
+				rename_input.add_theme_stylebox_override("normal", game._style_box(game.COL_PAPER_DEEP, game.COL_BORDER, 1, 5, 10, 4))
+				rename_input.add_theme_stylebox_override("focus", game._style_box(game.COL_IVORY, game.COL_GOLD, 1, 5, 10, 4))
+				rename_input.add_theme_color_override("font_color", game.COL_INK)
+				rename_input.add_theme_color_override("font_placeholder_color", game.COL_INK_MUTED)
+				rename_input.add_theme_color_override("caret_color", game.COL_TEAL)
 			rename_input.text = String(entry.get("custom_name", entry.get("default_name", "")))
 			rename_input.placeholder_text = String(entry.get("default_name", "藏品名"))
 			archive_controls.add_child(rename_input)

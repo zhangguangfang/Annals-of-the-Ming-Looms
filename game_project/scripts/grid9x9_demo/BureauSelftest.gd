@@ -257,6 +257,10 @@ func run() -> void:
 	bureau._set_compendium_filter("all")
 	await snap("09_archive_costume")
 	bureau.open_archive(1)
+	bureau.open_archive(2)
+	bureau.open_archive(0)
+	check(is_instance_valid(bureau.rename_input) and bureau.rename_input.is_inside_tree(), "往返切换典藏页签后改名输入框不被误释放")
+	bureau.open_archive(1)
 	await process_frame
 	check(bureau.index.item_count == 4 and bureau.title.text.length() > 0, "名匠列传列出四位在册名匠")
 	check(bureau.detail.text.contains("专长") and bureau.detail.text.contains("名匠加成"), "名匠列传展示专长、技艺与全坊加成")
