@@ -24,9 +24,18 @@ var archive_controls := HFlowContainer.new()
 var rename_input := LineEdit.new()
 var archive_status := Label.new()
 var compendium_filter := "all"
+var history_filter := "log"
+var history_banner := TextureRect.new()
+var history_meta := Label.new()
+var _history_banner_cache := {}
+var _era_json_cache: Dictionary = {}
+var _era_json_loaded := false
+var _era_dossier_cache: Array[Dictionary] = []
+var _era_dossier_loaded := false
 var _page_forms: Array = []
 var _page_masters: Array = []
 const HISTORY_LIMIT := 80
+const EVENT_BANNER_DIR := "res://assets/events/"
 
 func _button(parent: Control, caption: String, action: Callable) -> Button:
 	var b := Button.new()
@@ -127,8 +136,13 @@ func _process(delta: float) -> void:
 	summarize()
 	if game.drawer_open: _refresh_details()
 
-func record_history(entry_title: String, body: String) -> void:
-	history.push_front({"title": entry_title, "body": body})
+func record_history(entry_title: String, body: String, meta: Dictionary = {}) -> void:
+	var rec := {"title": entry_title, "body": body}
+	if not meta.is_empty():
+		for k in ["banner", "image", "subtitle", "source", "tier"]:
+			if meta.has(k):
+				rec[k] = String(meta[k])
+	history.push_front(rec)
 	if history.size() > HISTORY_LIMIT:
 		history.resize(HISTORY_LIMIT)
 
@@ -320,13 +334,24 @@ func _build_archive() -> void:
 	row.add_child(art)
 	var copy := VBoxContainer.new()
 	copy.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	copy.add_theme_constant_override("separation",22)
+	copy.add_theme_constant_override("separation",14)
 	row.add_child(copy)
 	title.add_theme_font_override("font",game.font_serif)
 	title.add_theme_font_size_override("font_size",28)
 	title.add_theme_color_override("font_color",game.COL_CINNABAR)
 	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	copy.add_child(title)
+	history_meta.add_theme_font_size_override("font_size", 14)
+	history_meta.add_theme_color_override("font_color", game.COL_TEAL)
+	history_meta.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	history_meta.visible = false
+	copy.add_child(history_meta)
+	history_banner.custom_minimum_size = Vector2(0, 168)
+	history_banner.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	history_banner.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	history_banner.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	history_banner.visible = false
+	copy.add_child(history_banner)
 	detail.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	detail.add_theme_color_override("default_color",game.COL_INK)
 	detail.add_theme_font_size_override("normal_font_size",19)
@@ -364,6 +389,18 @@ func open_archive(section: int) -> void:
 		index.ensure_current_is_visible()
 	_read_entry(0)
 	game.sound.play("open")
+
+
+func open_archive_master(resident_id: String) -> void:
+	open_archive(1)
+	if not archive.visible:
+		return
+	for i in _page_masters.size():
+		if String(_page_masters[i].get("resident_id", "")) == resident_id:
+			index.select(i)
+			index.ensure_current_is_visible()
+			_read_entry(i)
+			return
 
 
 func _restyle_nav() -> void:
@@ -405,8 +442,12 @@ func _populate_index() -> void:
 				var post_tag := "【%s】" % String(game.masters.CHIEF_POSTS[post]["label"]) if game.masters.CHIEF_POSTS.has(post) else ""
 				index.add_item("★ %s%s　·　%s" % [post_tag, mname, game.masters.LEVEL_TITLES[level_idx]])
 		2:
-			for entry in history:
-				index.add_item(entry.title)
+			if history_filter == "dossier":
+				for entry in _era_dossiers():
+					index.add_item(String(entry.get("list_label", entry.get("title", ""))))
+			else:
+				for entry in history:
+					index.add_item(entry.title)
 
 
 func _refresh_archive() -> void:
@@ -461,6 +502,9 @@ func _read_entry(i: int) -> void:
 	_clear_controls()
 	archive_status.text = ""
 	art.visible = page == 0
+	history_banner.visible = false
+	history_meta.visible = false
+	history_meta.text = ""
 	detail.scroll_to_line(0)
 	match page:
 		0:
@@ -523,13 +567,257 @@ func _read_entry(i: int) -> void:
 			_build_master_controls(item)
 			archive_status.text = "名匠培养与授职消耗库银并记入经营账簿；交付订单可推进名匠历练与弟子传艺。"
 		2:
+			_add_history_filter_controls()
+			if history_filter == "dossier":
+				var dossiers := _era_dossiers()
+				if dossiers.is_empty():
+					title.text = "三朝史料"
+					detail.text = "未读取到史料数据文件（res://data/era_events.json）。"
+					return
+				var item: Dictionary = dossiers[clampi(i, 0, dossiers.size() - 1)]
+				title.text = String(item.get("title", "三朝史料"))
+				var dmeta := String(item.get("meta", ""))
+				if not dmeta.is_empty():
+					history_meta.text = dmeta
+					history_meta.visible = true
+				detail.text = String(item.get("body", ""))
+				_show_history_banner(String(item.get("banner", "era_yongle.png")))
+				archive_status.text = String(item.get("status", "史料摘自《大明会典》《明史·舆服志》"))
+				return
 			if history.is_empty():
 				title.text = "松汀纪事"
 				detail.text = "尚无事件。时代更替、交付、撤单与名匠荣休会收录在此。"
 				return
 			var entry: Dictionary = history[clampi(i, 0, history.size() - 1)]
-			title.text = String(entry.title)
-			detail.text = String(entry.body)
+			title.text = String(entry.get("title", "松汀纪事"))
+			var meta_parts := PackedStringArray()
+			if not String(entry.get("tier", "")).is_empty():
+				meta_parts.append(String(entry.get("tier", "")))
+			if not String(entry.get("subtitle", "")).is_empty():
+				meta_parts.append(String(entry.get("subtitle", "")))
+			if not meta_parts.is_empty():
+				history_meta.text = "　｜　".join(meta_parts)
+				history_meta.visible = true
+			detail.text = String(entry.get("body", ""))
+			var explicit_banner := String(entry.get("banner", entry.get("image", "")))
+			var chosen_banner := explicit_banner if not explicit_banner.is_empty() else _pick_history_banner(String(entry.get("title", "")), String(entry.get("body", "")))
+			_show_history_banner(chosen_banner)
+			var src := String(entry.get("source", ""))
+			if not src.is_empty():
+				archive_status.text = "出处：" + src + "　·　本局共 %d 则纪事" % history.size()
+			else:
+				archive_status.text = "本局共收录 %d 则纪事　·　可切至「三朝史料」查阅永乐、弘治、万历典故与出处。" % history.size()
+
+
+func _add_history_filter_controls() -> void:
+	var options := [
+		{"id": "log", "label": "本局纪事 %d" % history.size()},
+		{"id": "dossier", "label": "三朝史料 %d" % _era_dossiers().size()},
+	]
+	for opt in options:
+		var fid := String(opt["id"])
+		var caption := String(opt["label"])
+		if fid == history_filter:
+			caption = "【%s】" % caption
+		var b := _button(archive_controls, caption, _set_history_filter.bind(fid))
+		b.custom_minimum_size = Vector2(0, 32)
+		b.add_theme_font_size_override("font_size", 15)
+		if fid == history_filter:
+			b.add_theme_stylebox_override("normal", game._style_box(game.COL_TEAL, game.COL_GOLD))
+			b.add_theme_color_override("font_color", game.COL_IVORY)
+
+
+func _set_history_filter(mode_id: String) -> void:
+	history_filter = mode_id
+	_populate_index()
+	if index.item_count > 0:
+		index.select(0)
+		index.ensure_current_is_visible()
+	_read_entry(0)
+
+
+func _pick_history_banner(entry_title: String, entry_body: String) -> String:
+	var text := entry_title + " " + entry_body
+	for pair in [
+		["郑和", "yongle_zhenghe.png"],
+		["彩丝罗", "yongle_zhenghe.png"],
+		["军需", "yongle_military.png"],
+		["四色绵布", "yongle_military.png"],
+		["鸳鸯战袄", "yongle_military.png"],
+		["飞雪", "yongle_military.png"],
+		["土木堡", "tumu_crisis.png"],
+		["罢工", "tumu_crisis.png"],
+		["天顺", "tianshun_extra.png"],
+		["低品", "hongzhi_low_rank.png"],
+		["练鹊", "hongzhi_low_rank.png"],
+		["宁靖", "hongzhi_ningwang.png"],
+		["褶折裙", "hongzhi_ningwang.png"],
+		["鞠衣", "hongzhi_ningwang.png"],
+		["正德", "zhengde_extra.png"],
+		["漕运", "zhengde_extra.png"],
+		["嘉靖", "jiajing_feiyu.png"],
+		["类蟒", "jiajing_feiyu.png"],
+		["飞鱼", "wanli_feiyu.png"],
+		["大婚", "wanli_big_ceremony.png"],
+		["衮服", "wanli_big_ceremony.png"],
+		["龙袍", "wanli_big_ceremony.png"],
+		["凤冠", "wanli_big_ceremony.png"],
+		["终局", "wanli_imperial.png"],
+		["御览", "wanli_imperial.png"],
+		["巡察", "hongzhi_palace.png"],
+		["礼部嘉奖", "hongzhi_palace.png"],
+		["御赐嘉许", "hongzhi_palace.png"],
+		["水患", "hongzhi_flood.png"],
+		["流民", "hongzhi_flood.png"],
+		["仁政", "hongzhi_flood.png"],
+		["赈济", "hongzhi_flood.png"],
+		["断粮", "tumu_crisis.png"],
+		["出逃", "tumu_crisis.png"],
+		["逾期", "hongzhi_low_rank.png"],
+		["申饬", "hongzhi_palace.png"],
+		["罚俸", "hongzhi_palace.png"],
+		["万历", "era_wanli.png"],
+		["弘治", "era_hongzhi.png"],
+		["永乐", "era_yongle.png"],
+		["初掌", "era_yongle.png"],
+		["名匠", "yongle_military.png"],
+	]:
+		if String(pair[0]) in text:
+			return String(pair[1])
+	return "era_yongle.png"
+
+
+func get_event_banner_tex(filename_or_path: String) -> Texture2D:
+	if filename_or_path.is_empty():
+		return null
+	var path := filename_or_path if filename_or_path.begins_with("res://") else (EVENT_BANNER_DIR + filename_or_path)
+	if _history_banner_cache.has(path):
+		return _history_banner_cache[path]
+	var tex: Texture2D = null
+	if ResourceLoader.exists(path):
+		tex = load(path) as Texture2D
+	if tex == null and FileAccess.file_exists(path):
+		var img := Image.load_from_file(ProjectSettings.globalize_path(path))
+		if img != null and not img.is_empty():
+			tex = ImageTexture.create_from_image(img)
+	_history_banner_cache[path] = tex
+	return tex
+
+
+func _show_history_banner(filename: String) -> void:
+	var tex := get_event_banner_tex(filename)
+	if tex != null:
+		history_banner.texture = tex
+		history_banner.visible = true
+	else:
+		history_banner.visible = false
+
+
+func _load_era_json() -> Dictionary:
+	if _era_json_loaded:
+		return _era_json_cache
+	_era_json_loaded = true
+	var path := "res://data/era_events.json"
+	if not FileAccess.file_exists(path):
+		return _era_json_cache
+	var file := FileAccess.open(path, FileAccess.READ)
+	if file == null:
+		return _era_json_cache
+	var parsed: Variant = JSON.parse_string(file.get_as_text())
+	if parsed is Dictionary:
+		_era_json_cache = (parsed as Dictionary).duplicate(true)
+	return _era_json_cache
+
+
+func era_preview_def(era_idx: int) -> Dictionary:
+	var data := _load_era_json()
+	var previews: Variant = data.get("era_previews", {})
+	if previews is Dictionary:
+		var val: Variant = (previews as Dictionary).get(str(era_idx), (previews as Dictionary).get(era_idx, {}))
+		if val is Dictionary:
+			return (val as Dictionary).duplicate(true)
+	return {}
+
+
+func era_event_def(event_id: String) -> Dictionary:
+	for raw in _load_era_json().get("events", []):
+		if raw is Dictionary and String(raw.get("id", "")) == event_id:
+			return (raw as Dictionary).duplicate(true)
+	return {}
+
+
+func era_interlude_def(interlude_id: String) -> Dictionary:
+	for raw in _load_era_json().get("interludes", []):
+		if raw is Dictionary and String(raw.get("id", "")) == interlude_id:
+			return (raw as Dictionary).duplicate(true)
+	return {}
+
+
+func _era_dossiers() -> Array[Dictionary]:
+	if _era_dossier_loaded:
+		return _era_dossier_cache
+	_era_dossier_loaded = true
+	var parsed := _load_era_json()
+	if parsed.is_empty():
+		return _era_dossier_cache
+	var previews: Dictionary = parsed.get("era_previews", {})
+	var era_banners := {"0": "era_yongle.png", "1": "era_hongzhi.png", "2": "era_wanli.png"}
+	for key in ["0", "1", "2"]:
+		if not previews.has(key):
+			continue
+		var p: Dictionary = previews[key]
+		var lines := PackedStringArray()
+		lines.append(String(p.get("description", "")))
+		var feats: Array = p.get("features", [])
+		if not feats.is_empty():
+			lines.append("")
+			lines.append("本朝要目：")
+			for f in feats:
+				lines.append("· " + String(f))
+		var otrait := String(p.get("order_trait", ""))
+		if not otrait.is_empty():
+			lines.append("")
+			lines.append("订单风貌：" + otrait)
+		var gtrait := String(p.get("garment_trait", ""))
+		if not gtrait.is_empty():
+			lines.append("服制要点：" + gtrait)
+		_era_dossier_cache.append({
+			"list_label": "【时代】" + String(p.get("label", key)),
+			"title": String(p.get("label", key)),
+			"meta": "%s　｜　%s" % [String(p.get("years", "")), String(p.get("motto", ""))],
+			"body": "\n".join(lines),
+			"banner": String(p.get("image", era_banners.get(key, "era_yongle.png"))),
+			"status": "三朝时代总览　·　据《明代三朝官府订购服饰设定集》整理",
+		})
+	for section in [["events", ""], ["interludes", "过场"]]:
+		for raw in parsed.get(section[0], []):
+			if not (raw is Dictionary):
+				continue
+			var ev: Dictionary = raw
+			var eid := String(ev.get("id", ""))
+			var sub := String(ev.get("subtitle", ""))
+			var tier := String(ev.get("tier", "事件"))
+			var tag := String(section[1]) if not String(section[1]).is_empty() else tier.substr(0, 2)
+			var lines := PackedStringArray()
+			lines.append(String(ev.get("story", "")))
+			var opts: Array = ev.get("options", [])
+			if not opts.is_empty():
+				lines.append("")
+				lines.append("历史抉择：")
+				for opt in opts:
+					if opt is Dictionary:
+						var hint := String(opt.get("hint", ""))
+						lines.append("· %s%s" % [String(opt.get("label", "")), ("（%s）" % hint) if not hint.is_empty() else ""])
+			var src := String(ev.get("source", ""))
+			_era_dossier_cache.append({
+				"list_label": "【%s】%s" % [tag, String(ev.get("title", eid))],
+				"title": String(ev.get("title", eid)),
+				"meta": ("%s　｜　%s" % [tier, sub]) if not sub.is_empty() else tier,
+				"body": "\n".join(lines),
+				"banner": String(ev.get("image", "yongle_zhenghe.png")),
+				"status": ("出处：" + src) if not src.is_empty() else "明代织造史料参考",
+			})
+	return _era_dossier_cache
 
 
 func _category_label(cat: String) -> String:
@@ -599,6 +887,7 @@ func _train_master(mid: String) -> void:
 	game.sound.play("confirm")
 	game._toast(String(res.get("message", "名匠技艺精进。")), game.COL_GOLD)
 	game._record_history("名匠培养", String(res.get("message", "")))
+	game._sync_master_visuals()
 	_refresh_archive()
 
 
@@ -612,6 +901,7 @@ func _toggle_chief(mid: String, post_id: String) -> void:
 	var msg := String(res.get("message", ""))
 	game._toast(msg, game.COL_GOLD)
 	game._record_history("名匠授职", msg)
+	game._sync_master_visuals()
 	_refresh_archive()
 
 
@@ -635,6 +925,7 @@ func _cycle_apprentice(mid: String) -> void:
 	game._toast(msg, game.COL_TEAL)
 	if not next.is_empty():
 		game._record_history("名匠收徒", msg)
+	game._sync_master_visuals()
 	_refresh_archive()
 
 

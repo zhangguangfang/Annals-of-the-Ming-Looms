@@ -297,6 +297,8 @@ var wanli_luxury_sold := 0
 var active_trend_id := "steady_market"
 var trend_seasons_left := 2
 var triggered_events: Dictionary = {}
+var era_flags: Dictionary = {}
+var hongzhi_flood_choice := ""
 var crafted_gallery: Array[String] = []
 var unlocked_abilities: Dictionary = {}
 var era_goals_done: Dictionary = {}
@@ -337,6 +339,9 @@ var resident_name_input: LineEdit
 var resident_locked_meta: Label
 var resident_error_label: Label
 var resident_reset_button: Button
+var resident_master_card: PanelContainer
+var resident_master_label: Label
+var resident_master_actions: HFlowContainer
 
 # 镜头参数（松汀透视/正北俯视双模式）
 var camera: Camera3D
@@ -792,7 +797,9 @@ func _add_residents() -> void:
 	for person in residents:
 		resident_root.add_child(person)
 		person.place_on_cell(person.current_cell, occupied)
+		person.task_completed.connect(_on_resident_task_completed)
 	_load_resident_names()
+	_sync_master_visuals()
 	_build_resident_ui()
 
 
@@ -906,6 +913,23 @@ func _build_resident_ui() -> void:
 	lock_note.add_theme_color_override("font_color", Color("99a896"))
 	locked_box.add_child(lock_note)
 
+	resident_master_card = PanelContainer.new()
+	resident_master_card.add_theme_stylebox_override("panel", _style_box(Color(0.14, 0.20, 0.16, 0.94), Color("b89756"), 1, 5, 8, 7))
+	box.add_child(resident_master_card)
+	var master_box := VBoxContainer.new()
+	master_box.add_theme_constant_override("separation", 6)
+	resident_master_card.add_child(master_box)
+	resident_master_label = Label.new()
+	resident_master_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	resident_master_label.add_theme_font_size_override("font_size", 12)
+	resident_master_label.add_theme_color_override("font_color", Color("f4df9e"))
+	master_box.add_child(resident_master_label)
+	resident_master_actions = HFlowContainer.new()
+	resident_master_actions.add_theme_constant_override("h_separation", 6)
+	resident_master_actions.add_theme_constant_override("v_separation", 6)
+	master_box.add_child(resident_master_actions)
+	resident_master_card.hide()
+
 	var actions := HBoxContainer.new()
 	actions.add_theme_constant_override("separation", 6)
 	box.add_child(actions)
@@ -980,6 +1004,7 @@ func _open_resident_editor(person: Resident) -> void:
 	resident_locked_meta.text = "年龄：%d 岁\n%s：%s" % [person.age, person.job_title_label(), person.job]
 	resident_reset_button.disabled = not person.has_custom_name()
 	resident_error_label.hide()
+	_refresh_resident_master_card(person)
 	resident_editor.show()
 	_position_resident_popup(resident_editor, person)
 	resident_name_input.grab_focus()
@@ -1008,12 +1033,17 @@ func _confirm_resident_rename() -> bool:
 		resident_name_input.grab_focus()
 		return false
 	_save_resident_names()
+	_sync_master_visuals()
 	var updated_name := target.display_name
+	var is_master := masters != null and not masters.find_master_by_resident(target.resident_id).is_empty()
 	_close_resident_editor()
 	if resident_text and hovered_resident == target:
-		resident_text.text = target.profile
+		resident_text.text = target.hover_summary()
+	if bureau != null and bureau.archive.visible and bureau.page == 1:
+		bureau._refresh_archive()
 	if updated_name != old_name:
-		_toast("已将「%s」改名为「%s」（职业与年龄保持不变）。" % [old_name, updated_name], COL_GOLD)
+		var extra := "，名匠列传与署名已同步" if is_master else "（职业与年龄保持不变）"
+		_toast("已将「%s」改名为「%s」%s。" % [old_name, updated_name, extra], COL_GOLD)
 	return true
 
 
@@ -1023,13 +1053,103 @@ func _reset_editing_resident_name() -> void:
 	var prev := editing_resident.display_name
 	editing_resident.reset_name()
 	_save_resident_names()
+	_sync_master_visuals()
 	resident_name_input.text = editing_resident.display_name
 	resident_reset_button.disabled = true
 	resident_error_label.hide()
+	_refresh_resident_master_card(editing_resident)
+	if bureau != null and bureau.archive.visible and bureau.page == 1:
+		bureau._refresh_archive()
 	resident_name_input.grab_focus()
 	resident_name_input.select_all()
 	if prev != editing_resident.display_name:
 		_toast("已恢复原名「%s」。" % editing_resident.display_name, COL_TEAL)
+
+
+func _on_resident_task_completed(person: Node3D, building_type: String, task_label: String) -> void:
+	if masters == null or person == null:
+		return
+	masters.record_resident_work(String(person.resident_id), building_type, task_label)
+	_sync_master_visuals()
+
+
+func _sync_master_visuals() -> void:
+	if masters == null:
+		return
+	for person in residents:
+		if not is_instance_valid(person):
+			continue
+		var rid := String(person.resident_id)
+		var master: Dictionary = masters.find_master_by_resident(rid)
+		var mentor: Dictionary = masters.find_mentor_of_resident(rid)
+		var badge: String = masters.resident_badge_text(rid, residents)
+		var is_master := not master.is_empty()
+		var is_chief := is_master and not String(master.get("chief_post", "")).is_empty()
+		var is_apprentice := not mentor.is_empty()
+		person.set_master_highlight(is_master, is_chief, badge, is_apprentice)
+
+
+func _refresh_resident_master_card(person: Resident) -> void:
+	if not is_instance_valid(resident_master_card) or masters == null or person == null:
+		return
+	for child in resident_master_actions.get_children():
+		resident_master_actions.remove_child(child)
+		child.queue_free()
+	var rid := String(person.resident_id)
+	var master: Dictionary = masters.find_master_by_resident(rid)
+	var mentor: Dictionary = masters.find_mentor_of_resident(rid)
+	if master.is_empty() and mentor.is_empty():
+		resident_master_card.hide()
+		return
+	resident_master_label.text = masters.resident_badge_text(rid, residents)
+	if not master.is_empty():
+		var mid := String(master.get("id", ""))
+		var level := int(master.get("skill_level", 1))
+		var cost: float = masters.train_cost(mid)
+		var train_btn := Button.new()
+		train_btn.text = ("培养 · %d 两" % roundi(cost)) if level < masters.MAX_SKILL_LEVEL else "已达国手"
+		train_btn.focus_mode = Control.FOCUS_NONE
+		train_btn.disabled = level >= masters.MAX_SKILL_LEVEL or silver < cost
+		train_btn.pressed.connect(func() -> void:
+			if bureau != null:
+				bureau._train_master(mid)
+				_refresh_resident_master_card(person)
+				_position_resident_popup(resident_editor, person)
+		)
+		resident_master_actions.add_child(train_btn)
+		var post := String(master.get("chief_post", ""))
+		var preferred := String(master.get("preferred_post", ""))
+		var chief_btn := Button.new()
+		chief_btn.text = ("卸任 · " + String(masters.CHIEF_POSTS.get(post, {}).get("label", "匠首"))) if not post.is_empty() else ("授职 · " + String(masters.CHIEF_POSTS.get(preferred, {}).get("label", "匠首")))
+		chief_btn.focus_mode = Control.FOCUS_NONE
+		chief_btn.pressed.connect(func() -> void:
+			if bureau != null:
+				bureau._toggle_chief(mid, preferred if post.is_empty() else "")
+				_refresh_resident_master_card(person)
+				_position_resident_popup(resident_editor, person)
+		)
+		resident_master_actions.add_child(chief_btn)
+		var archive_btn := Button.new()
+		archive_btn.text = "名匠列传"
+		archive_btn.focus_mode = Control.FOCUS_NONE
+		archive_btn.pressed.connect(func() -> void:
+			_close_resident_editor()
+			if bureau != null:
+				bureau.open_archive_master(rid)
+		)
+		resident_master_actions.add_child(archive_btn)
+	else:
+		var mentor_rid := String(mentor.get("resident_id", ""))
+		var mentor_btn := Button.new()
+		mentor_btn.text = "查看恩师列传"
+		mentor_btn.focus_mode = Control.FOCUS_NONE
+		mentor_btn.pressed.connect(func() -> void:
+			_close_resident_editor()
+			if bureau != null:
+				bureau.open_archive_master(mentor_rid)
+		)
+		resident_master_actions.add_child(mentor_btn)
+	resident_master_card.show()
 
 
 func _load_resident_names() -> void:
@@ -1413,7 +1533,9 @@ func _refresh_hover(force: bool = false) -> void:
 		hover_cell = OUTSIDE
 		if hover_mesh:
 			hover_mesh.hide()
-		resident_text.text = hovered_resident.profile
+		resident_text.text = hovered_resident.hover_summary()
+		if resident_hint:
+			resident_hint.text = "点击人物可改名 · 快捷互动名匠" if (hovered_resident.is_master_actor or hovered_resident.is_apprentice_actor) else "点击人物或此框可修改姓名"
 		_position_resident_popup(resident_card, hovered_resident)
 		return
 
@@ -2121,7 +2243,8 @@ func _settle_season() -> void:
 				"• 坊市信誉受损：下季民间礼仪订单槽位 -2\n\n" +
 				"建议立即打开右侧【仓市】应急籴粮，或增建【稻麦良田 + 水力磨坊】稳住粮仓！",
 				[{"label": "急筹粮饷，安抚匠户", "cb": func() -> void: pass}],
-				COL_CINNABAR
+				COL_CINNABAR,
+				{"banner": "tumu_crisis.png", "tier": "突发危机", "subtitle": "第 %d 季 · 粮荒激变" % season_count}
 			)
 			if court_exam <= 0.0:
 				_finish_game("【考成失期 · 罢官去职】\n粮荒激变匠户导致御史连番弹劾，考成归零，革职查办！")
@@ -2161,15 +2284,220 @@ func _maybe_trigger_historical_event() -> void:
 	if era_index == 0 and season_count >= 2 and era_elapsed >= 25.0 and not triggered_events.has("snow_urgent"):
 		triggered_events["snow_urgent"] = true
 		_trigger_snow_urgent_event()
+	elif era_index == 0 and season_count >= 3 and era_elapsed >= 45.0 and not triggered_events.has("yongle_military"):
+		triggered_events["yongle_military"] = true
+		_trigger_curated_era_event("yongle_military")
 	elif era_index == 0 and season_count >= 4 and era_elapsed >= 60.0 and not triggered_events.has("purple_dye_shortage"):
 		triggered_events["purple_dye_shortage"] = true
 		_trigger_purple_dye_event()
+	elif era_index == 0 and season_count >= 5 and era_elapsed >= 125.0 and not triggered_events.has("yongle_zhenghe"):
+		triggered_events["yongle_zhenghe"] = true
+		_trigger_curated_era_event("yongle_zhenghe")
 	elif era_index == 1 and season_count >= 3 and era_elapsed >= 35.0 and not triggered_events.has("huishang_mixed_urgent"):
 		triggered_events["huishang_mixed_urgent"] = true
 		_trigger_huishang_urgent_event()
+	elif era_index == 1 and era_elapsed >= 80.0 and not triggered_events.has("hongzhi_low_rank"):
+		triggered_events["hongzhi_low_rank"] = true
+		_trigger_curated_era_event("hongzhi_low_rank")
+	elif era_index == 1 and era_elapsed >= 150.0 and not triggered_events.has("hongzhi_ningwang"):
+		triggered_events["hongzhi_ningwang"] = true
+		_trigger_curated_era_event("hongzhi_ningwang")
+	elif era_index == 2 and era_elapsed >= 55.0 and not triggered_events.has("wanli_feiyu"):
+		triggered_events["wanli_feiyu"] = true
+		_trigger_curated_era_event("wanli_feiyu")
+	elif era_index == 2 and era_elapsed >= 135.0 and not triggered_events.has("wanli_imperial"):
+		triggered_events["wanli_imperial"] = true
+		_trigger_curated_era_event("wanli_imperial")
 	elif season_count >= 5 and era_elapsed >= 75.0 and not triggered_events.has("libu_inspection"):
 		triggered_events["libu_inspection"] = true
 		_trigger_libu_inspection_event()
+
+
+func _trigger_curated_era_event(event_id: String, is_interlude: bool = false) -> void:
+	if bureau == null:
+		return
+	var def: Dictionary = bureau.era_interlude_def(event_id) if is_interlude else bureau.era_event_def(event_id)
+	if def.is_empty():
+		return
+	var ev_title := String(def.get("title", event_id))
+	var ev_sub := String(def.get("subtitle", ""))
+	var ev_tier := String(def.get("tier", "历史事件"))
+	var ev_story := String(def.get("story", ""))
+	var ev_source := String(def.get("source", ""))
+	var ev_img := String(def.get("image", ""))
+	var meta := {"banner": ev_img, "tier": ev_tier, "subtitle": ev_sub, "source": ev_source}
+	var actions: Array = []
+	for raw_opt in def.get("options", []):
+		if not (raw_opt is Dictionary):
+			continue
+		var opt: Dictionary = raw_opt
+		var opt_id := String(opt.get("id", ""))
+		var opt_label := String(opt.get("label", "确认"))
+		var opt_hint := _curated_option_hint(event_id, opt_id, String(opt.get("hint", "")))
+		var req_silver := float(opt.get("require_silver", 0.0))
+		actions.append({
+			"label": opt_label,
+			"hint": opt_hint,
+			"disabled": req_silver > 0.0 and silver < req_silver,
+			"cb": func() -> void: _apply_curated_event_choice(event_id, opt, ev_title, ev_story, meta),
+		})
+	if actions.is_empty():
+		actions.append({"label": "知悉并录档", "cb": func() -> void: _record_history(ev_title, ev_story, meta)})
+	_show_event_modal(ev_title, ev_story, actions, COL_GOLD if not is_interlude else COL_CINNABAR, meta)
+
+
+func _curated_option_hint(event_id: String, opt_id: String, fallback: String) -> String:
+	var table := {
+		"yongle_military|accept": "棉花 +2、染料 +2、考成 +4，并接下军需绵布急单（限时 95 秒）",
+		"yongle_military|decline": "考成 −3，暂缓军需急单",
+		"yongle_zhenghe|accept": "获拨生丝 +2、染料 +1，考成 +5",
+		"yongle_zhenghe|decline": "考成 −2，婉辞此次派织",
+		"hongzhi_flood|court": "考成 +12，下季产速暂缓；入万历后织户外迁",
+		"hongzhi_flood|people": "粮 −8、考成 −8；入万历后受赈织户后人入局（匠人 +2）",
+		"hongzhi_flood|buy": "库银 −24、考成 +5；入万历后义仓回馈（棉布 +6）",
+		"hongzhi_flood|guild": "库银 +15 周转；入万历后须让利偿还 22 两",
+		"hongzhi_low_rank|accept": "补子 +1、考成 +5，并接下九品文官团领衫特贡",
+		"hongzhi_low_rank|decline": "考成 +2，暂缓补造",
+		"hongzhi_ningwang|accept": "袍料 +1、基础品质 +3、考成 +6",
+		"hongzhi_ningwang|decline": "暂辞王府礼服，无额外奖惩",
+		"wanli_feiyu|accept": "已习飞鱼纹样则赏银 +24、考成 +6，否则拨金线 +2",
+		"wanli_feiyu|decline": "谨守钦赐，暂不接织",
+		"wanli_imperial|all": "金线 +4、品质 +4、考成 +8，并接下大婚过肩赐袍急单",
+		"wanli_imperial|dragon_only": "金线 +2、考成 +3",
+		"wanli_imperial|decline": "考成 +2，专供岁造",
+		"tumu_crisis|all_in": "库银 +35、考成 +8",
+		"tumu_crisis|people": "考成 −6、粮 +10、匠人席位 +1",
+		"tumu_crisis|buy": "库银 −30、考成 +5",
+		"tumu_crisis|guild": "库银 +15、考成 +2，记下商行人情",
+		"jiajing_feiyu|strict": "考成 +2，谨守服制",
+		"jiajing_feiyu|study": "库银 −10；入万历后飞鱼匹料直接入档（赏银 +24）",
+		"jiajing_feiyu|bribe": "库银 −15、考成 +2",
+	}
+	return String(table.get(event_id + "|" + opt_id, fallback))
+
+
+func _apply_curated_event_choice(event_id: String, opt: Dictionary, ev_title: String, ev_story: String, meta: Dictionary) -> void:
+	var opt_id := String(opt.get("id", ""))
+	var effects: Dictionary = opt.get("effects", {})
+	var silver_delta := float(effects.get("silver", 0.0))
+	if silver_delta != 0.0:
+		economy.post("历史事件" if silver_delta > 0.0 else "事件支出", silver_delta)
+	var court_delta := float(effects.get("court", 0.0))
+	if court_delta != 0.0:
+		court_exam = clampf(court_exam + court_delta, 0.0, 100.0)
+	var wh: Dictionary = effects.get("warehouse", {})
+	if wh.has("grain"):
+		grain += float(wh["grain"]) * 5.0
+	for fl in effects.get("flags", []):
+		era_flags[String(fl)] = true
+	if opt.has("flood_choice"):
+		hongzhi_flood_choice = String(opt["flood_choice"])
+		if hongzhi_flood_choice == "court":
+			order_fail_debuff_seasons = maxi(order_fail_debuff_seasons, 1)
+		elif hongzhi_flood_choice == "people" and grain >= 8.0:
+			grain -= 8.0
+	var summary := String(opt.get("label", ""))
+	match event_id:
+		"yongle_military":
+			if opt_id == "accept":
+				inv["cotton"] = int(inv.get("cotton", 0)) + 2
+				inv["plant_dye"] = int(inv.get("plant_dye", 0)) + 2
+				court_exam = minf(100.0, court_exam + 4.0)
+				_inject_urgent_civilian_order({
+					"title": "【敕】军需四色绵布",
+					"desc": "北边急催红紫青黄四色绵布与鸳鸯战袄料，切记布色分明、耐穿结实。",
+					"customer_rank": "commoner",
+					"clarity": "clear",
+					"audience": [{"group": "military_kin", "count": 10}, {"group": "farmer", "count": 4}],
+					"duration": 95.0,
+					"penalty_silver": 14.0,
+					"pref_form": "military_padded",
+					"pref_fabric": "colored_cloth",
+					"pref_dye": "crimson",
+					"pref_trim": "blue",
+					"pref_pattern": "plain",
+					"era_min": 0,
+				})
+				_toast("已接军需急单：拨付棉花 +2、染料 +2，考成 +4！", COL_TEAL)
+		"yongle_zhenghe":
+			if opt_id == "accept":
+				inv["raw_silk"] = int(inv.get("raw_silk", 0)) + 2
+				inv["plant_dye"] = int(inv.get("plant_dye", 0)) + 1
+				court_exam = minf(100.0, court_exam + 5.0)
+				_toast("领旨织造彩丝罗：拨生丝 +2、染料 +1，考成 +5！", COL_GOLD)
+		"hongzhi_low_rank":
+			if opt_id == "accept":
+				inv["badge"] = int(inv.get("badge", 0)) + 1
+				court_exam = minf(100.0, court_exam + 5.0)
+				_inject_urgent_civilian_order({
+					"title": "【特贡】低品文官团领衫",
+					"desc": "依《明史·舆服志》为九品文官补造官绿团领衫，配乌纱帽与练鹊补，切莫僭越。",
+					"customer_rank": "commoner",
+					"clarity": "clear",
+					"audience": [{"group": "scholar", "count": 6}],
+					"duration": 105.0,
+					"penalty_silver": 16.0,
+					"pref_form": "civil_round_collar",
+					"pref_fabric": "robe_fabric",
+					"pref_dye": "green",
+					"pref_trim": "black",
+					"pref_pattern": "plain",
+					"era_min": 1,
+				})
+				_toast("按制承办低品官服：补子 +1，考成 +5！", COL_TEAL)
+		"hongzhi_ningwang":
+			if opt_id == "accept":
+				inv["robe_fabric"] = int(inv.get("robe_fabric", 0)) + 1
+				base_quality = minf(100.0, base_quality + 3.0)
+				court_exam = minf(100.0, court_exam + 6.0)
+				_toast("承接宁靖王府礼服：袍料 +1、基础品质 +3、考成 +6！", COL_GOLD)
+		"wanli_feiyu":
+			if opt_id == "accept":
+				if era_flags.has("feiyu_pattern"):
+					economy.post("嘉靖旧稿节工", 24.0)
+					court_exam = minf(100.0, court_exam + 6.0)
+					_toast("花楼已有嘉靖飞鱼成稿，匹料直接入档，赏银 +24 两！", COL_GOLD)
+				else:
+					inv["gold_thread"] = int(inv.get("gold_thread", 0)) + 2
+					_toast("领内府飞鱼赐服单：拨金线 +2，谨防类蟒僭越！", COL_GOLD)
+		"wanli_imperial":
+			if opt_id == "all":
+				inv["gold_thread"] = int(inv.get("gold_thread", 0)) + 4
+				base_quality = minf(100.0, base_quality + 4.0)
+				court_exam = minf(100.0, court_exam + 8.0)
+				_inject_urgent_civilian_order({
+					"title": "【御用】万历大婚 · 过肩赐袍",
+					"desc": "帝后大婚吉期迫近，内府急催织金妆花过肩袍料，以海水江崖与金线为尚。",
+					"customer_rank": "commoner",
+					"clarity": "clear",
+					"audience": [{"group": "merchant", "count": 5}, {"group": "scholar", "count": 4}],
+					"duration": 115.0,
+					"penalty_silver": 22.0,
+					"pref_form": "imperial_feiyu_robe",
+					"pref_fabric": "gold_brocade",
+					"pref_dye": "crimson",
+					"pref_trim": "blue",
+					"pref_pattern": "sea_cliff",
+					"era_min": 2,
+				})
+				_toast("三件并办：拨金线 +4、品质 +4、考成 +8！", COL_GOLD)
+			elif opt_id == "dragon_only":
+				inv["gold_thread"] = int(inv.get("gold_thread", 0)) + 2
+				court_exam = minf(100.0, court_exam + 3.0)
+				_toast("量力接下龙袍一项：拨金线 +2，考成 +3。", COL_TEAL)
+		"tumu_crisis":
+			if opt_id == "people":
+				artisan_capacity += 1
+			_toast("土木堡之变抉择已录局志：" + summary, COL_GOLD)
+		"jiajing_feiyu":
+			if opt_id == "study":
+				_toast("花楼已密习飞鱼纹样，入万历后飞鱼匹料可直接入档！", COL_GOLD)
+			else:
+				_toast("飞鱼服之辨抉择已录局志：" + summary, COL_TEAL)
+	var body := "%s\n\n抉择：%s" % [ev_story, summary]
+	if not String(opt.get("hint", "")).is_empty():
+		body += "（%s）" % String(opt.get("hint", ""))
+	_record_history(ev_title, body, meta)
 
 
 func _inject_urgent_civilian_order(order_dict: Dictionary) -> void:
@@ -2216,7 +2544,8 @@ func _trigger_snow_urgent_event() -> void:
 			{"label": "接下紧急冬衣批单（限时 78 秒，逾期罚 20 两）", "cb": accept_winter},
 			{"label": "量力婉拒（免违约风险，但考成 -4）", "cb": decline_winter},
 		],
-		COL_TEAL
+		COL_TEAL,
+		{"banner": "yongle_military.png", "tier": "时令急单", "subtitle": "京畿早雪 · 军民冬衣"}
 	)
 
 
@@ -2240,7 +2569,8 @@ func _trigger_purple_dye_event() -> void:
 			{"label": "重金从徽商抢购紫草（-16 两 → 尚紫崇云风尚 2 季，书生/闺秀溢价 +25%）", "disabled": silver < 16.0, "cb": buy_dye},
 			{"label": "顺势简朴保本（不花银两，维持岁时平和）", "cb": save_silver},
 		],
-		COL_GOLD
+		COL_GOLD,
+		{"banner": "era_yongle.png", "tier": "风尚抉择", "subtitle": "紫草歉收 · 尚紫崇云"}
 	)
 
 
@@ -2275,7 +2605,8 @@ func _trigger_huishang_urgent_event() -> void:
 			{"label": "承接混合急单（10书生·9商贾·3农夫，限时 85 秒，逾期罚 18 两）", "cb": accept_batch},
 			{"label": "专注常规经营（婉拒急单）", "cb": decline_batch},
 		],
-		COL_GOLD
+		COL_GOLD,
+		{"banner": "zhengde_extra.png", "tier": "商贸急单", "subtitle": "漕运码头 · 徽商书生"}
 	)
 
 
@@ -2290,7 +2621,8 @@ func _trigger_libu_inspection_event() -> void:
 			"【礼部微服巡察 · 御赐嘉许】",
 			"礼部侍郎微服访查京师织造，见本局考成高居 %d 分，衣冠严守《大明会典》，特奏请嘉奖：\n\n• 恩赏库银 +35 两\n• 考成 +6" % roundi(court_exam),
 			[{"label": "叩谢天恩", "cb": reward}],
-			COL_TEAL
+			COL_TEAL,
+			{"banner": "hongzhi_palace.png", "tier": "朝廷巡察", "subtitle": "礼部微服访查"}
 		)
 	elif court_exam < 55.0:
 		var penalize := func() -> void:
@@ -2301,7 +2633,8 @@ func _trigger_libu_inspection_event() -> void:
 			"【礼部微服巡察 · 申饬罚俸】",
 			"御史暗访织造局，察觉本局考成偏低（%d 分），督造松懈，当即罚俸以儆效尤：\n\n• 罚没库银 -15 两" % roundi(court_exam),
 			[{"label": "领罚整肃", "cb": penalize}],
-			COL_CINNABAR
+			COL_CINNABAR,
+			{"banner": "hongzhi_palace.png", "tier": "朝廷巡察", "subtitle": "御史暗访问责"}
 		)
 	else:
 		var encourage := func() -> void:
@@ -2312,7 +2645,8 @@ func _trigger_libu_inspection_event() -> void:
 			"【礼部例行巡查 · 劝勉勤勉】",
 			"巡察御史检视织造账册与样衣，评曰循例称职（考成 %d 分），勉励本局严守礼制、保质增产。" % roundi(court_exam),
 			[{"label": "谨记训勉（品质 +4）", "cb": encourage}],
-			COL_GOLD
+			COL_GOLD,
+			{"banner": "hongzhi_palace.png", "tier": "朝廷巡察", "subtitle": "例行检视账册"}
 		)
 
 
@@ -2367,6 +2701,23 @@ func _enter_era(idx: int, show_popup: bool) -> void:
 		if not wanli_funded:
 			wanli_funded = true
 			inv.gold_thread += 15
+		if not hongzhi_flood_choice.is_empty():
+			var fc := hongzhi_flood_choice
+			hongzhi_flood_choice = ""
+			match fc:
+				"court":
+					order_fail_debuff_seasons = maxi(order_fail_debuff_seasons, 1)
+					_record_history("弘治遗事 · 织户外迁", "当年水患优先官服，入万历后织户外迁，下季工效暂缓。", {"banner": "hongzhi_flood.png", "tier": "前朝遗事"})
+				"people":
+					artisan_capacity += 2
+					artisans += 2
+					_record_history("弘治遗事 · 故人入局", "当年先济灾户，入万历后受赈织户后人入局，匠人 +2。", {"banner": "hongzhi_flood.png", "tier": "前朝遗事"})
+				"buy":
+					inv["plain_cloth"] = int(inv.get("plain_cloth", 0)) + 6
+					_record_history("弘治遗事 · 义仓回馈", "当年出银购衣，入万历后义仓回馈，棉布 +6。", {"banner": "hongzhi_flood.png", "tier": "前朝遗事"})
+				"guild":
+					economy.post("商行旧欠", -22.0)
+					_record_history("弘治遗事 · 偿还商行", "当年商行代办水患周转，入万历后让利偿还 22 两。", {"banner": "hongzhi_flood.png", "tier": "前朝遗事"})
 
 	court_order = (era["court_order"] as Dictionary).duplicate(true)
 	court_fabric_order = (era["court_fabric_order"] as Dictionary).duplicate(true)
@@ -2383,21 +2734,48 @@ func _enter_era(idx: int, show_popup: bool) -> void:
 		for msg in masters.handle_era_transition(era_index, String(era["short"]), residents):
 			_toast(msg, COL_GOLD)
 			_record_history("名匠传承 · " + String(era["short"]), msg)
+		_sync_master_visuals()
 	_rebuild_dock_cards()
 
 	if show_popup:
+		var pv: Dictionary = bureau.era_preview_def(era_index) if bureau != null else {}
 		var msg := ""
-		match era_index:
-			0:
-				msg = "迁都北平，重定汉官衣冠礼制。先开河道建【稻麦良田 + 水力磨坊】稳住粮仓，再起【匠户四合院】扩充人手，备战永乐双敕令！"
-			1:
-				msg = "【弘治中兴 · 务本崇俭】\n江南水患，朝廷命织古褐麻布赈济灾户，另备玄色虎豹曳撒供校阅。请兼顾农桑与岁造。"
-			2:
-				msg = "【张居正考成法 · 大典御用】\n内府拨金线 15 份。解锁第 4 阶「金线」与「2级花楼提花坊（双人协同）」，质量门槛升至 80 分！善用民间华服高溢价赚银养匠，完成深紫御锦与一品织金朝服！"
-		_show_event_modal("时代更替 · " + String(era["name"]), msg, [{"label": "遵旨领命", "cb": func() -> void: pass}], COL_GOLD)
-		_record_history("时代更替 · " + String(era["name"]), msg)
+		var era_banner: String = ["era_yongle.png", "era_hongzhi.png", "era_wanli.png"][era_index]
+		var era_meta := {
+			"banner": String(pv.get("image", era_banner)),
+			"tier": "时代更替",
+			"subtitle": ("%s　｜　%s" % [String(pv.get("years", "")), String(pv.get("motto", ""))]) if not pv.is_empty() else String(era["short"]),
+			"source": "据《明史·舆服志》《大明会典》与《明代三朝官府订购服饰设定集》整理",
+		}
+		if not pv.is_empty():
+			var parts := PackedStringArray()
+			parts.append(String(pv.get("description", "")))
+			if not String(pv.get("order_trait", "")).is_empty():
+				parts.append("订单风貌：" + String(pv.get("order_trait", "")))
+			if not String(pv.get("garment_trait", "")).is_empty():
+				parts.append("衣冠特征：" + String(pv.get("garment_trait", "")))
+			msg = "\n\n".join(parts)
+		else:
+			match era_index:
+				0:
+					msg = "迁都北平，重定汉官衣冠礼制。先开河道建【稻麦良田 + 水力磨坊】稳住粮仓，再起【匠户四合院】扩充人手，备战永乐双敕令！"
+				1:
+					msg = "【弘治中兴 · 务本崇俭】\n江南水患，朝廷命织古褐麻布赈济灾户，另备玄色虎豹曳撒供校阅。请兼顾农桑与岁造。"
+				2:
+					msg = "【张居正考成法 · 大典御用】\n内府拨金线 15 份。解锁第 4 阶「金线」与「2级花楼提花坊（双人协同）」，质量门槛升至 80 分！善用民间华服高溢价赚银养匠，完成深紫御锦与一品织金朝服！"
+		var next_interlude := ""
+		if era_index == 1 and not triggered_events.has("interlude_tumu_crisis"):
+			next_interlude = "tumu_crisis"
+		elif era_index == 2 and not triggered_events.has("interlude_jiajing_feiyu"):
+			next_interlude = "jiajing_feiyu"
+		var on_era_ack := func() -> void:
+			if not next_interlude.is_empty():
+				triggered_events["interlude_" + next_interlude] = true
+				call_deferred("_trigger_curated_era_event", next_interlude, true)
+		_show_event_modal("时代更替 · " + String(era["name"]), msg, [{"label": "遵旨领命", "hint": ("随后阅览时代过渡纪事" if not next_interlude.is_empty() else ""), "cb": on_era_ack}], COL_GOLD, era_meta)
+		_record_history("时代更替 · " + String(era["name"]), msg, era_meta)
 	elif bureau != null and bureau.history.is_empty():
-		_record_history("永乐七年 · 初掌织造", "受命督理松汀官营织造局，旧局只余三名匠人。")
+		_record_history("永乐七年 · 初掌织造", "受命督理松汀官营织造局，旧局只余三名匠人。", {"banner": "era_yongle.png", "tier": "开局纪事", "subtitle": "永乐七年 · 1409"})
 
 	_refresh_all_ui()
 
@@ -2434,7 +2812,8 @@ func _trigger_court_failure() -> void:
 		String(court_order.get("fail_title", "【朝廷敕令逾期惩罚】")),
 		"规定期限内未能交付朝廷岁造，礼部与御史台即刻问责：\n\n• 罚没库银 -%d 两\n• 考成重扣 -%d（当前 %d）\n• 工部申饬：下季全作坊产速 -20%%%s" % [roundi(fine), roundi(exam_loss), roundi(court_exam), extra],
 		[{"label": "领罪受罚", "cb": func() -> void: pass}],
-		COL_CINNABAR
+		COL_CINNABAR,
+		{"banner": "hongzhi_low_rank.png", "tier": "敕令问责", "subtitle": String(court_order.get("title", ""))}
 	)
 	_record_history("敕令逾期 · " + String(court_order.get("title", "")),
 		"罚银 %d 两，考成 -%d（余 %d）。%s" % [roundi(fine), roundi(exam_loss), roundi(court_exam), extra.strip_edges()])
@@ -2443,6 +2822,9 @@ func _trigger_court_failure() -> void:
 
 
 func _trigger_hongzhi_refugee_event() -> void:
+	if bureau != null and not bureau.era_event_def("hongzhi_flood").is_empty():
+		_trigger_curated_era_event("hongzhi_flood", false)
+		return
 	_show_event_modal(
 		"【弘治仁政抉择 · 流民求活】",
 		"邻县河水漫堤，受灾织户携家眷来到松汀求助。\n若开仓赈济，可得宝贵人手，但此后每季口粮消耗也将大增：",
@@ -2457,7 +2839,8 @@ func _trigger_hongzhi_refugee_event() -> void:
 				"cb": Callable(self, "_on_refugee_refuse"),
 			},
 		],
-		COL_GOLD
+		COL_GOLD,
+		{"banner": "hongzhi_flood.png", "tier": "突发灾异", "subtitle": "弘治三年 · 河水漫过织户街巷"}
 	)
 
 
@@ -3011,6 +3394,7 @@ func _advance_masters(result: Dictionary) -> void:
 			active = true
 		if active:
 			masters.record_resident_work(String(item.get("resident_id", "")), "", "")
+	_sync_master_visuals()
 
 
 func _on_desk_rejected(reason: String, penalty_exam: float) -> void:
@@ -3097,14 +3481,15 @@ func _finish_game(reason: String) -> void:
 	elif court_exam >= 80.0 and total_desertions <= 1:
 		ending = "【礼乐宗师 · 一代冠冕】"
 	var gallery_text := "尚未录入成衣" if crafted_gallery.is_empty() else "\n".join(crafted_gallery.slice(0, 6))
-	_record_history("终局 · " + ending, reason)
+	_record_history("终局 · " + ending, reason, {"banner": "wanli_imperial.png", "tier": "终局结案"})
 	_show_event_modal(
 		"终局结案 · " + ending,
 		"%s\n\n最终考成：%d 分 | 结余库银：%d 两 | 在籍匠人：%d 人 | 累计出逃：%d 人\n\n《大明衣冠礼制图录》留档：\n%s" % [
 			reason, roundi(court_exam), roundi(silver), artisans, total_desertions, gallery_text
 		],
 		[{"label": "重开一局", "cb": func() -> void: get_tree().reload_current_scene()}],
-		COL_GOLD
+		COL_GOLD,
+		{"banner": "wanli_imperial.png", "tier": "终局结案", "subtitle": "大明织造录 · 考成定论"}
 	)
 
 
@@ -4064,18 +4449,23 @@ func _toast(msg: String, col: Color = COL_INK) -> void:
 	toast_timer = 4.2
 
 
-func _record_history(entry_title: String, body: String) -> void:
+func _record_history(entry_title: String, body: String, meta: Dictionary = {}) -> void:
 	if bureau != null:
-		bureau.record_history(entry_title, body)
+		bureau.record_history(entry_title, body, meta)
 
 
-func _show_event_modal(title: String, body: String, actions: Array, border_col: Color) -> void:
+func _show_event_modal(title: String, body: String, actions: Array, border_col: Color, meta: Dictionary = {}) -> void:
 	if inventory_modal:
 		inventory_modal.hide()
 	_close_resident_editor()
 	_clear_children(modal_host)
 	modal_host.visible = true
 	paused = true
+
+	var banner_tex: Texture2D = null
+	var banner_key := String(meta.get("banner", meta.get("image", "")))
+	if not banner_key.is_empty() and bureau != null:
+		banner_tex = bureau.get_event_banner_tex(banner_key)
 
 	var bg := ColorRect.new()
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -4087,41 +4477,91 @@ func _show_event_modal(title: String, body: String, actions: Array, border_col: 
 	modal_host.add_child(center)
 
 	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(540, 0)
-	panel.add_theme_stylebox_override("panel", _style_box(Color("f7f0e1"), border_col, 2, 10, 22, 18, true))
+	panel.custom_minimum_size = Vector2(640 if banner_tex != null else 540, 0)
+	panel.add_theme_stylebox_override("panel", _style_box(Color("f7f0e1"), border_col, 2, 10, 22, 16, true))
 	center.add_child(panel)
 
 	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 14)
+	vb.add_theme_constant_override("separation", 10 if banner_tex != null else 14)
 	panel.add_child(vb)
+
+	if banner_tex != null:
+		var banner_frame := PanelContainer.new()
+		banner_frame.add_theme_stylebox_override("panel", _style_box(Color("1c1914"), COL_GOLD, 1, 6, 2, 2, false))
+		var banner := TextureRect.new()
+		banner.texture = banner_tex
+		banner.custom_minimum_size = Vector2(0, 172)
+		banner.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		banner.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		banner.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		banner_frame.add_child(banner)
+		vb.add_child(banner_frame)
 
 	var tl := Label.new()
 	tl.text = title
 	tl.add_theme_font_override("font", font_serif)
 	tl.add_theme_font_size_override("font_size", 21)
 	tl.add_theme_color_override("font_color", border_col)
+	tl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	vb.add_child(tl)
+
+	var meta_parts := PackedStringArray()
+	if not String(meta.get("tier", "")).is_empty():
+		meta_parts.append(String(meta.get("tier", "")))
+	if not String(meta.get("subtitle", "")).is_empty():
+		meta_parts.append(String(meta.get("subtitle", "")))
+	if not meta_parts.is_empty():
+		var ml := Label.new()
+		ml.text = "　｜　".join(meta_parts)
+		ml.add_theme_font_size_override("font_size", 13)
+		ml.add_theme_color_override("font_color", COL_TEAL)
+		ml.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		vb.add_child(ml)
 
 	var bl := Label.new()
 	bl.text = body
 	bl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	bl.add_theme_font_size_override("font_size", 14)
 	bl.add_theme_color_override("font_color", COL_INK)
-	vb.add_child(bl)
+	if body.length() > 160 or body.count("\n") >= 6:
+		var sc := ScrollContainer.new()
+		sc.custom_minimum_size = Vector2(0, 138)
+		sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		bl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		sc.add_child(bl)
+		vb.add_child(sc)
+	else:
+		vb.add_child(bl)
+
+	var src := String(meta.get("source", ""))
+	if not src.is_empty():
+		var sl := Label.new()
+		sl.text = "出处：" + src
+		sl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		sl.add_theme_font_size_override("font_size", 12)
+		sl.add_theme_color_override("font_color", COL_INK_MUTED)
+		vb.add_child(sl)
 
 	var hb := VBoxContainer.new()
-	hb.add_theme_constant_override("separation", 8)
+	hb.add_theme_constant_override("separation", 6)
 	vb.add_child(hb)
 
 	for act in actions:
 		var btn := Button.new()
-		btn.text = String(act["label"])
+		var base_label := String(act["label"])
+		var hint := String(act.get("hint", ""))
+		btn.text = base_label
+		if not hint.is_empty():
+			btn.tooltip_text = hint
+			if actions.size() <= 3:
+				btn.text = "%s\n%s" % [base_label, hint]
 		btn.focus_mode = Control.FOCUS_NONE
-		btn.custom_minimum_size = Vector2(0, 38)
+		btn.custom_minimum_size = Vector2(0, 36 if actions.size() >= 3 else 38)
 		btn.disabled = bool(act.get("disabled", false))
 		btn.add_theme_color_override("font_color", COL_IVORY)
-		btn.add_theme_stylebox_override("normal", _style_box(COL_TEAL, COL_TEAL, 1, 6, 12, 6))
-		btn.add_theme_stylebox_override("hover", _style_box(COL_TEAL_LIGHT, COL_TEAL, 1, 6, 12, 6))
+		btn.add_theme_font_size_override("font_size", 13 if not hint.is_empty() else 14)
+		btn.add_theme_stylebox_override("normal", _style_box(COL_TEAL, COL_TEAL, 1, 6, 12, 5))
+		btn.add_theme_stylebox_override("hover", _style_box(COL_TEAL_LIGHT, COL_TEAL, 1, 6, 12, 5))
 		var cb: Callable = act["cb"]
 		btn.pressed.connect(func() -> void:
 			modal_host.visible = false

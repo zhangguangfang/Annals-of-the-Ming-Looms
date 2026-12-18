@@ -122,9 +122,19 @@ func run() -> void:
 		game._process_production(1.0)
 	check(game.court_done and game.garment_stock[0].profit == game.garment_stock[0].payout - second.cost and book.orders.size()==2, "考成变动后按实际拨银记毛利")
 	check(game.silver == balance + game.garment_stock[0].payout, "不重复收取库料与俸银")
+	check(int(book.era_stats[0].court_delivered) == 1 and int(book.era_stats[0].cancelled) == 1 and book.orders[0].begins_with("[永乐]"), "交付账簿按永乐时代累计官单与撤单")
+	game.era_index = 1
+	book.record({"order": {"title": "弘治测试民单"}, "cost": 10, "estimated": 20, "result": {"is_court": false, "quality": 82.0, "selection": {"fabric": "colored_cloth", "gold": false, "fabric_spec": {"weave": "juan"}}}}, 30, "已交付")
+	book.record({"order": {"title": "弘治贵料测试单"}, "cost": 20, "estimated": 30, "result": {"is_court": false, "quality": 88.0, "selection": {"fabric": "gold_brocade", "gold": true, "fabric_spec": {"weave": "jin"}}}}, 52, "已交付")
+	check(int(book.era_stats[1].thrift) == 1 and int(book.era_stats[1].waste) == 1 and book.orders[0].contains("〔贵料〕") and book.orders[1].contains("〔节材优作〕"), "弘治交付账簿区分节材优作与贵料单")
+	game.era_index = 0
 	game.paused = true
 	panel.open()
 	panel.show_tab(3)
+	var ledger_text := ""
+	for lbl in panel.body.find_children("*","Label",true,false):
+		ledger_text += lbl.text + "\n"
+	check("永乐 · 礼乐初定" in ledger_text and "弘治 · 务本崇俭" in ledger_text and "万历 · 礼奢宁俭" in ledger_text and "节材优作 1 单" in ledger_text, "交付账簿展示三幕分时代汇总与前朝对照")
 	await snap("history")
 	panel.close()
 	check(game.paused,"查账结束保留原暂停状态")

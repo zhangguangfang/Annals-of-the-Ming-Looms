@@ -12,10 +12,26 @@ var demand := {}
 var supply := {}
 var pressure := {}
 var orders: Array[String] = []
+var era_stats: Array[Dictionary] = []
 
 
 func _init(host) -> void:
 	game = host
+	for i in 3:
+		era_stats.append({
+			"delivered": 0,
+			"court_delivered": 0,
+			"civilian_sold": 0,
+			"cancelled": 0,
+			"revenue": 0,
+			"profit": 0,
+			"best_quality": 0,
+			"quality_sum": 0,
+			"thrift": 0,
+			"waste": 0,
+			"luxury_sold": 0,
+			"audit_note": "待交单",
+		})
 
 
 func post(category: String, amount: float) -> void:
@@ -139,10 +155,81 @@ func timing(row: Dictionary) -> String:
 
 
 func record(job: Dictionary, amount: int, status: String) -> void:
-	orders.push_front("第%d季  %s  ·  %s    预计 %+d 两    实际 %+d 两" % [
-		game.season_count, job.order.title, status, job.estimated, amount - job.cost])
+	var era_idx := clampi(int(game.era_index), 0, era_stats.size() - 1)
+	var era_short := String(game.ERAS[era_idx].get("short", "永乐")) if game.ERAS.size() > era_idx else "永乐"
+	var stat: Dictionary = era_stats[era_idx]
+	var net := amount - int(job.cost)
+	var audit_tag := ""
+	if status == "已交付":
+		var result: Dictionary = job.get("result", {})
+		var sel: Dictionary = result.get("selection", {})
+		var is_court := bool(result.get("is_court", false))
+		var qual := roundi(float(result.get("quality", 0.0)))
+		var fabric := String(sel.get("fabric", ""))
+		var fspec: Dictionary = sel.get("fabric_spec", {})
+		var is_gold := bool(sel.get("gold", false)) or bool(sel.get("gold_thread", false))
+		var is_brocade := fabric == "gold_brocade" or String(fspec.get("weave", "")) == "jin"
+		stat["delivered"] = int(stat["delivered"]) + 1
+		if is_court:
+			stat["court_delivered"] = int(stat["court_delivered"]) + 1
+		else:
+			stat["civilian_sold"] = int(stat["civilian_sold"]) + 1
+			if amount >= 45:
+				stat["luxury_sold"] = int(stat["luxury_sold"]) + 1
+		stat["revenue"] = int(stat["revenue"]) + amount
+		stat["profit"] = int(stat["profit"]) + net
+		stat["best_quality"] = maxi(int(stat["best_quality"]), qual)
+		stat["quality_sum"] = int(stat["quality_sum"]) + qual
+		var costly := is_gold or is_brocade or (not is_court and fabric == "robe_fabric")
+		if era_idx == 1:
+			if costly:
+				stat["waste"] = int(stat["waste"]) + 1
+				stat["audit_note"] = "贵料第 %d 单，御史提醒" % int(stat["waste"])
+				audit_tag = "〔贵料〕"
+			elif qual >= 75:
+				stat["thrift"] = int(stat["thrift"]) + 1
+				stat["audit_note"] = "节材优作（已记 %d 单）" % int(stat["thrift"])
+				audit_tag = "〔节材优作〕"
+			else:
+				stat["audit_note"] = "品质不足 75，未计节材"
+		elif costly:
+			stat["waste"] = int(stat["waste"]) + 1
+			audit_tag = "〔贵料〕"
+		elif qual >= 75:
+			stat["thrift"] = int(stat["thrift"]) + 1
+	elif status == "撤单":
+		stat["cancelled"] = int(stat["cancelled"]) + 1
+		stat["profit"] = int(stat["profit"]) + net
+	era_stats[era_idx] = stat
+	var tag_suffix := ("  " + audit_tag) if not audit_tag.is_empty() else ""
+	orders.push_front("[%s] 第%d季  %s  ·  %s%s    预计 %+d 两    实际 %+d 两" % [
+		era_short, game.season_count, job.order.title, status, tag_suffix, job.estimated, net])
 	if orders.size() > 50:
 		orders.pop_back()
+
+
+func era_avg_quality(idx: int) -> int:
+	var stat: Dictionary = era_stats[clampi(idx, 0, era_stats.size() - 1)]
+	var cnt := int(stat.get("delivered", 0))
+	return roundi(float(stat.get("quality_sum", 0)) / float(cnt)) if cnt > 0 else 0
+
+
+func has_founding_workshops() -> Dictionary:
+	var found := {"farm": false, "mill": false, "loom": false, "tailor": false}
+	for cell in game.occupied:
+		var rec: Dictionary = game.occupied[cell]
+		if rec.origin != cell or rec.has("construction_remaining"):
+			continue
+		var bid := String(rec.get("id", ""))
+		if bid in ["grain_field", "wheat_field", "ramie_field", "mulberry_field"]:
+			found["farm"] = true
+		elif bid == "mill":
+			found["mill"] = true
+		elif bid in ["loom", "jacquard_loom"]:
+			found["loom"] = true
+		elif bid in ["embroidery_tailor", "embroidery_workshop"]:
+			found["tailor"] = true
+	return found
 
 
 func prioritize(job: Dictionary) -> void:

@@ -1,11 +1,16 @@
 ﻿$ErrorActionPreference = "Stop"
-$godot = "C:\Users\ZhuanZ\Desktop\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64_console.exe"
-$projectDir = "D:\MingZhizao_Hackathon\game_project"
-$outDir = "D:\MingZhizao_Hackathon\exports\windows"
-$outExe = "$outDir\MingZhizao.exe"
+$repoRoot = Split-Path -Parent $PSScriptRoot
+$projectDir = Join-Path $repoRoot "game_project"
+$outDir = Join-Path $repoRoot "exports\windows"
+$outExe = Join-Path $outDir "MingZhizao.exe"
 
-if (-not (Test-Path $godot)) {
-    throw "未找到 Godot 控制台可执行文件: $godot"
+$godotCandidates = @(
+    "C:\Users\ZhuanZ\Downloads\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64_console.exe",
+    "C:\Users\ZhuanZ\Desktop\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64_console.exe"
+)
+$godot = $godotCandidates | Where-Object { Test-Path $_ } | Select-Object -First 1
+if (-not $godot) {
+    throw "未找到 Godot 4.7.2 控制台可执行文件，已检查：$($godotCandidates -join ', ')"
 }
 
 New-Item -ItemType Directory -Path $outDir -Force | Out-Null

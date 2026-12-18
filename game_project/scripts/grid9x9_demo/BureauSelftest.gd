@@ -279,10 +279,58 @@ func run() -> void:
 	bureau.open_archive(2)
 	await process_frame
 	check(bureau.index.item_count == bureau.history.size() and bureau.index.item_count > 1, "历史事件按时间收录多则纪事")
+	check(bureau.history_banner.visible and bureau.history_banner.texture != null, "历史事件右侧展示对应插画")
 	await snap("11_archive_history")
+	bureau._set_history_filter("dossier")
+	await process_frame
+	check(bureau.index.item_count == 14 and bureau.history_banner.visible and bureau.history_banner.texture != null, "三朝史料收录三幕总览、七则事件与四则过场")
+	bureau.index.select(10)
+	bureau._read_entry(10)
+	check(bureau.detail.text.contains("历史抉择") and bureau.archive_status.text.contains("出处："), "三朝史料展示史料正文、抉择与出处")
+	await snap("12_archive_dossier")
+	bureau._set_history_filter("log")
 	send_key(KEY_ESCAPE)
 	check(not bureau.archive.visible and not game.paused, "Esc 收卷并恢复计时")
 	check(not bool(game._modal_blocking()), "收卷后恢复地图操作")
+
+	# 关键节点事件弹窗图文与抉择校验
+	var hist_before: int = bureau.history.size()
+	var silk_before: int = int(game.inv.get("raw_silk", 0))
+	game._trigger_curated_era_event("yongle_zhenghe", false)
+	await process_frame
+	var modal_banners: Array = game.modal_host.find_children("*", "TextureRect", true, false)
+	check(game.modal_host.visible and not modal_banners.is_empty() and modal_banners[0].texture != null, "历史事件弹窗显示顶部横幅插画")
+	await snap("13_event_modal")
+	check(press_starts(game.modal_host, "领旨织造彩丝罗"), "历史事件弹窗呈现可选抉择")
+	await process_frame
+	check(int(game.inv.get("raw_silk", 0)) == silk_before + 2 and bureau.history.size() == hist_before + 1, "事件抉择生效并写入局志纪事")
+	check(String(bureau.history[0].get("banner", "")).contains("yongle_zhenghe"), "事件纪事保留对应插画标识")
+	game.paused = false
+
+	# 街市名匠光环、动态差事、改名联动与快捷互动
+	var weaver_actor = null
+	for p in game.residents:
+		if String(p.resident_id) == "weaver_0":
+			weaver_actor = p
+			break
+	check(weaver_actor != null and weaver_actor.master_ring != null and weaver_actor.master_ring.visible and weaver_actor.is_master_actor, "在册名匠脚下显示光环标记")
+	weaver_actor.active_building_type = "loom"
+	weaver_actor._update_stop_activity("loom")
+	check(weaver_actor.carrying == "织成布匹" and weaver_actor.cargo_prop.visible and weaver_actor.hover_summary().contains("携织成布匹"), "居民劳作后携带货包并显示实时动态")
+	var exp_before := int(game.masters.get_master("master_weaving").get("field_exp", 0))
+	weaver_actor._complete_work_cycle()
+	check(int(weaver_actor.completed_tasks) == 1 and int(game.masters.get_master("master_weaving").get("field_exp", 0)) == exp_before + 1, "居民完成差事自动累加名匠历练")
+	game._open_resident_editor(weaver_actor)
+	check(game.resident_master_card.visible and game.resident_master_actions.get_child_count() >= 3, "点击名匠弹出快捷互动卡与列传入口")
+	var old_weaver_name := String(weaver_actor.display_name)
+	game.resident_name_input.text = "柳巧云"
+	check(game._confirm_resident_rename() and String(game.masters.resident_display_name("weaver_0", game.residents)) == "柳巧云", "名匠改名实时同步名匠体系")
+	check(press_starts(game.resident_master_actions, "名匠列传") == false, "保存改名后关闭编辑浮层")
+	bureau.open_archive_master("weaver_0")
+	check(bureau.archive.visible and bureau.page == 1 and bureau.title.text.contains("柳巧云"), "快捷入口直达对应名匠列传并显示新姓名")
+	bureau.close_archive()
+	weaver_actor.rename(old_weaver_name)
+	game._sync_master_visuals()
 
 	game.queue_free()
 	await process_frame

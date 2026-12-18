@@ -147,11 +147,43 @@ func _render() -> void:
 		1: _queue()
 		2: _shops()
 		3:
-			_label(body, "最近 50 批 · 现金毛利按实收减补购、赶工及违约金计算。库存不重复计费，俸银另记在季账。")
-			if ledger.orders.is_empty():
-				_label(body, "尚无正式订单结算。请从布料敕令、成衣敕令或民单定样排产。")
-			for entry in ledger.orders:
-				_label(body, entry)
+			_delivery_ledger()
+
+
+func _delivery_ledger() -> void:
+	_label(body, "分时代独立汇总（纯统计不重复扣银/扣考成）· 现金毛利按实收减补购、赶工及违约金计算。", 14)
+	var era_row := HBoxContainer.new()
+	era_row.add_theme_constant_override("separation", 10)
+	body.add_child(era_row)
+	var era_titles := ["永乐 · 礼乐初定", "弘治 · 务本崇俭", "万历 · 礼奢宁俭"]
+	var founding: Dictionary = ledger.has_founding_workshops()
+	var founding_count := int(founding.farm) + int(founding.mill) + int(founding.loom) + int(founding.tailor)
+	var hongzhi_stat: Dictionary = ledger.era_stats[1]
+	for i in 3:
+		var stat: Dictionary = ledger.era_stats[i]
+		var is_cur := i == int(game.era_index)
+		var card := _card(era_row, era_titles[i] + (" 〔当前〕" if is_cur else ""))
+		if is_cur:
+			var panel := card.get_parent() as PanelContainer
+			panel.add_theme_stylebox_override("panel", game._style_box(Color("f5eedc"), game.COL_GOLD, 2, 7, 15, 11))
+		_label(card, "官单 %d  ·  民单 %d  ·  撤单 %d" % [int(stat.court_delivered), int(stat.civilian_sold), int(stat.cancelled)], 15).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		var avg_q: int = ledger.era_avg_quality(i)
+		_label(card, "累计毛利 %+d 两  ·  均/高品 %d/%d" % [int(stat.profit), avg_q, int(stat.best_quality)], 15, game.COL_CINNABAR if int(stat.profit) < 0 else game.COL_TEAL).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		match i:
+			0:
+				var f_lbl := "四坊齐备（农/磨/织/绣）" if founding_count == 4 else "复工进度 %d/4（农·磨·织·绣）" % founding_count
+				_label(card, f_lbl, 14).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			1:
+				_label(card, "节材优作 %d 单  ·  贵料 %d 单" % [int(stat.thrift), int(stat.waste)], 14, game.COL_CINNABAR if int(stat.waste) >= 2 else game.COL_INK).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+				_label(card, "考核批注：%s" % String(stat.audit_note), 13).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			2:
+				_label(card, "高价民单 %d 单（≥45 两）" % int(stat.luxury_sold), 14).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+				_label(card, "织金锦 %d · 金线 %d  ｜  前朝节材 %d / 贵料 %d" % [int(game.inv.get("gold_brocade", 0)), int(game.inv.get("gold_thread", 0)), int(hongzhi_stat.thrift), int(hongzhi_stat.waste)], 13).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_label(body, "最近 50 批交付与撤单明细", 17, game.COL_TEAL)
+	if ledger.orders.is_empty():
+		_label(body, "尚无正式订单结算。请从布料敕令、成衣敕令或民单定样排产。")
+	for entry in ledger.orders:
+		_label(body, entry)
 
 
 func _overview() -> void:
