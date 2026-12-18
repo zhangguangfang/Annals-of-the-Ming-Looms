@@ -1686,7 +1686,6 @@ func _sync_fabric_shader(mat: ShaderMaterial, fspec: Dictionary, is_gold: bool, 
 	var tiled := mat == _fabric_vp_mat
 	mat.set_shader_parameter("ramie", float(fspec["material"] == "ramie"))
 	mat.set_shader_parameter("silk", float(fspec["material"] == "silk"))
-	mat.set_shader_parameter("openwork", float(w_info["openwork"]))
 	mat.set_shader_parameter("weave_tex", weave_tex)
 	mat.set_shader_parameter("jacquard_tex", jq_tex)
 	mat.set_shader_parameter("embroidery_tex", emb_tex)
@@ -1915,7 +1914,7 @@ func _update_stage(sel: Dictionary, f: Dictionary, j_info: Dictionary, err_main:
 	_garment_mat.set_shader_parameter("pattern_strength", float(j_info["strength"]))
 	_garment_mat.set_shader_parameter("ramie", float(fspec["material"] == "ramie"))
 	_garment_mat.set_shader_parameter("silk", float(fspec["material"] == "silk"))
-	_garment_mat.set_shader_parameter("openwork", float(w_info["openwork"]))
+	_garment_mat.set_shader_parameter("openwork_strength", float(w_info["openwork"]))
 	_garment_mat.set_shader_parameter("weave_contrast", float(m_info["contrast"]))
 	_garment_mat.set_shader_parameter("silk_sheen_strength", clampf(float(m_info["sheen"]) + float(w_info["sheen_add"]), 0.08, 0.85))
 	var gold_str := float(w_info["gold"])

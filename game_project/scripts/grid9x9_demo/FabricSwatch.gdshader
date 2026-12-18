@@ -19,7 +19,6 @@ uniform float dye_fill : hint_range(0.0, 1.0) = 1.0;
 uniform float weave_repeat = 2.6;
 uniform float material_contrast : hint_range(0.6, 1.6) = 1.05;
 uniform float sheen_strength : hint_range(0.0, 1.0) = 0.25;
-uniform float openwork_strength : hint_range(0.0, 1.0) = 0.0;
 uniform float gold_strength : hint_range(0.0, 1.0) = 0.0;
 
 uniform float jacquard_scale = 2.1;
@@ -52,12 +51,13 @@ void fragment() {
 
 	// 展样用布面坐标挤压经线。裁衣用的平铺图不烘焙固定光源与垂褶。
 	float phase = (UV.x + 0.18 * UV.y + 0.043 * sin(4.6*UV.y + 2.1*UV.x)) * 15.0;
+	phase += 0.45*cos(6.2*UV.x-3.4*UV.y);
 	phase += 0.72 * sin(phase * 0.63 - 1.8);
 	float ridge = 0.5 + 0.5 * cos(phase);
 	float light = cloth_light(UV);
 	if (closeup) {
-		sample_uv = (UV + vec2(0.021*sin(phase),0.014*cos(phase))) * vec2(0.86,0.675);
-		bolt_shade = 0.78 + 0.25*ridge + 0.052*sin(phase*1.95);
+		sample_uv = (UV + vec2(0.019*sin(phase),0.017*cos(phase))) * vec2(0.86,0.675);
+		bolt_shade = 0.71 + 0.34*ridge + 0.062*sin(phase*1.95);
 	}
 	// 1. 材质 × 织法肌理（R=高度, G=丝光, B=罗眼镂空）
 	vec4 mw = texture(weave_tex, sample_uv * weave_repeat);
@@ -65,7 +65,7 @@ void fragment() {
 	float sheen_m = mw.g;
 	vec2 grain = vec2(0.0);
 	if (closeup || use_bolt_mask > 0.5) {
-		float density = mix(114.0, 81.0, max(ramie,openwork_strength));
+		float density = mix(148.0, 103.0, max(ramie,openwork_strength));
 		grain = cloth_grain(sample_uv * density * (closeup ? 1.0 : 1.4));
 	}
 
@@ -77,7 +77,13 @@ void fragment() {
 	float luma = dot(dye, vec3(0.299, 0.587, 0.114));
 	float dark_lift = 1.0 - smoothstep(0.06, 0.30, luma);
 
-	float shade = 0.97 + (weave_h - 0.5) * (tile ? 0.22 : 0.48) * material_contrast + grain.x;
+	float shade = 0.97 + (weave_h - 0.5) * (tile ? 0.085 : 0.17) * material_contrast + grain.x;
+	if (closeup) {
+		// 细纤维顺着经纬延伸，垂褶的挤压会改变丝束的疏密。
+		vec2 strand = sample_uv * 420.0;
+		float fuzz = yarn_hash(floor(strand * vec2(1.0,0.075))) + yarn_hash(floor(strand * vec2(0.09,1.0))) - 1.0;
+		shade += fuzz * (0.22 - 0.15*silk);
+	}
 	vec3 col = dye * shade + vec3(0.025, 0.023, 0.028) * dark_lift;
 
 	// 斜向缎面/丝光折光
@@ -87,7 +93,7 @@ void fragment() {
 	col += sheen_tint * spec_val * (0.28 + 0.38 * dark_lift);
 
 	// 纱眼透出下层，提花与绣线在孔眼处仍保持实色。
-	float pore = tile ? 0.0 : openwork_strength * (0.07 + 0.14*mw.b) + 0.75*grain.y;
+	float pore = tile ? 0.0 : openwork_strength * (0.055 + 0.08*mw.b) + 0.50*grain.y;
 
 	// 3. 提花暗纹（织在布底的同色提花或织锦赤金）
 	if (jacquard_strength > 0.01) {
@@ -96,9 +102,15 @@ void fragment() {
 		pore *= 1.0 - jq.a;
 		vec3 tonal = mix(clamp(dye * 1.32 + vec3(0.11, 0.10, 0.08), 0.0, 1.0), vec3(0.74, 0.69, 0.58), smoothstep(0.68, 0.86, luma));
 		float shine = tile ? 0.53 : 0.13 + 0.48*light + 0.55*roll;
-		vec3 gold_col = spun_gold(shine, sin(sample_uv.y * 603.18));
+		float strand = sin(sample_uv.y * 753.98);
+		vec3 gold_col = spun_gold(shine, strand) * (0.96 + 0.10*strand);
 		vec3 jq_col = mix(tonal, gold_col, gold_strength);
 		col = mix(col, jq_col, clamp(jq_amt * (1.0 + gold_strength * 1.45), 0.0, 1.0));
+	}
+	if (gold_strength > 0.8 && jacquard_strength < 0.01) {
+		// 素地加金时仅显细纬，不凭空添加提花。
+		float pick = 0.5 + 0.5*cos(sample_uv.y * 301.593);
+		col = mix(col,spun_gold(tile ? 0.55 : light,0.0),0.43*pow(pick,9.0));
 	}
 
 	// 4. 绣花层（覆于布面之上的工笔彩丝刺绣）

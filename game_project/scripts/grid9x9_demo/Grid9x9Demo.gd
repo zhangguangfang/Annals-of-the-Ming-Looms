@@ -1659,6 +1659,26 @@ func _inject_urgent_civilian_order(order_dict: Dictionary) -> void:
 func _trigger_snow_urgent_event() -> void:
 	active_trend_id = "bitter_winter"
 	trend_seasons_left = 2
+	var accept_winter := func() -> void:
+		_inject_urgent_civilian_order({
+			"title": "【急单】飞雪救急 · 军民冬袄",
+			"desc": "大雪封道！十二户农家与八户军属急需厚实过冬棉袄或胖袄，切莫用奢华丝绸导致买不起价！",
+			"customer_rank": "commoner",
+			"clarity": "clear",
+			"audience": [{"group": "farmer", "count": 12}, {"group": "military_kin", "count": 8}],
+			"duration": 78.0,
+			"penalty_silver": 20.0,
+			"pref_form": "winter_cotton_ao",
+			"pref_fabric": "plain_cloth",
+			"pref_dye": "brown",
+			"pref_trim": "black",
+			"pref_pattern": "plain",
+			"era_min": 0,
+		})
+		_toast("已承接【飞雪救急】冬衣急单，请速至右侧【民单】裁制交付！", COL_CINNABAR)
+	var decline_winter := func() -> void:
+		court_exam = maxf(0.0, court_exam - 4.0)
+		_toast("已婉拒飞雪急单，考成 -4。", COL_GOLD)
 	_show_event_modal(
 		"【天象骤变 · 飞雪急制冬衣】",
 		"京畿忽降早雪，寒风刺骨！里巷老户与戍边军属急凑 20 领冬衣急单，愿付高价但催交极紧：\n\n" +
@@ -1667,29 +1687,11 @@ func _trigger_snow_urgent_event() -> void:
 		[
 			{
 				"label": "接下紧急冬衣批单（限时 78 秒，逾期罚 20 两）",
-				"cb": func() -> void:
-					_inject_urgent_civilian_order({
-						"title": "【急单】飞雪救急 · 军民冬袄",
-						"desc": "大雪封道！十二户农家与八户军属急需厚实过冬棉袄或胖袄，切莫用奢华丝绸导致买不起价！",
-						"customer_rank": "commoner",
-						"clarity": "clear",
-						"audience": [{"group": "farmer", "count": 12}, {"group": "military_kin", "count": 8}],
-						"duration": 78.0,
-						"penalty_silver": 20.0,
-						"pref_form": "winter_cotton_ao",
-						"pref_fabric": "plain_cloth",
-						"pref_dye": "brown",
-						"pref_trim": "black",
-						"pref_pattern": "plain",
-						"era_min": 0,
-					})
-					_toast("已承接【飞雪救急】冬衣急单，请速至右侧【民单】裁制交付！", COL_CINNABAR)
+				"cb": accept_winter
 			},
 			{
 				"label": "量力婉拒（免违约风险，但考成 -4）",
-				"cb": func() -> void:
-					court_exam = maxf(0.0, court_exam - 4.0)
-					_toast("已婉拒飞雪急单，考成 -4。", COL_GOLD)
+				"cb": decline_winter
 			},
 		],
 		COL_TEAL
@@ -1697,6 +1699,16 @@ func _trigger_snow_urgent_event() -> void:
 
 
 func _trigger_purple_dye_event() -> void:
+	var buy_dye := func() -> void:
+		silver -= 16.0
+		active_trend_id = "jiangnan_poetry"
+		trend_seasons_left = 2
+		inv["plant_dye"] = int(inv["plant_dye"]) + 2
+		_toast("抢购紫草成功！获染料 +2，坊间盛行「尚紫崇云」风尚！", COL_GOLD)
+	var save_silver := func() -> void:
+		active_trend_id = "steady_market"
+		trend_seasons_left = 1
+		_toast("稳健保本，坊间风尚趋于平实。", COL_INK)
 	_show_event_modal(
 		"【江南紫草歉收 · 染坊风尚抉择】",
 		"今年江南紫草减产，市面紫草深紫染料紧俏；恰逢秦淮诗会开幕，文人与名门争相求购深紫雅服：",
@@ -1704,19 +1716,11 @@ func _trigger_purple_dye_event() -> void:
 			{
 				"label": "重金从徽商抢购紫草（-16 两 → 尚紫崇云风尚 2 季，书生/闺秀溢价 +25%）",
 				"disabled": silver < 16.0,
-				"cb": func() -> void:
-					silver -= 16.0
-					active_trend_id = "jiangnan_poetry"
-					trend_seasons_left = 2
-					inv["plant_dye"] = int(inv["plant_dye"]) + 2
-					_toast("抢购紫草成功！获染料 +2，坊间盛行「尚紫崇云」风尚！", COL_GOLD)
+				"cb": buy_dye
 			},
 			{
 				"label": "顺势简朴保本（不花银两，维持岁时平和）",
-				"cb": func() -> void:
-					active_trend_id = "steady_market"
-					trend_seasons_left = 1
-					_toast("稳健保本，坊间风尚趋于平实。", COL_INK)
+				"cb": save_silver
 			},
 		],
 		COL_GOLD
@@ -1726,34 +1730,36 @@ func _trigger_purple_dye_event() -> void:
 func _trigger_huishang_urgent_event() -> void:
 	active_trend_id = "canal_merchants"
 	trend_seasons_left = 2
+	var accept_batch := func() -> void:
+		_inject_urgent_civilian_order({
+			"title": "【急单】漕运合单 · 书商农团裁",
+			"desc": "船期只候半日！十位书生、九位徽商并三名随船农夫同订一批衣装，掌柜须权衡各阶层出价与料档！",
+			"customer_rank": "commoner",
+			"clarity": "vague",
+			"audience": [{"group": "scholar", "count": 10}, {"group": "merchant", "count": 9}, {"group": "farmer", "count": 3}],
+			"duration": 85.0,
+			"penalty_silver": 18.0,
+			"pref_form": "merchant_zhishen",
+			"pref_fabric": "colored_cloth",
+			"pref_dye": "deep_purple",
+			"pref_trim": "brown",
+			"pref_pattern": "cloud",
+			"era_min": 0,
+		})
+		_toast("已接下漕运混合急单！请综合考量书生、商贾与农夫偏好！", COL_GOLD)
+	var decline_batch := func() -> void:
+		_toast("已婉拒码头急单，按部就班经营。", COL_INK)
 	_show_event_modal(
 		"【漕运大通 · 徽商书生联合急单】",
 		"南北漕船刚抵码头，十位赴考书生、九位徽州大贾与三名随行农夫凑了一批混合急单，点名让本局看着办：",
 		[
 			{
 				"label": "承接混合急单（10书生·9商贾·3农夫，限时 85 秒，逾期罚 18 两）",
-				"cb": func() -> void:
-					_inject_urgent_civilian_order({
-						"title": "【急单】漕运合单 · 书商农团裁",
-						"desc": "船期只候半日！十位书生、九位徽商并三名随船农夫同订一批衣装，掌柜须权衡各阶层出价与料档！",
-						"customer_rank": "commoner",
-						"clarity": "vague",
-						"audience": [{"group": "scholar", "count": 10}, {"group": "merchant", "count": 9}, {"group": "farmer", "count": 3}],
-						"duration": 85.0,
-						"penalty_silver": 18.0,
-						"pref_form": "merchant_zhishen",
-						"pref_fabric": "colored_cloth",
-						"pref_dye": "deep_purple",
-						"pref_trim": "brown",
-						"pref_pattern": "cloud",
-						"era_min": 0,
-					})
-					_toast("已接下漕运混合急单！请综合考量书生、商贾与农夫偏好！", COL_GOLD)
+				"cb": accept_batch
 			},
 			{
 				"label": "专注常规经营（婉拒急单）",
-				"cb": func() -> void:
-					_toast("已婉拒码头急单，按部就班经营。", COL_INK)
+				"cb": decline_batch
 			},
 		],
 		COL_GOLD
@@ -1762,34 +1768,34 @@ func _trigger_huishang_urgent_event() -> void:
 
 func _trigger_libu_inspection_event() -> void:
 	if court_exam >= 75.0:
+		var reward := func() -> void:
+			silver += 35.0
+			court_exam = minf(100.0, court_exam + 6.0)
+			_toast("礼部嘉许！获赏银 +35 两，考成 +6！", COL_TEAL)
 		_show_event_modal(
 			"【礼部微服巡察 · 御赐嘉许】",
 			"礼部侍郎微服访查京师织造，见本局考成高居 %d 分，衣冠严守《大明会典》，特奏请嘉奖：\n\n• 恩赏库银 +35 两\n• 考成 +6" % roundi(court_exam),
-			[{"label": "叩谢天恩", "cb": func() -> void:
-				silver += 35.0
-				court_exam = minf(100.0, court_exam + 6.0)
-				_toast("礼部嘉许！获赏银 +35 两，考成 +6！", COL_TEAL)
-			}],
+			[{"label": "叩谢天恩", "cb": reward}],
 			COL_TEAL
 		)
 	elif court_exam < 55.0:
+		var penalize := func() -> void:
+			silver -= 15.0
+			_toast("礼部申饬，罚银 -15 两，请尽快完成官造提振考成！", COL_CINNABAR)
 		_show_event_modal(
 			"【礼部微服巡察 · 申饬罚俸】",
 			"御史暗访织造局，察觉本局考成偏低（%d 分），督造松懈，当即罚俸以儆效尤：\n\n• 罚没库银 -15 两" % roundi(court_exam),
-			[{"label": "领罚整肃", "cb": func() -> void:
-				silver -= 15.0
-				_toast("礼部申饬，罚银 -15 两，请尽快完成官造提振考成！", COL_CINNABAR)
-			}],
+			[{"label": "领罚整肃", "cb": penalize}],
 			COL_CINNABAR
 		)
 	else:
+		var encourage := func() -> void:
+			base_quality = minf(100.0, base_quality + 4.0)
+			_toast("礼部例查勉励，成布基础品质 +4！", COL_GOLD)
 		_show_event_modal(
 			"【礼部例行巡查 · 劝勉勤勉】",
 			"巡察御史检视织造账册与样衣，评曰循例称职（考成 %d 分），勉励本局严守礼制、保质增产。" % roundi(court_exam),
-			[{"label": "谨记训勉（品质 +4）", "cb": func() -> void:
-				base_quality = minf(100.0, base_quality + 4.0)
-				_toast("礼部例查勉励，成布基础品质 +4！", COL_GOLD)
-			}],
+			[{"label": "谨记训勉（品质 +4）", "cb": encourage}],
 			COL_GOLD
 		)
 

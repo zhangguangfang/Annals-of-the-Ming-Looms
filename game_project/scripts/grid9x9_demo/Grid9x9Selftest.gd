@@ -204,8 +204,14 @@ func _run_tests() -> void:
 		"badge": "none", "headwear": "pingdingjin", "gold": false, "xiapei": false, "fabric_base": 24.0,
 	}
 	var scholar_batch := {"title": "诗社书生", "customer_rank": "commoner", "audience": [{"group": "scholar", "count": 8}], "order_seed": 23}
-	var p_steady := float(MarketEngine.evaluate_civilian_batch(scholar_batch, scholar_sel, 80.0, 0, 1.0, "steady_market", 1.0)["payout"])
-	var p_poetry := float(MarketEngine.evaluate_civilian_batch(scholar_batch, scholar_sel, 80.0, 0, 1.0, "jiangnan_poetry", 1.0)["payout"])
+	# 平日风尚下高品质衣料按阶层预算上限封顶；追捧风尚时预算随热情弹性上浮，高低品质均可享显著溢价。
+	var capped_steady: Dictionary = MarketEngine.evaluate_civilian_batch(scholar_batch, scholar_sel, 80.0, 0, 1.0, "steady_market", 1.0)
+	_assert_true(is_equal_approx(float(capped_steady["breakdown"][0]["unit_price"]), float(MarketEngine.GROUP_PROFILES["scholar"]["max_unit_budget"])), "steady_market 高品质道袍按书生平日预算封顶")
+	var p_steady_hi := float(capped_steady["payout"])
+	var p_poetry_hi := float(MarketEngine.evaluate_civilian_batch(scholar_batch, scholar_sel, 80.0, 0, 1.0, "jiangnan_poetry", 1.0)["payout"])
+	_assert_true(p_poetry_hi > p_steady_hi * 1.2, "「江南诗会·尚紫崇云」风尚突破平日上限提升高品质深紫道袍售价 (%.0f -> %.0f两)" % [p_steady_hi, p_poetry_hi])
+	var p_steady := float(MarketEngine.evaluate_civilian_batch(scholar_batch, scholar_sel, 60.0, 0, 1.0, "steady_market", 1.0)["payout"])
+	var p_poetry := float(MarketEngine.evaluate_civilian_batch(scholar_batch, scholar_sel, 60.0, 0, 1.0, "jiangnan_poetry", 1.0)["payout"])
 	_assert_true(p_poetry > p_steady, "「江南诗会·尚紫崇云」风尚显著提升紫草深紫道袍售价 (%.0f -> %.0f两)" % [p_steady, p_poetry])
 
 	demo.set("court_exam", 86.0)

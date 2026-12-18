@@ -67,7 +67,7 @@ void fragment() {
 	vec2 cloth_uv = UV * vec2(1.0,1.25);
 	// 让织纹随衣褶轻轻弯折，避免花纹像平贴的纸片。
 	cloth_uv.x += (base.r - 0.75)*0.012;
-	vec2 grain = cloth_grain(cloth_uv * mix(150.0,105.0,max(ramie,openwork)));
+	vec2 grain = cloth_grain(cloth_uv * mix(160.0,119.0,max(ramie,openwork_strength)));
 	vec3 fabric_sample = texture(fabric_tex, cloth_uv * fabric_tile_scale).rgb;
 	vec3 body_source = mix(body, mix(last_main.rgb, fabric_sample, dyed), use_fabric_tex);
 	vec3 dye = (w_total > 0.001)
@@ -115,7 +115,7 @@ void fragment() {
 	float err = clamp(max(error_main * w_r, error_trim * w_g), 0.0, 1.0) * (1.0 - protect_fixed);
 	col = mix(col, error_color.rgb, err * (0.24 + pulse * 0.30));
 
-	float pore = (openwork*0.085 + grain.y*0.77) * w_r * (1.0-ink.a) * (1.0-protect_fixed);
+	float pore = (openwork_strength*0.078 + grain.y*0.38) * w_r * (1.0-ink.a) * (1.0-protect_fixed);
 	pore *= (1.0 - pat_amt*1.8) * smoothstep(0.28,0.76,gray);
 	COLOR = vec4(clamp(col, 0.0, 1.0), base.a*fade*(1.0-pore));
 }

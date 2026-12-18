@@ -1,7 +1,7 @@
 // 共用布面参数。经纬以纱线间距为单位，缩小时平滑过渡到平均覆盖率。
 uniform float ramie = 0.0;
 uniform float silk = 0.0;
-uniform float openwork = 0.0;
+uniform float openwork_strength = 0.0;
 uniform float light_x = 0.42;
 
 float yarn_hash(vec2 v) {
@@ -14,10 +14,11 @@ float yarn_hash(vec2 v) {
 vec2 cloth_grain(vec2 p) {
 	vec2 footprint = fwidth(p);
 	float detail = 1.0 - smoothstep(0.27, 0.56, max(footprint.x, footprint.y));
-	p.x += 0.105 * openwork * sin(p.y * 3.14159);
+	p.x += 0.24 * openwork_strength * sin(p.y * 3.14159);
+	p += (0.05 + 0.065*ramie) * sin(p.yx * 0.7 + sin(p*0.31));
 	vec2 line = cos(p * 6.283185);
 	float over = cos(3.14159*p.x) * cos(3.14159*p.y);
-	float thread = 0.18 * (line.x + line.y) + 0.5 * over;
+	float thread = 0.31 * (line.x + line.y) + 0.26 * over;
 	vec2 cell = floor(p + 0.5);
 	float nap = yarn_hash(cell) - 0.5;
 	float slub = 0.0;
@@ -28,11 +29,11 @@ vec2 cloth_grain(vec2 p) {
 		float weft = yarn_hash(vec2(floor(knot.x), lane.x));
 		float warp = yarn_hash(vec2(lane.y, floor(knot.y)));
 		vec2 taper = sin(fract(knot) * 3.14159);
-		slub = dot(pow(vec2(weft, warp),vec2(4.0)) - 0.20, taper) * 0.42;
+		slub = dot(pow(vec2(weft, warp),vec2(4.0)) - 0.20, taper) * 0.36;
 	}
-	float grain = (thread * (0.19 + 0.18*ramie) + nap * 0.22) * detail + slub;
-	float hole = smoothstep(0.05, 0.91, -line.x) * smoothstep(0.02, 0.85, -line.y);
-	return vec2(grain * (1.0 - 0.76*silk), openwork * mix(0.16,hole,detail));
+	float grain = (thread * (0.28 + 0.06*ramie) + nap * 0.24) * detail + slub;
+	float hole = smoothstep(-0.48,0.89,-line.x) * smoothstep(-0.40,1.0,-line.y);
+	return vec2(grain * (1.0 - 0.76*silk), openwork_strength * mix(0.20,hole,detail));
 }
 
 float cloth_light(vec2 uv) {

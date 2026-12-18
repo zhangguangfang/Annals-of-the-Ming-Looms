@@ -305,7 +305,7 @@ static func evaluate_civilian_batch(
 		g_fit = clampf(g_fit + dev, 0.45, 1.82)
 
 		var raw_unit := base_val * float(prof["wealth_mult"]) * g_fit * material_mult * q_mult * trend_mult
-		var cap := float(prof["max_unit_budget"]) * (1.0 + float(era_index) * 0.12)
+		var cap := float(prof["max_unit_budget"]) * (1.0 + float(era_index) * 0.12) * clampf(trend_mult, 0.78, 1.48)
 		var unit_price := minf(raw_unit, cap)
 
 		var verdict := "尚可"
