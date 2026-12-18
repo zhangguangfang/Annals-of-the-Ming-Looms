@@ -1,0 +1,700 @@
+{
+  "schema_version": 1,
+  "source": "据《明代三朝官府订购服饰设定集_补订制故事》与游戏既有 v1.1 规则整理；事件插图取自本工程既有素材合成。",
+  "era_previews": {
+    "0": {
+      "id": "yongle",
+      "label": "永乐 · 礼制重建",
+      "years": "1403—1424",
+      "motto": "均衡开局 · 岁造有常",
+      "image": "res://assets/events/era_yongle.png",
+      "description": "靖难之后，百废待兴。内使督理苏杭织造，岁造始有常额；三坊复工，匠户归籍，岁造以丝绸、罗、绢轮转，品类递进而节奏平稳。\n先以军需布匹与郑和赏赐彩丝罗为临时派织，让玩家在均衡的常额之外学会取舍。",
+      "features": [
+        "三坊复工：拨粮安置匠户",
+        "常额均衡：丝绸、罗、绢轮转",
+        "次要事件：军需布匹三批（四色绵布、鸳鸯战袄、细密阔白）",
+        "主要事件：郑和下西洋 · 彩丝罗"
+      ],
+      "order_trait": "常额均衡，交付窗口宽裕；临时派织用「敕／赐」区分于「岁造」。",
+      "garment_trait": "文官圆领补服、武官曳撒；军需布匹重色数、表里异色与布面密实，彩丝罗为绞经织物。",
+      "warning_text": "下一时代：弘治 · 务本崇俭",
+      "warning_detail": "弘治朝订单收缩、精度提高；以节用考核、查粮与商约平衡生产与民生。"
+    },
+    "1": {
+      "id": "hongzhi",
+      "label": "弘治 · 务本崇俭",
+      "years": "1487—1505",
+      "motto": "收缩裁减 · 务本崇俭",
+      "image": "res://assets/events/era_hongzhi.png",
+      "description": "弘治十七年革除苏杭织造内官，令地方镇巡官管理，一革一复之间，朝野都盯着织造局的用度。\n常额缩减，品级与精度校验更严；闲置织机可转作备料，低品官常服、王府礼服与地方水患接踵而来。",
+      "features": [
+        "节用考核：查粮 4 次，节材 +4，贵料第二单起 −5",
+        "民单可重复承接；套裁 1 匹 / 赶工 2 匹",
+        "次要事件：低品官员朝服补造（乌纱帽、团领衫、补子）",
+        "主要事件：宁靖王夫人礼服（先褶折裙，后鞠衣）"
+      ],
+      "order_trait": "收缩裁减：配额下调、单件精度与品级权重提高；特贡订单重仪注与僭越之分。",
+      "garment_trait": "四品武官曳撒、九品青绿团领衫；褶折裙重褶裥，鞠衣十二幅拼缝、四腰褶、妆金团凤补。",
+      "warning_text": "下一时代：万历 · 奢华与财政",
+      "warning_detail": "万历朝加派暴涨、御用袍服岁额四千疋；金线花楼、飞鱼赐服与帝后大婚将同时压来。"
+    },
+    "2": {
+      "id": "wanli",
+      "label": "万历 · 奢华与财政",
+      "years": "1573—1620",
+      "motto": "加派暴涨 · 奢华与财政",
+      "image": "res://assets/events/era_wanli.png",
+      "description": "太监孙隆督苏杭织造屡次加派，御用袍服岁额四千疋；大婚袍服与赏用缎匹曾挪借济边银九万三千两凑织。\n这一朝的关键词是「赶」：加派叠加、交付窗口缩短，生产不及是常态压力；可排产、调匠、并行织机，但十二章纹一笔也不能赶。",
+      "features": [
+        "岁造三笔：每 120 秒征银 30 两",
+        "织金竞售与花楼提花，御用朝服须留织金袍料、官补与金线",
+        "次要事件：飞鱼赐服（先织飞鱼纹妆花罗，后成衣）",
+        "主要事件：万历大婚 · 衮服、龙袍、九龙九凤冠并行"
+      ],
+      "order_trait": "加派暴涨：限时短、品类奢华、多线并行；急单与超长周期订单同时压来。",
+      "garment_trait": "一品仙鹤织金朝服、飞鱼服；缂丝十二章纹衮服、织金妆花缎龙袍、九龙九凤冠。",
+      "warning_text": "",
+      "warning_detail": ""
+    }
+  },
+  "events": [
+    {
+      "id": "yongle_military",
+      "kind": "era_event",
+      "era": 0,
+      "tier": "次要事件",
+      "trigger_elapsed": 85.0,
+      "title": "军需急单 · 四色绵布",
+      "subtitle": "永乐某年秋 · 工部旧例重申",
+      "image": "res://assets/events/yongle_military.png",
+      "story": "北边军报催得紧，工部差官带着一纸旧例进了织染局：令造绵花战衣，用红、紫、青、黄四色。差官不看成衣，只验布——四只染缸，一缸一色，缸面浮着的颜色要能对着验单逐一唱名。\n老染工把四色布样摊在案上：「这四色不是好看，是号军。同一件袄翻过来就是另一种颜色，将士彼此换着穿，一军看上去便是新军。」史书里因此叫它「鸳鸯战袄」。",
+      "source": "《大明会典》卷一九三「军装」；《明史·舆服志三》；事件取洪武、宣德旧制重申。",
+      "options": [
+        {
+          "id": "accept",
+          "label": "接下军需：四缸齐开，先织四色绵布",
+          "hint": "开启军需布匹三批特贡：四色绵布 → 表里异色布 → 细密阔白绵布",
+          "activate_order": "yongle_military"
+        },
+        {
+          "id": "decline",
+          "label": "先保岁造：请军需从缓",
+          "hint": "考成 −3，放弃军需订单",
+          "effects": {"court": -3}
+        }
+      ]
+    },
+    {
+      "id": "yongle_zhenghe",
+      "kind": "era_event",
+      "era": 0,
+      "tier": "主要事件",
+      "trigger_elapsed": 160.0,
+      "title": "郑和下西洋 · 彩丝罗",
+      "subtitle": "永乐三年六月 · 敕往西洋",
+      "image": "res://assets/events/yongle_zhenghe.png",
+      "story": "中官郑和赍敕往谕西洋诸国，赐诸国王金织文绮、彩绢，各有等差。船上是一整套国礼：锦、绮、纱、罗、绫、绢，各有名目；织染局领到的差事却只有一项——彩丝罗。\n织匠把彩丝一缕缕排进罗的绞经里，抱怨满船富贵自己只摸得着一匹。督造内使回他：「赏赐是给番邦君长看的，一匹罗的疏密，就是让人家看大明的手段。」\n领旨后开放「织罗机」：以生丝 1、草木染料 1 织成彩丝罗。",
+      "source": "《明太宗实录》永乐三年、六年、十年、十四年、十九年条；《明史·郑和传》。",
+      "options": [
+        {
+          "id": "accept",
+          "label": "领旨织造彩丝罗，赶上开洋",
+          "hint": "开启彩丝罗 3 匹特贡，并开放织罗机（需工艺第三阶）",
+          "activate_order": "yongle_colored_gauze"
+        },
+        {
+          "id": "decline",
+          "label": "局力有限，上疏请辞",
+          "hint": "考成 −2、礼序 −2，不开放织罗机",
+          "effects": {"court": -2, "prestige": -2}
+        }
+      ]
+    },
+    {
+      "id": "hongzhi_flood",
+      "kind": "era_event",
+      "era": 1,
+      "tier": "突发灾异",
+      "trigger_elapsed": 40.0,
+      "title": "松汀水患 · 官服与寒衣",
+      "subtitle": "弘治三年 · 河水漫过织户街巷",
+      "image": "res://assets/events/hongzhi_flood.png",
+      "story": "河水漫过织户街巷，灾户急需寒衣；赈务官服也在催办。有限的人手与库银，该如何分派？\n这一抉择会被记入局志，并在万历开朝后化作遗事。",
+      "source": "弘治朝地方水患叙事，延续 v1.1「松汀水患」抉择。",
+      "options": [
+        {
+          "id": "court",
+          "label": "官服优先",
+          "hint": "考成 +12，匠人疲劳减产 30 秒；入万历后织户外迁，招工减产 25 秒",
+          "effects": {"court": 12, "debuff": 30.0},
+          "flood_choice": "court"
+        },
+        {
+          "id": "people",
+          "label": "先济灾户",
+          "hint": "考成 −8；入万历后受赈织户后人入局，匠人 +2",
+          "effects": {"court": -8},
+          "flood_choice": "people"
+        },
+        {
+          "id": "buy",
+          "label": "出银购衣",
+          "hint": "支付 24 两，考成 +5；入万历后义仓回馈，棉布 +6",
+          "require_silver": 24.0,
+          "effects": {"silver": -24.0, "court": 5},
+          "flood_choice": "buy"
+        },
+        {
+          "id": "guild",
+          "label": "商行代办",
+          "hint": "商行垫付 15 两周转；入万历后须让利偿还，库银 −22 两",
+          "effects": {"silver": 15.0},
+          "flood_choice": "guild"
+        }
+      ]
+    },
+    {
+      "id": "hongzhi_low_rank",
+      "kind": "era_event",
+      "era": 1,
+      "tier": "次要事件",
+      "trigger_elapsed": 80.0,
+      "title": "低品官员朝服补造",
+      "subtitle": "弘治年间 · 乌纱帽、团领衫、补子三件成套",
+      "image": "res://assets/events/hongzhi_low_rank.png",
+      "story": "岁造裁减，局里领到的缎料只够织十几方补子。督造官把料子锁进柜，逐方验看：禽的羽数、兽的爪数，错一笔就是一整套常服报废。\n这次领衫的都是低品文官：九品着官绿团领衫，胸前织练鹊补，头戴乌纱帽；衣料用寻常袍料，颜色与补子按品级分，不许僭越。\n注意：错配品级、颜色或补子会以「僭越」论处，扣考成与礼序。",
+      "source": "《明史·舆服志》洪武二十四年定品官常服补子制度；孔府旧藏明代官服形制参照。",
+      "options": [
+        {
+          "id": "accept",
+          "label": "按制承办：为九品文官补造常服",
+          "hint": "开启画样订单：九品官绿团领衫、练鹊补、乌纱帽；错配以僭越论",
+          "activate_order": "hongzhi_low_rank"
+        },
+        {
+          "id": "decline",
+          "label": "岁造裁减，上疏请缓",
+          "hint": "考成 +2，放弃订单",
+          "effects": {"court": 2}
+        }
+      ]
+    },
+    {
+      "id": "hongzhi_ningwang",
+      "kind": "era_event",
+      "era": 1,
+      "tier": "主要事件",
+      "trigger_elapsed": 155.0,
+      "title": "宁靖王夫人礼服 · 褶折裙与鞠衣",
+      "subtitle": "弘治某年腊月 · 宁王府长史司订样",
+      "image": "res://assets/events/hongzhi_ningwang.png",
+      "story": "宁王府长史司发下仪注：正旦之日，王妃须具礼服入正殿朝贺。礼房却只先送一纸订样，写着「褶折裙一件」；腊月廿三交样，正旦前一日交成衣。第一件验过，王府回话只有四个字：「可次鞠衣」。\n同一套礼服的第二张订单，从年后告桑礼开始：鞠衣为告桑之服，妆金团凤纹补，十二幅梯形裙片应一年十二月，腰部前后共捏四腰褶，边缘贴缝十五条素绢边。\n两件依次交齐，方算全功。",
+      "source": "江西南昌宁靖王夫人吴氏墓出土纺织品（弘治十五—十七年，1502—1504）；褶折裙、妆金团凤纹补鞠衣。",
+      "options": [
+        {
+          "id": "accept",
+          "label": "先接褶折裙，再备鞠衣",
+          "hint": "开启两阶段礼服链：先褶折裙，后鞠衣；均需袍料、金线与品质达标",
+          "activate_order": "hongzhi_ningwang"
+        },
+        {
+          "id": "decline",
+          "label": "王府礼服非岁造常例，婉辞",
+          "hint": "礼序 −4，放弃弘治主线",
+          "effects": {"prestige": -4}
+        }
+      ]
+    },
+    {
+      "id": "wanli_feiyu",
+      "kind": "era_event",
+      "era": 2,
+      "tier": "次要事件",
+      "trigger_elapsed": 65.0,
+      "title": "赐服 · 飞鱼纹妆花罗与飞鱼服",
+      "subtitle": "万历年间 · 内府派织",
+      "image": "res://assets/events/wanli_feiyu.png",
+      "story": "内府派下的第一件不是衣服，是料。织造单上列着名目：青织金妆花飞鱼过肩罗。\n织匠最怕那条「鱼」：飞鱼纹并非真鱼，作蟒形而加鱼鳍鱼尾，龙头四爪、有翼。多织一对角，或少了鱼尾，便从钦赐飞鱼变成僭用蟒龙。\n先织飞鱼纹妆花罗匹料（妆花袍料 1、金线 1），再成衣飞鱼服（青色彩妆花袍料、金线、品质 ≥80）；纹样不合以僭越论。",
+      "source": "《明史·舆服志》赐服条；孔府旧藏明代飞鱼服；嘉靖十六年张瓒「类蟒非蟒」风波。",
+      "options": [
+        {
+          "id": "accept",
+          "label": "领内府织造单：先织料，后成衣",
+          "hint": "开启两阶段赐服订单；若嘉靖旧事已研习飞鱼纹样，第一批匹料可直接入档",
+          "activate_order": "wanli_feiyu"
+        },
+        {
+          "id": "decline",
+          "label": "飞鱼乃钦赐，不敢擅织",
+          "hint": "礼序 +2，放弃订单",
+          "effects": {"prestige": 2}
+        }
+      ]
+    },
+    {
+      "id": "wanli_imperial",
+      "kind": "era_event",
+      "era": 2,
+      "tier": "主要事件",
+      "trigger_elapsed": 160.0,
+      "title": "万历大婚 · 帝后服饰",
+      "subtitle": "万历六年 · 大婚袍服与冠服",
+      "image": "res://assets/events/wanli_big_ceremony.png",
+      "story": "礼部题请南郊圜丘大祀、大婚册后，内织染局与苏杭织造领下全套里最难的三件：缂丝十二章纹衮服、织金妆花缎龙袍、孝端皇后九龙九凤冠。\n衮服订单文书上不写「速」，只写「如式」；一件袍子的绢签墨书从万历三十二年走到四十五年，走了十三年。龙袍却要赶在万寿节前入内库，工期被压到最紧的一档。凤冠不与织物共用产线：金累丝龙、点翠翠羽、红蓝宝石与四千余颗珍珠，都要用银子去采办。\n三件无预定先后，可并行接单、按排产自由推进；三件全部完成，解锁传奇建筑图样「织造府」。",
+      "source": "定陵出土缂丝十二章纹衮服、织金妆花缎龙袍、孝端皇后九龙九凤冠；《大明会典》卷一八七；万历大婚挪借济边银九万三千两记载。",
+      "options": [
+        {
+          "id": "all",
+          "label": "三件并办：衮服、龙袍、凤冠",
+          "hint": "开启三项并行御用订单；全部完成解锁「织造府」图样",
+          "activate_order": "wanli_imperial"
+        },
+        {
+          "id": "dragon_only",
+          "label": "量力而行：先接织金妆花缎龙袍一项",
+          "hint": "只开启短窗口龙袍订单，风险较低，不能解锁织造府",
+          "activate_order": "wanli_imperial",
+          "stages": ["dragon"]
+        },
+        {
+          "id": "decline",
+          "label": "专供岁造，不接御用急单",
+          "hint": "考成 +2、礼序 −3，放弃万历主线",
+          "effects": {"court": 2, "prestige": -3}
+        }
+      ]
+    }
+  ],
+  "interludes": [
+    {
+      "id": "tumu_crisis",
+      "after_era": 0,
+      "order": 1,
+      "year": "正统十四年 · 1449",
+      "tier": "时代过渡 · 京师大变",
+      "title": "土木堡之变",
+      "subtitle": "正统十四年秋 · 京师戒严",
+      "image": "res://assets/events/tumu_crisis.png",
+      "story": "正统十四年秋，英宗北征，土木堡失利，京师戒严。急报传到江南：朝廷命织造局限期赶制军衣。然而江南连年水患，织户与百姓亦缺少过冬衣物。\n国库吃紧，人心浮动。你的选择不只关系眼前考成，也会随织户与商行的去留，带进下一个时代。",
+      "source": "《明史·英宗本纪》《明史·于谦传》；军需赶制与民生取舍为游戏化情境。",
+      "options": [
+        {
+          "id": "all_in",
+          "label": "倾局供应朝廷",
+          "hint": "库银 +35、考成 +8；入弘治后匠人疲劳 25 秒",
+          "effects": {"silver": 35.0, "court": 8, "debuff_next_era": 25.0},
+          "legacy": "土木堡后倾局赶制军衣：库银 +35、考成 +8，入弘治后匠人疲劳 25 秒"
+        },
+        {
+          "id": "people",
+          "label": "优先救济百姓",
+          "hint": "考成 −6、礼序 +4、粮 +2；入弘治后受赈织户后人入局，匠人 +2",
+          "effects": {"court": -6, "prestige": 4, "warehouse": {"grain": 2}},
+          "next_era_effects": {"artisans": 2},
+          "legacy": "土木堡后优先救济百姓：入弘治后受赈织户后人入局，匠人 +2"
+        },
+        {
+          "id": "buy",
+          "label": "自掏库银采购原料",
+          "hint": "库银 −30、考成 +5；入弘治后义仓回馈，棉布 +6",
+          "require_silver": 30.0,
+          "effects": {"silver": -30.0, "court": 5},
+          "next_era_effects": {"warehouse": {"cotton_cloth": 6}},
+          "legacy": "土木堡后自掏库银采购原料：入弘治后义仓回馈，棉布 +6"
+        },
+        {
+          "id": "guild",
+          "label": "联合当地商贾承办",
+          "hint": "库银 +15、考成 +2，欠下商行人情；入弘治后建绸缎市集即可径行签约",
+          "effects": {"silver": 15.0, "court": 2, "flags": ["partner_credit"]},
+          "legacy": "土木堡后联合商贾承办：商行人情延续至弘治，建绸缎市集后可径行签约"
+        }
+      ]
+    },
+    {
+      "id": "tianshun_extra",
+      "after_era": 0,
+      "order": 2,
+      "year": "天顺四年 · 1460",
+      "tier": "时代过渡 · 加派",
+      "title": "天顺加派 · 彩缎七千匹",
+      "subtitle": "苏松杭嘉湖五府加派彩缎七千匹",
+      "image": "res://assets/events/tianshun_extra.png",
+      "story": "英宗复辟之后，天顺四年，苏、松、杭、嘉、湖五府奉旨加派彩缎七千匹。这不是你熟悉的岁造常额，而是压在织户肩上的临时大数。\n地方官说，若织造局肯带头应下，五府尚可支撑；若再拖下去，逃户只会更多。",
+      "source": "天顺四年苏松杭嘉湖五府加派彩缎七千匹（设计文档引，作为弘治朝收缩曲线的反衬）。",
+      "options": [
+        {
+          "id": "accept",
+          "label": "遵例加派，昼夜赶织",
+          "hint": "库银 +30、考成 +5；入弘治后匠人疲劳 20 秒",
+          "effects": {"silver": 30.0, "court": 5, "debuff_next_era": 20.0},
+          "legacy": "天顺加派彩缎七千匹：库银 +30、考成 +5，入弘治后匠人疲劳 20 秒"
+        },
+        {
+          "id": "spread",
+          "label": "奏请分年带织，缓其期限",
+          "hint": "考成 −3、礼序 +3",
+          "effects": {"court": -3, "prestige": 3},
+          "legacy": "天顺加派奏请分年带织：考成 −3、礼序 +3"
+        },
+        {
+          "id": "merchants",
+          "label": "令商贾垫办，官为收买",
+          "hint": "库银 +12、礼序 −2，再欠商行一份人情",
+          "effects": {"silver": 12.0, "prestige": -2, "flags": ["partner_credit"]},
+          "legacy": "天顺加派令商贾垫办：库银 +12、礼序 −2，商行人情延续至弘治"
+        }
+      ]
+    },
+    {
+      "id": "zhengde_extra",
+      "after_era": 1,
+      "order": 1,
+      "year": "正德元年 · 1506",
+      "tier": "时代过渡 · 加派",
+      "title": "正德加派 · 一万七千余匹",
+      "subtitle": "应天、苏、杭诸府增派彩缎",
+      "image": "res://assets/events/zhengde_extra.png",
+      "story": "弘治之后，正德元年，应天、苏、杭诸府增派彩缎一万七千余匹。弘治朝「少」的日子到此为止，加派的闸门重新打开。\n内府来文说得很直白：江南织造素有盛名，这笔大数理应由你们领办。织户却已经听见了万历年间机杼昼夜不停的声响。",
+      "source": "正德元年应天苏杭诸府增派彩缎一万七千余匹（设计文档引，作非弘治朝对照）。",
+      "options": [
+        {
+          "id": "accept",
+          "label": "接旨加派，先应下大数",
+          "hint": "库银 +35、考成 +4；入万历后匠人疲劳 20 秒",
+          "effects": {"silver": 35.0, "court": 4, "debuff_next_era": 20.0},
+          "legacy": "正德加派一万七千余匹：库银 +35、考成 +4，入万历后匠人疲劳 20 秒"
+        },
+        {
+          "id": "reduce",
+          "label": "奏请量减，宁可考成受损",
+          "hint": "考成 −3、礼序 +3",
+          "effects": {"court": -3, "prestige": 3},
+          "legacy": "正德加派奏请量减：考成 −3、礼序 +3"
+        },
+        {
+          "id": "merchants",
+          "label": "招商行分办，官民共承",
+          "hint": "库银 +15、礼序 −1，商行人情延续至万历",
+          "effects": {"silver": 15.0, "prestige": -1, "flags": ["partner_credit"]},
+          "legacy": "正德加派招商行分办：库银 +15、礼序 −1，商行人情延续至万历"
+        }
+      ]
+    },
+    {
+      "id": "jiajing_feiyu",
+      "after_era": 1,
+      "order": 2,
+      "year": "嘉靖十六年 · 1537",
+      "tier": "时代过渡 · 服制之辨",
+      "title": "飞鱼服之辨 · 类蟒非蟒",
+      "subtitle": "兵部尚书张瓒服蟒风波",
+      "image": "res://assets/events/jiajing_feiyu.png",
+      "story": "嘉靖十六年，兵部尚书张瓒穿了一件「类蟒」的赐服入朝，世宗怒问：「尚书二品，何自服蟒？」张瓒答：「所服乃钦赐飞鱼服，鲜明类蟒，非蟒也。」\n一场风波，就起在这「类蟒」二字。飞鱼作蟒形而加鱼鳍鱼尾、龙头四爪，多一对角或少一条鱼尾，便从钦赐变成僭用。\n多年后，万历朝的内府也会把飞鱼纹织造单送到你的织造局。",
+      "source": "《明史·舆服志》赐服条；嘉靖十六年张瓒服蟒事。",
+      "options": [
+        {
+          "id": "strict",
+          "label": "谨守服制：赐服不可僭织",
+          "hint": "礼序 +3、考成 +2",
+          "effects": {"prestige": 3, "court": 2},
+          "legacy": "嘉靖飞鱼服之辨：谨守服制，礼序 +3、考成 +2"
+        },
+        {
+          "id": "study",
+          "label": "密令花楼研习飞鱼纹样，以备将来钦赐",
+          "hint": "库银 −10、礼序 −2；入万历后飞鱼匹料可直接入档",
+          "effects": {"silver": -10.0, "prestige": -2, "flags": ["feiyu_pattern"]},
+          "legacy": "嘉靖旧事：花楼已暗习飞鱼纹样，入万历后飞鱼匹料可直接入档"
+        },
+        {
+          "id": "bribe",
+          "label": "打点内府，求免是非",
+          "hint": "库银 −15、考成 +2",
+          "effects": {"silver": -15.0, "court": 2},
+          "legacy": "嘉靖飞鱼服之辨：打点内府，库银 −15、考成 +2"
+        }
+      ]
+    }
+  ],
+  "orders": [
+    {
+      "id": "yongle_military",
+      "era": 0,
+      "tier": "次要事件",
+      "title": "军需布匹 · 三批",
+      "image": "res://assets/events/yongle_military.png",
+      "summary": "工部只验原料布匹，不订成衣。三批依次验收：色数、表里异色、布面密实。",
+      "stages": [
+        {
+          "id": "four_colors",
+          "name": "第一批 · 红紫青黄四色绵布",
+          "mode": "stock",
+          "requires": {"colored_cloth": 4},
+          "min_quality": 60,
+          "deadline": 120.0,
+          "reward": {"silver": 18.0, "court": 4},
+          "fail_effects": {"court": -2},
+          "story": "四只染缸，一缸一色；色序错一缸即判「不堪」退回。",
+          "source": "《大明会典》卷一九三「军装」"
+        },
+        {
+          "id": "mandarin_duck",
+          "name": "第二批 · 鸳鸯战袄表里异色布",
+          "mode": "stock",
+          "prerequisites": ["four_colors"],
+          "requires": {"colored_cloth": 2, "ramie_cloth": 2},
+          "min_quality": 65,
+          "deadline": 120.0,
+          "reward": {"silver": 22.0, "court": 5, "prestige": 2},
+          "fail_effects": {"court": -2},
+          "story": "一匹布两个面子，翻过来便是新军；表里异色，将士换着穿。",
+          "source": "《明史·舆服志三》鸳鸯战袄"
+        },
+        {
+          "id": "fine_white",
+          "name": "第三批 · 细密阔白绵布",
+          "mode": "stock",
+          "prerequisites": ["mandarin_duck"],
+          "requires": {"cotton_cloth": 4},
+          "min_quality": 70,
+          "deadline": 120.0,
+          "reward": {"silver": 26.0, "court": 6, "prestige": 3},
+          "fail_effects": {"court": -2},
+          "story": "布边写满督造与匠作姓名，布面密实方正者方准入库。",
+          "source": "《大明会典》卷一九三「今例」"
+        }
+      ]
+    },
+    {
+      "id": "yongle_colored_gauze",
+      "era": 0,
+      "tier": "主要事件",
+      "title": "郑和下西洋 · 彩丝罗",
+      "image": "res://assets/events/yongle_zhenghe.png",
+      "summary": "全事件只开一条生产线：织罗机以生丝 1、染料 1 织彩丝罗。彩丝罗交付后，其余锦绮纱罗绫绢收入赏赐图鉴。",
+      "completion_unlock": "treasure_fleet_atlas",
+      "stages": [
+        {
+          "id": "gauze_three",
+          "name": "彩丝罗三匹",
+          "mode": "stock",
+          "requires": {"colored_gauze": 3},
+          "min_quality": 65,
+          "deadline": 240.0,
+          "reward": {"silver": 32.0, "court": 6, "prestige": 8},
+          "fail_effects": {"court": -3, "prestige": -3},
+          "story": "一匹罗的疏密，就是让人家看大明的手段。",
+          "source": "《明太宗实录》；《明史·郑和传》"
+        }
+      ]
+    },
+    {
+      "id": "hongzhi_low_rank",
+      "era": 1,
+      "tier": "次要事件",
+      "title": "低品官员朝服补造",
+      "image": "res://assets/events/hongzhi_low_rank.png",
+      "summary": "按九品文官常服画样：官绿团领衫、练鹊补、乌纱帽，寻常袍料，品质 ≥75。错配即僭越。",
+      "stages": [
+        {
+          "id": "low_rank_set",
+          "name": "九品文官常服一套",
+          "mode": "design",
+          "deadline": 150.0,
+          "reward": {"silver": 28.0, "court": 8, "prestige": 5},
+          "fail_effects": {"court": -3, "prestige": -2},
+          "reject_effects": {"court": -3, "prestige": -4},
+          "reject_reason": "僭越！九品文官须官绿团领衫、练鹊补、乌纱帽，不得错配品级、颜色或补子。",
+          "badge_reason": "补子与品级不符，以僭越论。",
+          "design": {
+            "shape_id": "civil_official_round_collar_robe",
+            "identity": "文官",
+            "order_type": "特贡订单",
+            "color_id": "official_green",
+            "rank": 9,
+            "badge_class": "civil",
+            "badge_id": "paradise_flycatcher",
+            "badge": "练鹊",
+            "headwear_id": "wushamao",
+            "headwear": "乌纱帽",
+            "material_id": "robe_fabric",
+            "gold_thread": false,
+            "min_quality": 75,
+            "requires_badge_stock": true
+          },
+          "story": "乌纱帽、团领衫、补子三件成套；补子按品级分纹样，错一笔整套报废。",
+          "source": "《明史·舆服志》洪武二十四年定品官常服补子制度"
+        }
+      ]
+    },
+    {
+      "id": "hongzhi_ningwang",
+      "era": 1,
+      "tier": "主要事件",
+      "title": "宁靖王夫人吴氏礼服",
+      "image": "res://assets/events/hongzhi_ningwang.png",
+      "summary": "两件依次交付：先褶折裙，后鞠衣。均需官用袍料与金线；鞠衣需鞠尘色、品质 ≥80。",
+      "stages": [
+        {
+          "id": "zhezhqun",
+          "name": "先 · 褶折裙",
+          "mode": "design",
+          "deadline": 150.0,
+          "reward": {"silver": 36.0, "court": 3, "prestige": 8},
+          "fail_effects": {"prestige": -2},
+          "reject_effects": {"prestige": -2},
+          "reject_reason": "不合仪注：褶折裙须用茜绯袍料并织金线，品质 ≥75。",
+          "design": {
+            "shape_id": "pleated_skirt",
+            "identity": "命妇/昏礼",
+            "order_type": "特贡订单",
+            "color_id": "fei_qiancao",
+            "material_id": "robe_fabric",
+            "gold_thread": true,
+            "min_quality": 75,
+            "requires_badge_stock": false
+          },
+          "story": "褶是最费工的：一幅幅裁片拼缝，褶要匀、要立，行走时才不乱。腊月廿三交样，正旦前一日交成衣。",
+          "source": "吴氏墓出土团翟纹缎地妆金凤纹云肩袖襕褶折裙"
+        },
+        {
+          "id": "juyi",
+          "name": "后 · 妆金团凤纹补鞠衣",
+          "mode": "design",
+          "prerequisites": ["zhezhqun"],
+          "deadline": 150.0,
+          "reward": {"silver": 60.0, "court": 6, "prestige": 15},
+          "fail_effects": {"prestige": -3},
+          "reject_effects": {"prestige": -3},
+          "reject_reason": "不合仪注：鞠衣须用鞠尘色袍料并织金线，品质 ≥80，且需先交褶折裙。",
+          "design": {
+            "shape_id": "juyi_robe",
+            "identity": "命妇/昏礼",
+            "order_type": "特贡订单",
+            "color_id": "juchen",
+            "material_id": "robe_fabric",
+            "gold_thread": true,
+            "min_quality": 80,
+            "requires_badge_stock": false
+          },
+          "story": "十二幅梯形裙片应一年十二月，腰部前后共捏四腰褶，贴缝十五条素绢边；告桑礼上，王妃着鞠衣出。",
+          "source": "吴氏墓出土妆金团凤纹补鞠衣：十二幅拼缝、四腰褶、五枚三飞缎"
+        }
+      ]
+    },
+    {
+      "id": "wanli_feiyu",
+      "era": 2,
+      "tier": "次要事件",
+      "title": "飞鱼赐服",
+      "image": "res://assets/events/wanli_feiyu.png",
+      "summary": "先织飞鱼纹妆花罗匹料（妆花袍料 1、金线 1），后成衣飞鱼服（青色彩妆花袍料、金线、品质 ≥80）。",
+      "stages": [
+        {
+          "id": "boluo",
+          "name": "先织料 · 飞鱼纹妆花罗匹料",
+          "mode": "stock",
+          "requires": {"brocade_robe_fabric": 1, "gold_thread": 1},
+          "min_quality": 80,
+          "deadline": 150.0,
+          "reward": {"silver": 30.0, "court": 3},
+          "fail_effects": {"court": -2},
+          "story": "青织金妆花飞鱼过肩罗。内府先验匹料，再验成衣。",
+          "source": "《明史·舆服志》赐服条"
+        },
+        {
+          "id": "feiyu",
+          "name": "后成衣 · 飞鱼服",
+          "mode": "design",
+          "prerequisites": ["boluo"],
+          "deadline": 150.0,
+          "reward": {"silver": 50.0, "court": 8, "prestige": 6},
+          "fail_effects": {"prestige": -3},
+          "reject_effects": {"prestige": -3, "court": -3},
+          "reject_reason": "僭越！飞鱼服须青色妆花袍料并织金线，品质 ≥80；多一角或少一尾，便从钦赐变僭用。",
+          "design": {
+            "shape_id": "feiyu_robe",
+            "identity": "京营将士",
+            "order_type": "特贡订单",
+            "color_id": "official_blue",
+            "material_id": "brocade_robe_fabric",
+            "gold_thread": true,
+            "min_quality": 80,
+            "requires_badge_stock": false
+          },
+          "story": "飞鱼纹作蟒形而加鱼鳍鱼尾、龙头四爪；多织一对角或少了鱼尾，便从钦赐飞鱼变成僭用蟒龙。",
+          "source": "《明史·舆服志》赐服条；孔府旧藏明代飞鱼服"
+        }
+      ]
+    },
+    {
+      "id": "wanli_imperial",
+      "era": 2,
+      "tier": "主要事件",
+      "title": "万历大婚 · 帝后服饰",
+      "image": "res://assets/events/wanli_big_ceremony.png",
+      "summary": "三件无预定先后：缂丝十二章纹衮服、织金妆花缎龙袍、九龙九凤冠。三件全部完成解锁「织造府」图样。",
+      "completion_unlock": "legendary_weaving_office",
+      "requires_all_stages_for_unlock": true,
+      "unlock_effects": {"prestige": 10, "court": 5},
+      "stages": [
+        {
+          "id": "gunfu",
+          "name": "缂丝十二章纹衮服",
+          "mode": "design",
+          "deadline": 260.0,
+          "reward": {"silver": 80.0, "court": 8, "prestige": 18},
+          "fail_effects": {"court": -2, "prestige": -3},
+          "reject_effects": {"court": -2, "prestige": -2},
+          "reject_reason": "如式！衮服须用织金袍料与金线，品质 ≥85；十二章各有位次，一笔也不能错。",
+          "design": {
+            "shape_id": "gunfu_robe",
+            "identity": "御用",
+            "order_type": "特贡订单",
+            "color_id": "fei_qiancao",
+            "material_id": "gold_brocade_robe_fabric",
+            "gold_thread": true,
+            "min_quality": 85,
+            "requires_badge_stock": false
+          },
+          "story": "一件衮服的绢签从万历三十二年走到四十五年，走了十三年。赶工是这一朝的命，可十二章纹一笔也不能赶。",
+          "source": "定陵出土缂丝十二章纹衮服"
+        },
+        {
+          "id": "dragon",
+          "name": "织金妆花缎龙袍",
+          "mode": "design",
+          "deadline": 120.0,
+          "reward": {"silver": 50.0, "court": 8, "prestige": 10},
+          "fail_effects": {"court": -3, "prestige": -2},
+          "reject_effects": {"court": -3, "prestige": -2},
+          "reject_reason": "不合御用：龙袍须用织金袍料与金线，品质 ≥85，且限期最紧。",
+          "design": {
+            "shape_id": "dragon_robe",
+            "identity": "御用",
+            "order_type": "特贡订单",
+            "color_id": "fei_qiancao",
+            "material_id": "gold_brocade_robe_fabric",
+            "gold_thread": true,
+            "min_quality": 85,
+            "requires_badge_stock": false
+          },
+          "story": "万寿节前，内府催织御用袍服。金线织地、彩纬挖花，龙纹与江崖海水按仪注排定。",
+          "source": "定陵出土织金妆花缎龙袍；万历二十三年云锦妆花龙袍进贡"
+        },
+        {
+          "id": "phoenix",
+          "name": "孝端皇后九龙九凤冠",
+          "mode": "craft",
+          "deadline": 220.0,
+          "cost": {"silver": 80.0, "gold_thread": 3},
+          "reward": {"silver": 60.0, "court": 10, "prestige": 20},
+          "fail_effects": {"court": -3, "prestige": -3},
+          "story": "点翠翠羽、红蓝宝石一百一十五块、珍珠四千四百一十四颗。凤冠不与织物共用产线，须以库银采办金翠珠玉，另备金线三轴。",
+          "source": "定陵出土孝端皇后九龙九凤冠；《明会要》永乐三年皇后凤冠制"
+        }
+      ]
+    }
+  ]
+}

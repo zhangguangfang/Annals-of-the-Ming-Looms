@@ -193,8 +193,8 @@ func trade(d, action: String) -> void:
 				d.silver += price
 				message = "售出一匹，入账 %d 两" % price
 		"partner":
-			message = "须交两笔弘治民单并建绸缎市集"
-			if sales >= 2 and d._has_workshop("silk_market"):
+			message = "须交两笔弘治民单（或有前朝商行人情）并建绸缎市集"
+			if (sales >= 2 or d.chronicle.has_flag("partner_credit")) and d._has_workshop("silk_market"):
 				partner = true
 				message = "已签约，优惠延续至万历"
 		"bid":

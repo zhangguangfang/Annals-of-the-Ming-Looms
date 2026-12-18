@@ -26,7 +26,7 @@ const ERA_DATA := [
 const RESOURCE_NAMES := {
 	"grain": "粮食", "cotton": "棉花", "ramie": "苎麻", "plant_dye": "草木染料", "silkworm_cocoons": "蚕茧", "gold_thread": "金线",
 	"cotton_yarn": "棉纱", "ramie_yarn": "麻纱", "cotton_cloth": "棉布", "ramie_cloth": "苎麻布", "colored_cloth": "草木染彩布",
-	"raw_silk": "生丝", "robe_fabric": "袍料", "robe_fabric_official_blue": "官青袍料", "official_blue": "官青", "qing_liaolan": "官青", "fei_qiancao": "绯红", "badge": "官补", "gold_badge": "织金补", "brocade_robe_fabric": "妆花袍料", "gold_brocade_robe_fabric": "织金袍料", "garment": "待交成衣"
+	"raw_silk": "生丝", "robe_fabric": "袍料", "robe_fabric_official_blue": "官青袍料", "official_blue": "官青", "official_green": "官绿", "qing_liaolan": "官青", "fei_qiancao": "绯红", "vermilion": "绯红", "juchen": "鞠尘", "plain": "素色", "xuan": "玄色", "black": "玄色", "badge": "官补", "gold_badge": "织金补", "brocade_robe_fabric": "妆花袍料", "gold_brocade_robe_fabric": "织金袍料", "garment": "待交成衣", "colored_gauze": "彩丝罗"
 }
 
 const BUILDING_ALIASES := {
@@ -81,7 +81,20 @@ var run_elapsed := 0.0
 var time_speed := 1.0
 var paused := false
 var ledger := preload("res://scripts/EraLedger.gd").new()
+var chronicle := preload("res://scripts/EraChronicle.gd").new()
 var ledger_button: Button
+var event_button: Button
+var event_dialog: ColorRect
+var event_board_overlay: ColorRect
+var event_queue: Array = []
+var current_event: Dictionary = {}
+var event_design_context: Dictionary = {}
+var transition_target := -1
+var transition_legacy := ""
+var transition_legacy_timer := 0.0
+var preview_banner: PanelContainer
+var preview_banner_label: Label
+var preview_text: Label
 var flood_dialog: ColorRect
 var flood_choice := ""
 var flood_legacy := ""
@@ -145,6 +158,7 @@ func _ready() -> void:
 	_update_water_glow()
 	_update_hud()
 	_update_camera()
+	_open_arrival_card(0, true)
 
 
 func _load_data() -> void:
@@ -152,6 +166,8 @@ func _load_data() -> void:
 	config = _read_json(CONFIG_FILE)
 	rules = _read_json(RULES_FILE)
 	order_samples = _read_json(ORDER_SAMPLES_FILE)
+	if not chronicle.load_data():
+		push_warning(chronicle.load_error)
 	for sample in order_samples.get("orders", []):
 		if not sample is Dictionary:
 			continue
@@ -190,7 +206,8 @@ func _init_economy() -> void:
 	warehouse = {
 		"grain": 2, "cotton": 0, "ramie": 0, "plant_dye": 0, "silkworm_cocoons": 0, "gold_thread": 0,
 		"cotton_yarn": 0, "ramie_yarn": 0, "cotton_cloth": 0, "ramie_cloth": 0, "colored_cloth": 0,
-		"raw_silk": 0, "robe_fabric": 0, "robe_fabric_color_batches": {"official_blue": 0}, "badge": 0, "gold_badge": 0, "brocade_robe_fabric": 0, "gold_brocade_robe_fabric": 0, "garment": 0
+		"raw_silk": 0, "robe_fabric": 0, "robe_fabric_color_batches": {"official_blue": 0}, "badge": 0, "gold_badge": 0, "brocade_robe_fabric": 0, "gold_brocade_robe_fabric": 0, "garment": 0,
+		"colored_gauze": 0
 	}
 	active_civilian_order = _runtime_civilian_order(first_civilian_sample)
 	_set_official_order(0)
@@ -522,6 +539,9 @@ func _set_era(index: int, show_event: bool = true) -> void:
 		world_environment.environment.background_color = Color(0.57, 0.61, 0.54).lerp(tint, 0.34)
 	_set_official_order(era_index)
 	current_phase = _phase_for_clock()
+	event_design_context.clear()
+	if is_instance_valid(preview_banner):
+		preview_banner.visible = false
 	if is_instance_valid(design_panel):
 		design_panel.visible = false
 	if era_index > 0 or show_event:
@@ -606,7 +626,7 @@ func _set_official_order(order_index: int) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if is_instance_valid(ledger.overlay) or is_instance_valid(flood_dialog):
+	if _is_modal_open():
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.ctrl_pressed and event.shift_pressed and event.keycode in [KEY_1, KEY_2, KEY_3]:
@@ -649,17 +669,19 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _process(delta: float) -> void:
 	_update_hover()
-	if paused or is_instance_valid(ledger.overlay) or is_instance_valid(flood_dialog):
+	if paused or _is_modal_open():
 		return
 	var game_delta := delta * time_speed
 	run_elapsed += game_delta
 	era_elapsed += game_delta
 	debuff_time = maxf(0.0, debuff_time - game_delta)
+	transition_legacy_timer = maxf(0.0, transition_legacy_timer - game_delta)
 	_process_yearly_payroll(game_delta)
 	_process_production(game_delta)
 	_process_garment_queue(game_delta)
 	_process_official_timer(game_delta)
 	ledger.tick(self)
+	chronicle.tick(self)
 	var phase_now := maxi(_phase_for_clock(), 3 if official_accepted or official_complete else 1)
 	if phase_now != current_phase:
 		current_phase = phase_now
@@ -670,68 +692,570 @@ func _process(delta: float) -> void:
 			_show_notice("蚕茧、生丝与官服补子开放。", Color("d3bb82"))
 		elif current_phase == 4:
 			_show_notice("万历御用金线与花楼提花开放。", Color("d3bb82"))
-	if era_index == 1 and era_elapsed >= 40.0 and flood_choice.is_empty():
-		_open_flood_dialog()
-		return
 	if era_index == 2 and era_elapsed >= 15.0 and not flood_choice.is_empty() and flood_legacy.is_empty():
 		_apply_flood_legacy()
 	if era_elapsed >= float(_current_era()["duration"]):
-		if era_index < ERA_DATA.size() - 1:
-			if official_accepted and not official_complete:
-				_fail_official_order()
-			era_elapsed = 0.0
-			year_progress = 0.0
-			_set_era(era_index + 1)
-		else:
-			_end_run()
-	if notice_timer > 0.0:
-		notice_timer -= delta
-		notice_panel.visible = notice_timer > 0.0
+		_handle_era_end()
+		_tick_notice(delta)
+		_update_hud()
+		return
+	if _tick_story_events():
+		_tick_notice(delta)
+		_update_hud()
+		return
+	_tick_notice(delta)
 	_update_hud()
 
 
-func _open_flood_dialog() -> void:
-	flood_dialog = ColorRect.new()
-	flood_dialog.color = Color(0.04, 0.07, 0.06, 0.78)
-	ui_layer.add_child(flood_dialog)
-	flood_dialog.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var center := CenterContainer.new()
-	flood_dialog.add_child(center)
-	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var card := _panel(center, Color("202f29"), Color("d9b46d"))
-	var box := VBoxContainer.new()
-	card.add_child(box)
-	box.custom_minimum_size.x = 510
-	box.add_theme_constant_override("separation", 12)
-	_label(box, "弘治三年  ·  松汀水患", 22, Color("f3d78c"))
-	_label(box, "河水漫过织户街巷，灾户急需寒衣。赈务官服也在催办，有限的人手和库银该如何分配？")
-	_label(box, "库银 %s 两    考成 %d    择定后继续计时" % [_silver_text(silver), roundi(court_performance)], 14)
-	_button(box, "官服优先    考成 +12，匠人疲劳减产 30 秒，织户或将外迁", _resolve_flood.bind("court"))
-	_button(box, "先济灾户    考成 −8，获救织户愿留乡传艺", _resolve_flood.bind("people"))
-	var buy := _button(box, "出银购衣    支付 24 两，考成 +5，乡里将设义仓", _resolve_flood.bind("buy"))
-	buy.disabled = silver < 24.0
-	_button(box, "商行代办    商行垫付 15 两周转，日后须让利偿还", _resolve_flood.bind("guild"))
+func _tick_notice(delta: float) -> void:
+	if notice_timer > 0.0:
+		notice_timer -= delta
+		notice_panel.visible = notice_timer > 0.0
 
 
-func _resolve_flood(choice: String) -> void:
-	if not flood_choice.is_empty() or (choice == "buy" and silver < 24.0):
+func _is_modal_open() -> bool:
+	return is_instance_valid(ledger.overlay) or is_instance_valid(event_dialog) or is_instance_valid(event_board_overlay) or is_instance_valid(flood_dialog)
+
+
+func _tick_story_events() -> bool:
+	var remaining := float(_current_era()["duration"]) - era_elapsed
+	if chronicle.preview_due(era_index, remaining):
+		chronicle.mark_warned(era_index)
+		_queue_preview_card(era_index + 1)
+		var next_preview: Dictionary = chronicle.era_preview(era_index + 1)
+		_show_notice("时代预告 · %s 将于约 %d 秒后启幕" % [str(next_preview.get("label", "")), ceili(maxf(0.0, remaining))], Color("f3d78c"), 6.0)
+	for event in chronicle.due_events(era_index, era_elapsed):
+		var event_id := str((event as Dictionary).get("id", ""))
+		chronicle.reserve_event(event_id)
+		event_queue.append({"kind": "era_event", "event": event, "target_era": era_index})
+	if not is_instance_valid(event_dialog) and not event_queue.is_empty():
+		_show_next_queued_event()
+		return true
+	return false
+
+
+func _handle_era_end() -> void:
+	era_elapsed = float(_current_era()["duration"])
+	if era_index >= ERA_DATA.size() - 1:
+		_end_run()
 		return
-	match choice:
-		"court":
-			court_performance = minf(100.0, court_performance + 12.0)
-			debuff_time = maxf(debuff_time, 30.0)
-		"people":
-			court_performance = maxf(0.0, court_performance - 8.0)
-		"buy":
-			silver -= 24.0
-			court_performance = minf(100.0, court_performance + 5.0)
-		"guild":
-			silver += 15.0
-		_:
-			return
-	flood_choice = choice
-	flood_dialog.queue_free()
-	_show_notice("松汀水患已记入局志，后世将承其影响。")
+	if official_accepted and not official_complete:
+		_fail_official_order()
+	chronicle.close_orders_for_era(self, era_index)
+	event_queue.clear()
+	transition_target = era_index + 1
+	var inter: Array = chronicle.interludes_after(era_index)
+	for event in inter:
+		event_queue.append({"kind": "interlude", "event": event, "target_era": transition_target})
+	if is_instance_valid(preview_banner):
+		preview_banner.visible = false
+	if event_queue.is_empty():
+		_enter_next_era()
+	else:
+		_show_next_queued_event()
+
+
+func _enter_next_era() -> void:
+	if transition_target < 0 or transition_target >= ERA_DATA.size():
+		return
+	var next_index := transition_target
+	transition_target = -1
+	event_queue.clear()
+	_clear_garment_job("event")
+	era_elapsed = 0.0
+	year_progress = 0.0
+	_set_era(next_index)
+	var pending_text := chronicle.apply_pending_next_era(self, next_index)
+	var legacy_notes := chronicle.legacy_for_era(next_index)
+	transition_legacy = legacy_notes
+	if pending_text != "":
+		transition_legacy = (transition_legacy + "\n" if transition_legacy != "" else "") + "前朝余波：" + pending_text
+	transition_legacy_timer = 60.0
+	if is_instance_valid(preview_banner):
+		preview_banner.visible = false
+	_open_arrival_card(next_index, false)
+	_update_hud()
+
+
+func _clear_garment_job(route: String = "") -> void:
+	if route != "" and garment_job_route != route:
+		return
+	garment_job_remaining = -1.0
+	garment_job_route = ""
+	garment_job_order.clear()
+	garment_job_design.clear()
+	garment_job_material = ""
+
+
+func _cancel_event_job(order_id: String, stage_id: String) -> void:
+	if garment_job_route != "event":
+		return
+	if str(garment_job_order.get("order_id", "")) != order_id:
+		return
+	if stage_id != "" and str(garment_job_order.get("stage_id", "")) != stage_id:
+		return
+	_clear_garment_job("event")
+	_show_notice("特贡订单中止，在制裁绣作废。", Color("e4b0a2"))
+
+
+func _show_next_queued_event() -> void:
+	if is_instance_valid(event_dialog):
+		return
+	if event_queue.is_empty():
+		return
+	var entry: Dictionary = event_queue.pop_front()
+	_open_event_card(str(entry.get("kind", "era_event")), entry.get("event", {}) as Dictionary, int(entry.get("target_era", era_index)))
+
+
+func _queue_preview_card(next_index: int) -> void:
+	var preview: Dictionary = chronicle.era_preview(next_index)
+	if preview.is_empty():
+		return
+	var remaining := maxi(0, ceili(float(_current_era()["duration"]) - era_elapsed))
+	var event := {
+		"id": "era_preview_%d" % next_index,
+		"tier": "时代预告",
+		"title": "时代预告 · %s" % str(preview.get("label", "")),
+		"subtitle": "约 %d 秒后启幕 · %s" % [remaining, str(preview.get("years", ""))],
+		"image": str(preview.get("image", "")),
+		"story": "%s\n\n【订单特征】%s\n【服饰特征】%s\n\n%s" % [str(preview.get("warning_detail", "")), str(preview.get("order_trait", "")), str(preview.get("garment_trait", "")), _feature_bullets(preview)],
+		"source": "",
+		"options": [{"id": "ack", "label": "整备以待", "hint": "预览不改变状态；倒计时将在你合上此卷后继续。"}],
+	}
+	event_queue.append({"kind": "preview", "event": event, "target_era": next_index})
+
+
+func _open_arrival_card(era: int, initial: bool) -> void:
+	var preview: Dictionary = chronicle.era_preview(era)
+	if preview.is_empty():
+		return
+	var story := "%s\n\n【订单特征】%s\n【服饰特征】%s\n\n%s" % [str(preview.get("description", "")), str(preview.get("order_trait", "")), str(preview.get("garment_trait", "")), _feature_bullets(preview)]
+	var option_label := "启幕 · 进入%s" % str(preview.get("label", "")).get_slice(" · ", 0)
+	if initial:
+		option_label = "开卷 · 入%s织造局" % str(preview.get("label", "")).get_slice(" · ", 0)
+	var event := {
+		"id": "era_arrival_%d" % era,
+		"tier": "开卷" if initial else "时代启幕",
+		"title": str(preview.get("label", "")),
+		"subtitle": "%s · %s" % [str(preview.get("years", "")), str(preview.get("motto", ""))],
+		"image": str(preview.get("image", "")),
+		"story": story,
+		"source": "《明代三朝官府订购服饰设定集》与既有 v1.1 经营规则。",
+		"options": [{"id": "enter", "label": option_label, "hint": "时间将继续流逝；左下「事件订单」可随时查看特贡与事件簿。"}],
+	}
+	_open_event_card("arrival", event, era)
+
+
+func _feature_bullets(preview: Dictionary) -> String:
+	var lines: Array[String] = []
+	for feature in preview.get("features", []):
+		lines.append("· " + str(feature))
+	return "\n".join(lines)
+
+
+# ---------------------------------------------------------------------------
+# 事件卡（参考历史策略游戏：一张图 + 描述 + 选项；默认暂停时间）
+# ---------------------------------------------------------------------------
+
+func _open_event_card(kind: String, event: Dictionary, target_era: int = -1) -> void:
+	_close_event_dialog()
+	if not is_instance_valid(ui_layer):
+		return
+	current_event = {"kind": kind, "event": event, "target_era": target_era}
+	event_dialog = ColorRect.new()
+	event_dialog.color = Color(0.02, 0.03, 0.03, 0.72)
+	ui_layer.add_child(event_dialog)
+	event_dialog.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var center := CenterContainer.new()
+	event_dialog.add_child(center)
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+	var frame := PanelContainer.new()
+	var frame_style := StyleBoxFlat.new()
+	frame_style.bg_color = Color("18242c")
+	frame_style.border_color = Color("c6a25c")
+	frame_style.set_border_width_all(2)
+	frame_style.set_corner_radius_all(6)
+	frame_style.shadow_color = Color(0.0, 0.0, 0.0, 0.55)
+	frame_style.shadow_size = 18
+	frame_style.content_margin_left = 14
+	frame_style.content_margin_right = 14
+	frame_style.content_margin_top = 12
+	frame_style.content_margin_bottom = 12
+	frame.add_theme_stylebox_override("panel", frame_style)
+	frame.mouse_filter = Control.MOUSE_FILTER_STOP
+	center.add_child(frame)
+
+	var box := VBoxContainer.new()
+	frame.add_child(box)
+	box.custom_minimum_size.x = 760
+	box.add_theme_constant_override("separation", 8)
+
+	# 顶部标题栏（深蓝灰烫金底条，对齐历史策略事件卡）
+	var header_bar := PanelContainer.new()
+	var header_style := StyleBoxFlat.new()
+	header_style.bg_color = Color("21313b")
+	header_style.border_color = Color("9f8249")
+	header_style.set_border_width_all(1)
+	header_style.set_corner_radius_all(4)
+	header_style.content_margin_left = 14
+	header_style.content_margin_right = 14
+	header_style.content_margin_top = 7
+	header_style.content_margin_bottom = 7
+	header_bar.add_theme_stylebox_override("panel", header_style)
+	box.add_child(header_bar)
+
+	var header_col := VBoxContainer.new()
+	header_col.add_theme_constant_override("separation", 2)
+	header_bar.add_child(header_col)
+
+	var top_row := HBoxContainer.new()
+	header_col.add_child(top_row)
+	var tier_label := _label(top_row, str(event.get("tier", "事件")), 13, Color("e3bf72"))
+	tier_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var subtitle_label := _label(top_row, str(event.get("subtitle", "")), 12, Color("b9c2c6"))
+	subtitle_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	subtitle_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+
+	var title_label := _label(header_col, str(event.get("title", "")), 25, Color("f5dfa6"))
+	title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+
+	# 插画框
+	var image_frame := PanelContainer.new()
+	var img_style := StyleBoxFlat.new()
+	img_style.bg_color = Color("0d1215")
+	img_style.border_color = Color("a6884f")
+	img_style.set_border_width_all(2)
+	img_style.set_corner_radius_all(3)
+	img_style.set_content_margin_all(2)
+	image_frame.add_theme_stylebox_override("panel", img_style)
+	box.add_child(image_frame)
+
+	var picture := TextureRect.new()
+	picture.custom_minimum_size = Vector2(736, 240)
+	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	picture.clip_contents = true
+	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var image_path := str(event.get("image", ""))
+	if image_path != "" and ResourceLoader.exists(image_path):
+		var texture := load(image_path) as Texture2D
+		if texture:
+			picture.texture = texture
+	image_frame.add_child(picture)
+
+	# 宣纸正文框（米黄底纹 + 深墨文字）
+	var paper := PanelContainer.new()
+	var paper_style := StyleBoxFlat.new()
+	paper_style.bg_color = Color("efe3c6")
+	paper_style.border_color = Color("8c7142")
+	paper_style.set_border_width_all(1)
+	paper_style.set_corner_radius_all(3)
+	paper_style.content_margin_left = 18
+	paper_style.content_margin_right = 18
+	paper_style.content_margin_top = 12
+	paper_style.content_margin_bottom = 12
+	paper.add_theme_stylebox_override("panel", paper_style)
+	box.add_child(paper)
+
+	var paper_box := VBoxContainer.new()
+	paper_box.add_theme_constant_override("separation", 6)
+	paper.add_child(paper_box)
+
+	var story_scroll := ScrollContainer.new()
+	story_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	story_scroll.custom_minimum_size = Vector2(720, 128)
+	paper_box.add_child(story_scroll)
+
+	var story_label := _label(story_scroll, str(event.get("story", "")), 15, Color("2b2015"))
+	story_label.custom_minimum_size.x = 700
+	story_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+
+	var source_text := str(event.get("source", ""))
+	if source_text != "":
+		var source_label := _label(paper_box, "史料依据：" + source_text, 11, Color("665339"))
+		source_label.custom_minimum_size.x = 720
+
+	# 选项区
+	var option_box := VBoxContainer.new()
+	option_box.add_theme_constant_override("separation", 6)
+	box.add_child(option_box)
+	for option in event.get("options", []):
+		if option is Dictionary:
+			_event_option_button(option_box, option as Dictionary)
+
+	var footer_panel := PanelContainer.new()
+	var footer_style := StyleBoxFlat.new()
+	footer_style.bg_color = Color("131c22")
+	footer_style.border_color = Color("5e4f34")
+	footer_style.set_border_width_all(1)
+	footer_style.set_corner_radius_all(3)
+	footer_style.content_margin_left = 10
+	footer_style.content_margin_right = 10
+	footer_style.content_margin_top = 4
+	footer_style.content_margin_bottom = 4
+	footer_panel.add_theme_stylebox_override("panel", footer_style)
+	box.add_child(footer_panel)
+	var footer := _label(footer_panel, "已暂停 · 请作出抉择以继续经营", 12, Color("e3c882"))
+	footer.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_update_hud()
+
+
+func _event_option_button(parent: Control, option: Dictionary) -> Button:
+	var button := Button.new()
+	button.focus_mode = Control.FOCUS_NONE
+	button.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	button.custom_minimum_size = Vector2(736, 52)
+	button.add_theme_font_size_override("font_size", 14)
+	button.add_theme_color_override("font_color", Color("f4ead2"))
+	button.add_theme_color_override("font_hover_color", Color("fff7df"))
+	button.add_theme_color_override("font_disabled_color", Color("8f8a7d"))
+	var normal := StyleBoxFlat.new()
+	normal.bg_color = Color("263944")
+	normal.border_color = Color("8c7448")
+	normal.set_border_width_all(1)
+	normal.set_corner_radius_all(4)
+	normal.content_margin_left = 14
+	normal.content_margin_right = 14
+	normal.content_margin_top = 7
+	normal.content_margin_bottom = 7
+	button.add_theme_stylebox_override("normal", normal)
+	var hover := normal.duplicate() as StyleBoxFlat
+	hover.bg_color = Color("36505e")
+	hover.border_color = Color("e0bc6c")
+	button.add_theme_stylebox_override("hover", hover)
+	var pressed := normal.duplicate() as StyleBoxFlat
+	pressed.bg_color = Color("466371")
+	pressed.border_color = Color("f3d78c")
+	button.add_theme_stylebox_override("pressed", pressed)
+	var disabled := normal.duplicate() as StyleBoxFlat
+	disabled.bg_color = Color("1b2429")
+	disabled.border_color = Color("4a453c")
+	button.add_theme_stylebox_override("disabled", disabled)
+	var hint := str(option.get("hint", ""))
+	if option.has("require_silver") and float(silver) + 0.001 < float(option.require_silver):
+		button.disabled = true
+		hint += "（库银不足，需 %d 两）" % roundi(float(option.require_silver))
+	button.text = "%s\n%s" % [str(option.get("label", "")), hint] if hint != "" else str(option.get("label", ""))
+	button.tooltip_text = hint
+	button.pressed.connect(_on_event_option.bind(option))
+	parent.add_child(button)
+	return button
+
+
+func _close_event_dialog() -> void:
+	if is_instance_valid(event_dialog):
+		event_dialog.visible = false
+		event_dialog.queue_free()
+	event_dialog = null
+	current_event = {}
+
+
+func _open_event_board() -> void:
+	_close_event_board()
+	if not is_instance_valid(ui_layer):
+		return
+	event_board_overlay = ColorRect.new()
+	event_board_overlay.color = Color(0.025, 0.035, 0.035, 0.78)
+	ui_layer.add_child(event_board_overlay)
+	event_board_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var center := CenterContainer.new()
+	event_board_overlay.add_child(center)
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var card := _panel(center, Color("1a262c"), Color("c6a25c"))
+	card.mouse_filter = Control.MOUSE_FILTER_STOP
+	var outer := VBoxContainer.new()
+	outer.custom_minimum_size = Vector2(760, 480)
+	outer.add_theme_constant_override("separation", 10)
+	card.add_child(outer)
+	var top := HBoxContainer.new()
+	outer.add_child(top)
+	var heading := _label(top, "局志 · 特贡订单簿", 22, Color("f3d78c"))
+	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var state_label := _label(top, "已暂停 · 查簿期间不走时", 12, Color("c4b79b"))
+	state_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.custom_minimum_size = Vector2(740, 390)
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	outer.add_child(scroll)
+	var list := VBoxContainer.new()
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	list.add_theme_constant_override("separation", 10)
+	scroll.add_child(list)
+
+	# 前朝遗事
+	var legacy := chronicle.legacy_for_era(era_index)
+	if legacy != "":
+		var legacy_panel := _panel(list, Color("263033"), Color("8d754a"))
+		var legacy_box := VBoxContainer.new()
+		legacy_box.add_theme_constant_override("separation", 4)
+		legacy_panel.add_child(legacy_box)
+		_label(legacy_box, "前朝遗事", 16, Color("f0d28b"))
+		_label(legacy_box, legacy, 14, Color("e6decb"))
+
+	# 特贡订单列表
+	_label(list, "特贡订单", 17, Color("e8ca82"))
+	if chronicle.order_state.is_empty():
+		_label(list, "当前尚未开启特贡订单。随时代推进将触发历史突发事件。", 14, Color("bfc6c4"))
+	else:
+		for order_id_var in chronicle.order_state.keys():
+			var order_id := str(order_id_var)
+			var order_def: Dictionary = chronicle.order_def(order_id)
+			var status := chronicle.order_status(order_id)
+			var status_cn := str({"active": "进行中", "completed": "已完成", "failed": "已中止"}.get(status, status))
+			var order_panel := _panel(list, Color("202c31"), Color("9d824d") if status == "active" else Color("58605f"))
+			var obox := VBoxContainer.new()
+			obox.add_theme_constant_override("separation", 6)
+			order_panel.add_child(obox)
+			_label(obox, "%s  ·  %s" % [str(order_def.get("title", order_id)), status_cn], 16, Color("f3d78c") if status == "active" else Color("bfc2b8"))
+			_label(obox, str(order_def.get("summary", "")), 13, Color("d8d1bf"))
+			for stage_id_var in chronicle.included_stage_ids(order_id):
+				var stage_id := str(stage_id_var)
+				var stage_def: Dictionary = chronicle.stage_def(order_id, stage_id)
+				var stage_info: Dictionary = chronicle.stage_state(order_id, stage_id)
+				var s_status := str(stage_info.get("status", ""))
+				var row := HBoxContainer.new()
+				row.add_theme_constant_override("separation", 8)
+				obox.add_child(row)
+				var detail := "%s  [%s]\n要求：%s\n回报：%s" % [
+					str(stage_def.get("name", stage_id)),
+					chronicle.stage_deadline_text(self, stage_id, order_id),
+					chronicle.stage_requirements_text(self, stage_def),
+					chronicle.stage_reward_text(stage_def),
+				]
+				var info_label := _label(row, detail, 13, Color("efe7d5") if s_status == "active" else Color("a8aea8"))
+				info_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				if s_status == "active":
+					var mode := str(stage_def.get("mode", "stock"))
+					if mode == "stock":
+						var check := chronicle.can_deliver_stock(self, stage_def)
+						var btn := _button(row, "交付布匹", _deliver_event_stage.bind(order_id, stage_id, "stock"), true)
+						btn.disabled = not bool(check.ok)
+						btn.tooltip_text = str(check.reason)
+					elif mode == "craft":
+						var check := chronicle.can_deliver_craft(self, stage_def)
+						var btn := _button(row, "采办备成", _deliver_event_stage.bind(order_id, stage_id, "craft"), true)
+						btn.disabled = not bool(check.ok)
+						btn.tooltip_text = str(check.reason)
+					else:
+						var btn := _button(row, "画样制衣", _open_event_design.bind(order_id, stage_id), true)
+						btn.disabled = garment_job_remaining >= 0.0
+
+	# 已解锁图鉴/建筑
+	if not chronicle.achievements.is_empty():
+		_label(list, "已解锁图鉴与图样", 17, Color("e8ca82"))
+		var lines: Array[String] = []
+		for key in chronicle.achievements.keys():
+			lines.append("· " + chronicle.unlock_name(str(key)))
+		_label(list, "\n".join(lines), 14, Color("d9e6c3"))
+
+	# 局志事件记录
+	_label(list, "局志纪要", 17, Color("e8ca82"))
+	if chronicle.log.is_empty():
+		_label(list, "尚无事件记录。", 13, Color("a9b0ae"))
+	else:
+		var log_lines: Array[String] = []
+		for i in range(chronicle.log.size() - 1, -1, -1):
+			var entry: Dictionary = chronicle.log[i]
+			var era_idx := clampi(int(entry.get("era", 0)), 0, ERA_DATA.size() - 1)
+			var era_tag := str(ERA_DATA[era_idx]["label"]).get_slice(" · ", 0)
+			log_lines.append("[%s] %s" % [era_tag, str(entry.get("text", ""))])
+		_label(list, "\n".join(log_lines), 13, Color("d7d0be"))
+
+	_button(outer, "合上局志", _close_event_board)
+
+
+func _close_event_board() -> void:
+	if is_instance_valid(event_board_overlay):
+		event_board_overlay.visible = false
+		event_board_overlay.queue_free()
+	event_board_overlay = null
+
+
+func _deliver_event_stage(order_id: String, stage_id: String, mode: String) -> void:
+	var ok := chronicle.deliver_craft_stage(self, order_id, stage_id) if mode == "craft" else chronicle.deliver_stock_stage(self, order_id, stage_id)
+	if ok:
+		_open_event_board()
+	_update_hud()
+
+
+func _open_event_design(order_id: String, stage_id: String) -> void:
+	var stage: Dictionary = chronicle.stage_def(order_id, stage_id)
+	if stage.is_empty():
+		return
+	var design_req: Dictionary = stage.get("design", {})
+	_close_event_board()
+	event_design_context = {"order_id": order_id, "stage_id": stage_id, "stage": stage.duplicate(true)}
+	design_route = "event"
+	var seed := {
+		"shape_id": str(design_req.get("shape_id", "civil_official_round_collar_robe")),
+		"garment_form_id": str(design_req.get("shape_id", "civil_official_round_collar_robe")),
+		"identity": str(design_req.get("identity", "文官")),
+		"order_type": "特贡订单",
+		"color_id": str(design_req.get("color_id", "official_blue")),
+		"rank": int(design_req.get("rank", 9)),
+		"badge_class": str(design_req.get("badge_class", "")),
+		"badge_id": str(design_req.get("badge_id", "")),
+		"badge": str(design_req.get("badge", "无补")),
+		"headwear_id": str(design_req.get("headwear_id", "wushamao")),
+		"headwear": str(design_req.get("headwear", "乌纱帽")),
+		"material_id": str(design_req.get("material_id", "robe_fabric")),
+		"gold_thread": bool(design_req.get("gold_thread", false)),
+	}
+	var order_wrapper := {
+		"name": str(stage.get("name", stage_id)),
+		"form": str(design_req.get("shape_id", "")),
+		"color": str(design_req.get("color_id", "")),
+		"rank": int(design_req.get("rank", 0)),
+		"badge_class": str(design_req.get("badge_class", "")),
+		"badge": str(design_req.get("badge_id", "")),
+		"gold": bool(design_req.get("gold_thread", false)),
+		"quality_min": float(design_req.get("min_quality", 0.0)),
+		"checks": ["costume", "main_color", "badge_side", "rank"],
+	}
+	_open_design_panel(seed, order_wrapper)
+
+
+func _on_event_option(option: Dictionary) -> void:
+	if current_event.is_empty():
+		return
+	var kind := str(current_event.get("kind", ""))
+	var event: Dictionary = current_event.get("event", {})
+	var target_era := int(current_event.get("target_era", era_index))
+	var option_id := str(option.get("id", ""))
+	var event_id := str(event.get("id", ""))
+	if kind == "era_event" or kind == "interlude":
+		if kind == "interlude":
+			target_era = transition_target if transition_target >= 0 else era_index
+		if option.has("flood_choice"):
+			flood_choice = str(option.flood_choice)
+			flood_legacy = ""
+		var summary := chronicle.apply_option(self, option, target_era)
+		chronicle.mark_fired(event_id, option_id)
+		var log_line := "%s：%s" % [str(event.get("title", "事件")), str(option.get("label", ""))]
+		if summary != "":
+			log_line += "（%s）" % summary
+		chronicle.add_log(era_index, log_line)
+		_close_event_dialog()
+		if kind == "interlude":
+			_show_next_queued_event()
+			if not is_instance_valid(event_dialog):
+				_enter_next_era()
+		else:
+			if option.has("flood_choice"):
+				_show_notice("松汀水患已记入局志，后世将承其影响。", Color("f3d78c"))
+			elif summary != "":
+				_show_notice(summary, Color("f3d78c"))
+			_show_next_queued_event()
+		_update_hud()
+		return
+	# preview / arrival：只是时代提示，不改变数值。
+	if kind == "arrival" and option_id == "enter":
+		chronicle.add_log(era_index, "时代启幕：%s" % str(event.get("title", "")))
+	_close_event_dialog()
+	_show_next_queued_event()
 	_update_hud()
 
 
@@ -856,6 +1380,12 @@ func _produce_for(type_id: String, record: Dictionary, cell: Vector2i) -> void:
 				else:
 					warehouse["brocade_robe_fabric"] = int(warehouse.get("brocade_robe_fabric", 0)) + 1
 				quality_current = minf(100.0, quality_current + 10.0)
+		"gauze_loom":
+			if warehouse.raw_silk >= 1 and warehouse.plant_dye >= 1:
+				warehouse["raw_silk"] = int(warehouse["raw_silk"]) - 1
+				warehouse["plant_dye"] = int(warehouse["plant_dye"]) - 1
+				warehouse["colored_gauze"] = int(warehouse.get("colored_gauze", 0)) + 1
+				quality_current = minf(100.0, quality_current + (10.0 if _has_water_bonus(cell) else 5.0))
 		"waterwheel", "residence", "silk_market":
 			pass
 
@@ -879,6 +1409,9 @@ func _process_garment_queue(game_delta: float) -> void:
 	if completed_route == "official":
 		_complete_official_order(completed_order, completed_design)
 		ledger.record_delivery(self, completed_design, completed_material, false)
+	elif completed_route == "event":
+		chronicle.complete_design_stage(self, str(completed_order.get("order_id", "")), str(completed_order.get("stage_id", "")))
+		event_design_context.clear()
 	else:
 		_deliver_civilian_order(completed_order, completed_design, completed_material)
 
@@ -921,25 +1454,37 @@ func _process_official_timer(game_delta: float) -> void:
 func _end_run() -> void:
 	paused = true
 	var ending := "礼乐宗师 · 一代冠冕" if court_performance >= 80.0 and silver >= 0.0 else ("循吏守正 · 考成合格" if court_performance > 0.0 else "考成失期 · 罢官去职")
-	_show_notice("万历十年总评 · " + ending, Color("f3d78c"))
+	var completed_orders := 0
+	for order_id in chronicle.order_state.keys():
+		if chronicle.order_status(str(order_id)) == "completed":
+			completed_orders += 1
+	_show_notice("万历十年总评 · %s  ·  特贡完成 %d 项 · 图鉴解锁 %d 项" % [ending, completed_orders, chronicle.achievements.size()], Color("f3d78c"), 8.0)
 
 
 func _jump_era(index: int) -> void:
 	var target := clampi(index, 0, 2)
 	if target == era_index:
+		_close_event_dialog()
+		_close_event_board()
+		event_queue.clear()
 		return
 	# 跳幕不追缴岁俸，旧官单不能结算成新朝敕令。
-	if garment_job_route == "official":
-		garment_job_remaining = -1.0
-		garment_job_route = ""
-		garment_job_order.clear()
-		garment_job_design.clear()
-		garment_job_material = ""
+	_close_event_dialog()
+	_close_event_board()
+	event_queue.clear()
+	transition_target = -1
+	transition_legacy = ""
+	transition_legacy_timer = 0.0
+	chronicle.close_orders_for_era(self, era_index)
+	_clear_garment_job("official")
+	_clear_garment_job("event")
 	era_elapsed = 0.0
 	year_progress = 0.0
 	_set_era(target)
 	current_phase = maxi(_phase_for_clock(), 3 if official_accepted or official_complete else 1)
 	_update_water_glow()
+	if is_instance_valid(preview_banner):
+		preview_banner.visible = false
 	_show_notice("演示跳至 %s；库银、建筑与仓库均已保留。" % String(_current_era()["label"]), Color("f3d78c"))
 
 
@@ -993,7 +1538,10 @@ func _artisans_for(type_id: String) -> int:
 
 func _production_seconds(type_id: String) -> float:
 	var info: Dictionary = building_types.get(type_id, {})
-	return float(info.get("production_seconds", info.get("production_cycle_seconds", 0.0)))
+	var raw: Variant = info.get("production_seconds", info.get("production_cycle_seconds", 0.0))
+	if raw == null:
+		return 0.0
+	return float(raw)
 
 
 func _building_aliases(type_id: String) -> Array:
@@ -1001,7 +1549,7 @@ func _building_aliases(type_id: String) -> Array:
 
 
 func _canonical_type(type_id: String) -> String:
-	if type_id in ["waterwheel", "residence", "farm", "silk_wash", "dye_workshop", "loom", "jacquard_loom", "embroidery_tailor", "silk_market"]:
+	if type_id in ["waterwheel", "residence", "farm", "silk_wash", "dye_workshop", "loom", "gauze_loom", "jacquard_loom", "embroidery_tailor", "silk_market"]:
 		return type_id
 	for canonical in BUILDING_ALIASES:
 		if type_id in BUILDING_ALIASES[canonical]:
@@ -1060,6 +1608,10 @@ func _try_build(cell: Vector2i, type_id: String) -> void:
 		_notify_build_error("此作坊尚未开放。当前工艺阶段%d。" % current_phase)
 		return
 	var info: Dictionary = building_types.get(type_id, {})
+	var event_gate := str(info.get("event_gate", ""))
+	if event_gate != "" and not chronicle.is_order_unlocked(event_gate):
+		_notify_build_error("此作坊须在对应历史事件领旨后方可建造。")
+		return
 	var cost := _build_cost(type_id)
 	var worker_count := _artisans_for(type_id)
 	if silver < cost:
@@ -1392,8 +1944,106 @@ func _on_design_confirmed(design: Dictionary) -> void:
 		_process_practice_design(design)
 	elif design_route == "official":
 		_process_official_design(design)
+	elif design_route == "event":
+		_process_event_design(design)
 	else:
 		_process_civilian_design(design)
+
+
+func _process_event_design(design: Dictionary) -> void:
+	if event_design_context.is_empty():
+		_show_notice("当前没有待制特贡画样。", Color("e4b0a2"))
+		return
+	if garment_job_remaining >= 0.0:
+		_show_notice("裁绣坊正在赶制上一件衣服，请稍候。", Color("e4b0a2"))
+		return
+	if not _has_workshop("embroidery_tailor"):
+		_show_notice("须先建裁绣成衣坊。", Color("e4b0a2"))
+		return
+	var order_id := str(event_design_context.get("order_id", ""))
+	var stage_id := str(event_design_context.get("stage_id", ""))
+	var stage: Dictionary = chronicle.stage_def(order_id, stage_id)
+	var stage_info: Dictionary = chronicle.stage_state(order_id, stage_id)
+	if stage.is_empty() or str(stage_info.get("status", "")) != "active":
+		event_design_context.clear()
+		_show_notice("该特贡阶段已结束或未开启。", Color("e4b0a2"))
+		return
+	var req: Dictionary = stage.get("design", {})
+	var reject_effects: Dictionary = stage.get("reject_effects", {})
+	var reject_reason := str(stage.get("reject_reason", "画样与特贡仪注不符。"))
+	var expected_form := str(req.get("shape_id", ""))
+	var actual_form := str(design.get("garment_form_id", design.get("shape_id", "")))
+	if expected_form != "" and actual_form != expected_form:
+		chronicle.apply_effects(self, reject_effects)
+		_show_notice("驳回：" + reject_reason, Color("e4b0a2"), 4.5)
+		_update_hud()
+		return
+	var expected_rank := int(req.get("rank", 0))
+	if expected_rank > 0 and int(design.get("rank", 0)) != expected_rank:
+		chronicle.apply_effects(self, reject_effects)
+		_show_notice("驳回：" + reject_reason, Color("e4b0a2"), 4.5)
+		_update_hud()
+		return
+	var expected_color := str(req.get("color_id", ""))
+	if expected_color != "" and not _sample_color_matches(design, expected_color):
+		chronicle.apply_effects(self, reject_effects)
+		_show_notice("驳回：" + reject_reason, Color("e4b0a2"), 4.5)
+		_update_hud()
+		return
+	var expected_badge_class := str(req.get("badge_class", ""))
+	var expected_badge_id := str(req.get("badge_id", ""))
+	if expected_badge_class != "" and str(design.get("badge_side", design.get("badge_class", ""))) != expected_badge_class:
+		chronicle.apply_effects(self, reject_effects)
+		_show_notice("驳回：" + str(stage.get("badge_reason", reject_reason)), Color("e4b0a2"), 4.5)
+		_update_hud()
+		return
+	if expected_badge_id != "" and str(design.get("badge_id", "")) != expected_badge_id:
+		chronicle.apply_effects(self, reject_effects)
+		_show_notice("驳回：" + str(stage.get("badge_reason", reject_reason)), Color("e4b0a2"), 4.5)
+		_update_hud()
+		return
+	var expected_headwear := str(req.get("headwear_id", ""))
+	if expected_headwear != "" and not _sample_headwear_matches(design, expected_headwear):
+		chronicle.apply_effects(self, reject_effects)
+		_show_notice("驳回：" + reject_reason, Color("e4b0a2"), 4.5)
+		_update_hud()
+		return
+	var fabric := str(design.get("material_id", "robe_fabric"))
+	if fabric in ["su_chou", "robe_silk"]:
+		fabric = "robe_fabric"
+	var expected_material := str(req.get("material_id", ""))
+	if expected_material != "" and fabric != expected_material:
+		chronicle.apply_effects(self, reject_effects)
+		_show_notice("驳回：" + reject_reason, Color("e4b0a2"), 4.5)
+		_update_hud()
+		return
+	if bool(req.get("gold_thread", false)) and not bool(design.get("gold_thread", false)):
+		chronicle.apply_effects(self, reject_effects)
+		_show_notice("驳回：" + reject_reason, Color("e4b0a2"), 4.5)
+		_update_hud()
+		return
+	var min_quality := float(req.get("min_quality", 0.0))
+	if float(design.get("quality", quality_current)) < min_quality:
+		_show_notice("品质不足：当前 %d，特贡要求 ≥%d。" % [roundi(float(design.get("quality", quality_current))), int(min_quality)], Color("e4b0a2"))
+		return
+	var needs_badge := bool(req.get("requires_badge_stock", false))
+	if int(warehouse.get(fabric, 0)) <= 0:
+		_show_notice("缺少%s，请先织造或备料。" % _resource_name(fabric), Color("e4b0a2"))
+		return
+	if needs_badge and int(warehouse.get("badge", 0)) <= 0:
+		_show_notice("缺少官补，请先在裁绣坊绣制补子。", Color("e4b0a2"))
+		return
+	if not _consume_fabric(design, fabric):
+		return
+	if needs_badge:
+		warehouse["badge"] = maxi(0, int(warehouse.get("badge", 0)) - 1)
+	garment_job_route = "event"
+	garment_job_order = {"order_id": order_id, "stage_id": stage_id}
+	garment_job_design = design.duplicate(true)
+	garment_job_material = fabric
+	garment_job_remaining = _production_seconds("embroidery_tailor")
+	_show_notice("特贡画样核验通过，送入裁绣坊赶制。", Color("f3db98"))
+	_update_hud()
 
 
 func _process_practice_design(design: Dictionary) -> void:
@@ -1423,6 +2073,9 @@ func _sample_color_matches(design: Dictionary, sample_color: String) -> bool:
 		"su_bai": ["su_bai", "plain", "plain_white", "素白", "素色"],
 		"fei_qiancao": ["fei_qiancao", "vermilion", "scarlet_feihong", "茜绯", "绯红"],
 		"qing_liaolan": ["qing_liaolan", "official_blue", "azure_qing", "官青", "青蓼蓝"],
+		"official_blue": ["qing_liaolan", "official_blue", "azure_qing", "官青", "青蓼蓝"],
+		"official_green": ["official_green", "官绿"],
+		"juchen": ["juchen", "鞠尘", "鞠尘色", "鞠尘（桑黄）"],
 		"ouhe": ["ouhe", "藕荷"],
 		"xuan": ["xuan", "black", "deep_black_xuan", "玄色", "玄"]
 	}
@@ -1722,6 +2375,7 @@ func _build_ui() -> void:
 	_build_right_panel()
 	_build_toolbar()
 	_build_notice()
+	_build_preview_banner()
 	var panel_script: Script = load(GARMENT_PANEL_FILE) as Script if ResourceLoader.exists(GARMENT_PANEL_FILE) else null
 	if panel_script:
 		design_panel_script = panel_script
@@ -1856,6 +2510,7 @@ func _build_left_panel() -> void:
 	_button(controls, "1×", func(): time_speed = 1.0; paused = false; _update_hud(), true)
 	_button(controls, "2×", func(): time_speed = 2.0; paused = false; _update_hud(), true)
 	ledger_button = _button(box, "经营账簿", func(): ledger.open(self))
+	event_button = _button(box, "局志 · 事件订单", func(): _open_event_board())
 	var views := HBoxContainer.new()
 	box.add_child(views)
 	_button(views, "织造署", _focus_office, true)
@@ -1892,9 +2547,9 @@ func _build_toolbar() -> void:
 	card.anchor_top = 1.0
 	card.anchor_right = 0.5
 	card.anchor_bottom = 1.0
-	card.offset_left = -505
+	card.offset_left = -535
 	card.offset_top = -132
-	card.offset_right = 505
+	card.offset_right = 535
 	card.offset_bottom = -18
 	var outer := VBoxContainer.new()
 	outer.add_theme_constant_override("separation", 3)
@@ -1931,6 +2586,21 @@ func _build_notice() -> void:
 	notice_label = _label(notice_panel, "", 16, Color("eee2c9"))
 	notice_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	notice_panel.visible = false
+
+
+func _build_preview_banner() -> void:
+	preview_banner = _panel(main_panel, Color(0.15, 0.21, 0.25, 0.95), Color("c6a25c"))
+	preview_banner.anchor_left = 0.5
+	preview_banner.anchor_top = 0.0
+	preview_banner.anchor_right = 0.5
+	preview_banner.anchor_bottom = 0.0
+	preview_banner.offset_left = -290
+	preview_banner.offset_top = 204
+	preview_banner.offset_right = 290
+	preview_banner.offset_bottom = 248
+	preview_banner_label = _label(preview_banner, "", 13, Color("f3dfa8"))
+	preview_banner_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	preview_banner.visible = false
 
 
 func _select_build_type(type_id: String) -> void:
@@ -1982,13 +2652,13 @@ func _update_hover() -> void:
 	hover_mark.visible = true
 
 
-func _show_notice(message: String, color: Color = Color("eee2c9")) -> void:
+func _show_notice(message: String, color: Color = Color("eee2c9"), duration: float = 3.4) -> void:
 	last_notice = message
 	if not notice_label:
 		return
 	notice_label.text = message
 	notice_label.add_theme_color_override("font_color", color)
-	notice_timer = 3.4
+	notice_timer = duration
 	notice_panel.visible = true
 
 
@@ -2011,6 +2681,8 @@ func _warehouse_string() -> String:
 	if era_index == 1: ids.append("gold_thread")
 	if current_phase >= 2: ids.append("plant_dye")
 	if current_phase >= 3: ids.append_array(["silkworm_cocoons", "raw_silk", "robe_fabric", "robe_fabric_official_blue", "badge"])
+	if chronicle.is_order_unlocked("yongle_colored_gauze") or int(warehouse.get("colored_gauze", 0)) > 0:
+		ids.append("colored_gauze")
 	if current_phase >= 4: ids.append_array(["gold_thread", "brocade_robe_fabric", "gold_brocade_robe_fabric", "gold_badge"])
 	ids.append_array(["cotton_cloth", "ramie_cloth", "colored_cloth", "garment"])
 	var lines: Array[String] = []
@@ -2030,10 +2702,25 @@ func _update_hud() -> void:
 	var era: Dictionary = _current_era()
 	var year := _current_year()
 	era_text.text = String(era["label"])
-	clock_text.text = "%d 年 · %s · %s" % [year, "暂停" if paused else ("2×" if time_speed > 1.0 else "1×"), "%02d:%02d" % [int((float(era["duration"]) - era_elapsed) / 60.0), int(fmod(float(era["duration"]) - era_elapsed, 60.0))]]
+	var time_paused := paused or _is_modal_open()
+	clock_text.text = "%d 年 · %s · %s" % [year, ("事件暂停" if is_instance_valid(event_dialog) else "暂停") if time_paused else ("2×" if time_speed > 1.0 else "1×"), "%02d:%02d" % [int((float(era["duration"]) - era_elapsed) / 60.0), int(fmod(float(era["duration"]) - era_elapsed, 60.0))]]
 	header_metrics.text = "库银 %s 两  ·  匠人 %d/%d  ·  考成 %d  ·  礼序 %d" % [_silver_text(silver), assigned_artisans, artisans, roundi(court_performance), roundi(ritual_reputation)]
 	phase_text.text = "工艺阶段：%s" % ["第一阶 · 棉麻", "第二阶 · 草木染", "第三阶 · 蚕茧生丝", "第四阶 · 金线花楼"][current_phase - 1]
 	ledger_button.text = "账簿 · " + ledger.summary(self)
+	if is_instance_valid(event_button):
+		var active_count: int = chronicle.active_order_count()
+		event_button.text = "局志 · 事件订单（%d）" % active_count if active_count > 0 else "局志 · 事件订单"
+	if is_instance_valid(preview_banner):
+		if transition_legacy_timer > 0.0 and transition_legacy != "":
+			preview_banner_label.text = transition_legacy.replace("\n", " · ")
+			preview_banner.visible = true
+		elif era_index < ERA_DATA.size() - 1 and chronicle.warned_eras.has(era_index):
+			var next_preview: Dictionary = chronicle.era_preview(era_index + 1)
+			var rem := maxi(0, ceili(float(era["duration"]) - era_elapsed))
+			preview_banner_label.text = "预告：%s 将于 %d 秒后启幕" % [str(next_preview.get("label", "")), rem]
+			preview_banner.visible = true
+		else:
+			preview_banner.visible = false
 	warehouse_text.text = _warehouse_string()
 	var civilian_order := active_civilian_order
 	var official_order := active_official_order
@@ -2071,7 +2758,9 @@ func _update_hud() -> void:
 	for type_id in build_buttons:
 		var info: Dictionary = building_types[type_id]
 		var level := int(info.get("unlock_phase", 1))
-		build_buttons[type_id].disabled = level > current_phase or (String(type_id) == "jacquard_loom" and current_phase < 4)
+		var event_gate := str(info.get("event_gate", ""))
+		var locked_by_event := event_gate != "" and not chronicle.is_order_unlocked(event_gate)
+		build_buttons[type_id].disabled = level > current_phase or locked_by_event or (String(type_id) == "jacquard_loom" and current_phase < 4)
 		if String(type_id) == selected_type:
 			build_buttons[type_id].modulate = Color("f3dda6")
 

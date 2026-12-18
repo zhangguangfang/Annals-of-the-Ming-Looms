@@ -14,6 +14,7 @@
     "official_green": {"id": "official_green", "label": "官绿", "hex": "#42694B", "rank_ranges": [[8, 9]]},
     "black": {"id": "black", "label": "玄色", "hex": "#292A2A", "rank_ranges": []},
     "plain": {"id": "plain", "label": "素色", "hex": "#D8CFB8", "rank_ranges": []},
+    "juchen": {"id": "juchen", "label": "鞠尘（桑黄）", "hex": "#C9A96A", "rank_ranges": []},
     "imperial_yellow": {"id": "imperial_yellow", "label": "明黄", "hex": "#E3B638", "rank_ranges": [], "forbidden": true}
   },
   "rank_colors": {
@@ -103,6 +104,66 @@
       "requires_badge_class": null,
       "requires_rank_color": false,
       "badge_count": 0
+    },
+    "pleated_skirt": {
+      "label": "褶折裙",
+      "wearer_class": "civilian_or_mingfu_by_order",
+      "requires_rank": false,
+      "requires_badge_class": null,
+      "requires_rank_color": false,
+      "badge_count": 0,
+      "scope": "civilian",
+      "silhouette": "skirt",
+      "unlock_phase": 3,
+      "unlock_era_index": 1
+    },
+    "juyi_robe": {
+      "label": "妆金团凤纹补鞠衣",
+      "wearer_class": "civilian_or_mingfu_by_order",
+      "requires_rank": false,
+      "requires_badge_class": null,
+      "requires_rank_color": false,
+      "badge_count": 0,
+      "scope": "civilian",
+      "silhouette": "round",
+      "unlock_phase": 3,
+      "unlock_era_index": 1
+    },
+    "feiyu_robe": {
+      "label": "飞鱼服",
+      "wearer_class": "military_personnel",
+      "requires_rank": false,
+      "requires_badge_class": null,
+      "requires_rank_color": false,
+      "badge_count": 0,
+      "scope": "military",
+      "silhouette": "round",
+      "unlock_phase": 4,
+      "unlock_era_index": 2
+    },
+    "gunfu_robe": {
+      "label": "缂丝十二章纹衮服",
+      "wearer_class": "imperial",
+      "requires_rank": false,
+      "requires_badge_class": null,
+      "requires_rank_color": false,
+      "badge_count": 0,
+      "scope": "official",
+      "silhouette": "round",
+      "unlock_phase": 4,
+      "unlock_era_index": 2
+    },
+    "dragon_robe": {
+      "label": "织金妆花缎龙袍",
+      "wearer_class": "imperial",
+      "requires_rank": false,
+      "requires_badge_class": null,
+      "requires_rank_color": false,
+      "badge_count": 0,
+      "scope": "official",
+      "silhouette": "round",
+      "unlock_phase": 4,
+      "unlock_era_index": 2
     }
   },
   "forbidden_designs": {

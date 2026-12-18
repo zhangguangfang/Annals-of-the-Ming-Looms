@@ -52,6 +52,7 @@ func _run() -> void:
 	_test_loaded_scene_has_no_stage_flow(disposable_scene)
 	await _test_order_sample_catalogs()
 	await _test_three_era_economy()
+	await _test_event_system_and_tribute()
 
 	_finish(disposable_scene)
 
@@ -708,6 +709,185 @@ func _test_era_panel_orders(demo: Node) -> void:
 		_expect(int(warehouse.get("cotton_cloth", 0)) == 0 and int(warehouse.get("gold_thread", 0)) == 0, "弘治金线民单落印扣除棉布与金线")
 		demo.call("_process_garment_queue", 8.1)
 		_expect(int(ledger.get("sales")) == 1 and int(ledger.get("waste")) == 1, "设计台交付的弘治金线民单计入商单与贵料")
+
+
+func _test_event_system_and_tribute() -> void:
+	var packed_scene := load(DEMO_SCENE_PATH) as PackedScene
+	var scene := packed_scene.instantiate()
+	root.add_child(scene)
+	await process_frame
+	await process_frame
+	var demo := scene.get_node_or_null("MingZhizaoDemo")
+	if demo == null:
+		_expect(false, "事件测试 demo 实例已就绪")
+		scene.queue_free()
+		return
+
+	var chronicle: Variant = demo.get("chronicle")
+	var data: Dictionary = chronicle.get("data")
+	_expect((data.get("era_previews", {}) as Dictionary).size() == 3, "事件数据包含三朝预告")
+	_expect((data.get("events", []) as Array).size() == 7, "事件数据包含七项朝代事件")
+	_expect((data.get("interludes", []) as Array).size() == 4, "事件数据包含四项时代过渡事件")
+	_expect((data.get("orders", []) as Array).size() == 6, "事件数据包含六项特贡订单")
+
+	# 所有事件配图均已导入且可加载为 Texture2D
+	var all_images_ok := true
+	var checked_paths: Dictionary = {}
+	for preview in (data.get("era_previews", {}) as Dictionary).values():
+		var img_path := str((preview as Dictionary).get("image", ""))
+		if img_path != "" and not checked_paths.has(img_path):
+			checked_paths[img_path] = true
+			if not (ResourceLoader.exists(img_path) and load(img_path) is Texture2D):
+				all_images_ok = false
+	for key in ["events", "interludes", "orders"]:
+		for item in data.get(key, []):
+			var img_path := str((item as Dictionary).get("image", ""))
+			if img_path != "" and not checked_paths.has(img_path):
+				checked_paths[img_path] = true
+				if not (ResourceLoader.exists(img_path) and load(img_path) is Texture2D):
+					all_images_ok = false
+	_expect(all_images_ok and checked_paths.size() >= 10, "全部事件与预告插画均可作为 Texture2D 加载（共 %d 张）" % checked_paths.size())
+
+	# 开卷事件卡默认弹出并暂停游戏时间
+	_expect(is_instance_valid(demo.get("event_dialog")), "开局弹出永乐开卷事件卡")
+	_expect(bool(demo.call("_is_modal_open")), "事件弹窗打开时处于模态暂停状态")
+	var elapsed_before := float(demo.get("era_elapsed"))
+	demo.call("_process", 1.0)
+	_expect(is_equal_approx(float(demo.get("era_elapsed")), elapsed_before), "事件弹窗期间时间保持暂停不走时")
+	demo.call("_on_event_option", {"id": "enter", "label": "开卷"})
+	await process_frame
+	_expect(not is_instance_valid(demo.get("event_dialog")) and not bool(demo.call("_is_modal_open")), "做出选择后关闭事件弹窗并解除暂停")
+
+	# 时代预告条在剩余 ≤60 秒时自动入队并暂停
+	demo.set("era_elapsed", 305.0)
+	var triggered := bool(demo.call("_tick_story_events"))
+	_expect(triggered and is_instance_valid(demo.get("event_dialog")), "时代结束前 60 秒触发下一时代预告卡并暂停")
+	demo.call("_close_event_dialog")
+	await process_frame
+	demo.set("event_queue", [])
+
+	# 永乐郑和彩丝罗事件解锁织罗机与图鉴
+	demo.set("current_phase", 3)
+	demo.call("_try_build", Vector2i(3, 9), "gauze_loom")
+	_expect(not (demo.get("occupied") as Dictionary).has(Vector2i(3, 9)), "领旨前不可建造织罗机")
+	var zhenghe: Dictionary = chronicle.call("event_def", "yongle_zhenghe")
+	demo.call("_open_event_card", "era_event", zhenghe, 0)
+	demo.call("_on_event_option", (zhenghe.get("options", []) as Array)[0])
+	await process_frame
+	_expect(bool(chronicle.call("is_order_unlocked", "yongle_colored_gauze")), "领旨后开启郑和彩丝罗特贡")
+	demo.call("_try_build", Vector2i(3, 9), "gauze_loom")
+	_expect((demo.get("occupied") as Dictionary).has(Vector2i(3, 9)), "领旨后可建造织罗机")
+	var warehouse: Dictionary = demo.get("warehouse")
+	warehouse["raw_silk"] = 2
+	warehouse["plant_dye"] = 2
+	demo.call("_produce_for", "gauze_loom", {}, Vector2i(3, 9))
+	_expect(int(warehouse.get("colored_gauze", 0)) == 1, "织罗机消耗生丝与染料产出彩丝罗")
+	warehouse["colored_gauze"] = 3
+	demo.set("quality_current", 70.0)
+	_expect(bool(chronicle.call("deliver_stock_stage", demo, "yongle_colored_gauze", "gauze_three")), "彩丝罗特贡可交付完成")
+	_expect(bool((chronicle.get("achievements") as Dictionary).has("treasure_fleet_atlas")), "交付彩丝罗后解锁郑和赏赐图鉴")
+
+	# 土木堡之变：库银不足禁用按钮 + 联合商贾延续人情 + 优先救济跨朝加匠人
+	var tumu: Dictionary = chronicle.call("interlude_def", "tumu_crisis")
+	demo.set("silver", 10.0)
+	demo.call("_open_event_card", "interlude", tumu, 1)
+	var buy_option := {}
+	for opt in tumu.get("options", []):
+		if str((opt as Dictionary).get("id", "")) == "buy":
+			buy_option = opt
+	var test_btn: Button = demo.call("_event_option_button", demo.get("event_dialog"), buy_option)
+	_expect(test_btn.disabled and test_btn.text.contains("库银不足"), "土木堡之变库银不足时禁用自掏库银选项")
+	demo.call("_close_event_dialog")
+	await process_frame
+	demo.set("silver", 100.0)
+	demo.set("transition_target", 1)
+	var artisans_before := int(demo.get("artisans"))
+	demo.call("_open_event_card", "interlude", tumu, 1)
+	var people_opt: Dictionary = (tumu.get("options", []) as Array)[1]
+	var guild_opt: Dictionary = (tumu.get("options", []) as Array)[3]
+	chronicle.call("apply_option", demo, guild_opt, 1)
+	demo.call("_on_event_option", people_opt)
+	await process_frame
+	_expect(bool(chronicle.call("has_flag", "partner_credit")), "联合商贾选项记录跨朝商行人情")
+	_expect(int(demo.get("artisans")) == artisans_before + 2 and int(demo.get("era_index")) == 1, "优先救济跨朝入弘治后受赈织户后人入局匠人 +2")
+	demo.call("_close_event_dialog")
+	await process_frame
+
+	# 弘治：有商行人情且建绸缎市集后可径行签约
+	var ledger: Variant = demo.get("ledger")
+	ledger.set("partner", false)
+	ledger.set("sales", 0)
+	demo.set("silver", 100.0)
+	demo.call("_try_build", Vector2i(4, 9), "silk_market")
+	ledger.call("trade", demo, "partner")
+	_expect(bool(ledger.get("partner")), "凭前朝商行人情建绸缎市集后可径行签约")
+
+	# 弘治松汀水患弹窗选项记录
+	var flood: Dictionary = chronicle.call("event_def", "hongzhi_flood")
+	demo.call("_open_event_card", "era_event", flood, 1)
+	demo.call("_on_event_option", (flood.get("options", []) as Array)[0])
+	await process_frame
+	_expect(str(demo.get("flood_choice")) == "court", "松汀水患弹窗决策记入 flood_choice")
+
+	# 弘治低品朝服特贡设计台判卷（错色僭越驳回 + 正确配比排产完工）
+	demo.set("silver", 120.0)
+	demo.call("_try_build", Vector2i(5, 9), "embroidery_tailor")
+	chronicle.call("activate_order", demo, "hongzhi_low_rank")
+	demo.call("_open_event_design", "hongzhi_low_rank", "low_rank_set")
+	var court_before := float(demo.get("court_performance"))
+	var prestige_before := float(demo.get("ritual_reputation"))
+	warehouse["robe_fabric"] = 1
+	warehouse["badge"] = 1
+	demo.set("quality_current", 80.0)
+	demo.call("_process_event_design", {
+		"garment_form_id": "civil_official_round_collar_robe",
+		"rank": 9,
+		"color_id": "fei_qiancao",
+		"badge_side": "civil",
+		"badge_id": "paradise_flycatcher",
+		"headwear": "乌纱帽",
+		"material_id": "robe_fabric",
+		"gold_thread": false,
+		"quality": 80,
+	})
+	_expect(float(demo.get("court_performance")) < court_before and float(demo.get("ritual_reputation")) < prestige_before, "低品朝服错色被判僭越并扣考成与礼序")
+	demo.call("_process_event_design", {
+		"garment_form_id": "civil_official_round_collar_robe",
+		"rank": 9,
+		"color_id": "official_green",
+		"badge_side": "civil",
+		"badge_id": "paradise_flycatcher",
+		"headwear": "乌纱帽",
+		"material_id": "robe_fabric",
+		"gold_thread": false,
+		"quality": 80,
+	})
+	_expect(str(demo.get("garment_job_route")) == "event" and float(demo.get("garment_job_remaining")) > 0.0, "低品朝服正确画样进入特贡裁绣排产")
+	demo.call("_process_garment_queue", 8.5)
+	_expect(str(chronicle.call("order_status", "hongzhi_low_rank")) == "active", "水患匠人疲劳期间 8.5 秒尚未完成特贡裁绣")
+	demo.call("_process_garment_queue", 8.5)
+	_expect(str(chronicle.call("order_status", "hongzhi_low_rank")) == "completed", "低品朝服裁绣完工后结算特贡订单")
+
+	# 局志订单簿打开/关闭且暂停状态正确
+	demo.call("_open_event_board")
+	await process_frame
+	_expect(is_instance_valid(demo.get("event_board_overlay")) and bool(demo.call("_is_modal_open")), "局志特贡订单簿可正常打开并暂停时间")
+	demo.call("_close_event_board")
+	await process_frame
+	_expect(not is_instance_valid(demo.get("event_board_overlay")), "局志特贡订单簿可正常关闭")
+
+	# 万历大婚三件并行全部完成解锁传奇建筑图样「织造府」
+	demo.call("_jump_era", 2)
+	chronicle.call("activate_order", demo, "wanli_imperial")
+	chronicle.call("complete_stage", demo, "wanli_imperial", "gunfu", true)
+	chronicle.call("complete_stage", demo, "wanli_imperial", "dragon", true)
+	_expect(not (chronicle.get("achievements") as Dictionary).has("legendary_weaving_office"), "万历大婚未集齐三件时不解锁织造府")
+	demo.set("silver", 120.0)
+	warehouse["gold_thread"] = 3
+	_expect(bool(chronicle.call("deliver_craft_stage", demo, "wanli_imperial", "phoenix")), "凤冠采办可扣银与金线完成")
+	_expect(bool((chronicle.get("achievements") as Dictionary).has("legendary_weaving_office")), "万历大婚三件集齐解锁传奇建筑图样织造府")
+
+	scene.queue_free()
 
 
 func _expected_sample_civilian_price(quality: float, fabric_factor: float, era_trend: float = 1.05) -> float:

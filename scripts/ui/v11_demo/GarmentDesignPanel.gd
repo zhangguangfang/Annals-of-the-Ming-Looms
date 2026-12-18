@@ -33,7 +33,8 @@ const FALLBACK_COLORS := [
 	{"id": "scarlet_feihong", "name": "绯红", "hex": "#9e2a22", "forbidden": false},
 	{"id": "azure_qing", "name": "官青", "hex": "#223a52", "forbidden": false},
 	{"id": "official_green", "name": "官绿", "hex": "#3b6b52", "forbidden": false},
-	{"id": "deep_black_xuan", "name": "玄色", "hex": "#1f2024", "forbidden": false}
+	{"id": "deep_black_xuan", "name": "玄色", "hex": "#1f2024", "forbidden": false},
+	{"id": "juchen", "name": "鞠尘（桑黄）", "hex": "#c9a96a", "forbidden": false}
 ]
 
 const FALLBACK_BADGES := [
@@ -57,7 +58,8 @@ const COLOR_ALIAS_GROUPS := [
 	["fei_qiancao", "vermilion", "scarlet_feihong", "绯红", "茜绯", "茜草绯", "绯色"],
 	["qing_liaolan", "official_blue", "azure_qing", "官青", "青蓼蓝", "蓼蓝"],
 	["ouhe", "藕荷"],
-	["xuan", "black", "deep_black_xuan", "玄", "玄色"]
+	["xuan", "black", "deep_black_xuan", "玄", "玄色"],
+	["juchen", "鞠尘", "鞠尘色", "鞠尘（桑黄）"]
 ]
 const MATERIAL_ALIAS_GROUPS := [
 	["cotton_plain", "cotton_cloth", "棉布", "素棉布"],
@@ -184,6 +186,8 @@ func set_order_context(requirements: Dictionary, has_gold_thread: bool = false) 
 		var order_kind := str(requirements.get("type", requirements.get("order_type", "")))
 		if order_kind == "official" or order_kind == "官府敕令":
 			_select_item(order_select, "官府敕令")
+		elif order_kind in ["tribute", "特贡订单", "特贡", "event"]:
+			_select_item(order_select, "特贡订单")
 		elif order_kind in ["practice", "civilian", "民间礼俗订单"]:
 			_select_item(order_select, "民间礼俗订单")
 	_refresh_design()
@@ -533,9 +537,9 @@ func _build_ui() -> void:
 	options.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	options_scroll.add_child(options)
 
-	order_select = _option_row(options, "订单性质", ["民间礼俗订单", "官府敕令"])
+	order_select = _option_row(options, "订单性质", ["民间礼俗订单", "官府敕令", "特贡订单"])
 	customer_select = _option_row(options, "民间客群", ["百姓日用", "士人冠礼/乡试", "良家昏礼", "命妇礼服", "富户女眷"])
-	role_select = _option_row(options, "穿着身份", ["民间礼俗", "文官", "武官", "京营将士", "命妇/昏礼"])
+	role_select = _option_row(options, "穿着身份", ["民间礼俗", "文官", "武官", "京营将士", "命妇/昏礼", "御用"])
 	shape_select = _option_row(options, "服装形制", _available_shape_entries())
 	material_select = _option_row(options, "选用袍料", _filtered_material_entries())
 	rank_select = _option_row(options, "官员品级", ["1 品", "2 品", "3 品", "4 品", "5 品", "6 品", "7 品", "8 品", "9 品"])
