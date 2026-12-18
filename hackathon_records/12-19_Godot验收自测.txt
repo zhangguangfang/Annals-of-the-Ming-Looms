@@ -1,0 +1,90 @@
+﻿Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+[V11 SELFTEST] PASS · demo 场景实例已就绪
+[V11 SELFTEST] PASS · 网格规格为 24×24 / 7.0m
+[V11 SELFTEST] PASS · 河流格为 20
+[V11 SELFTEST] PASS · 桥格为 4
+[V11 SELFTEST] PASS · 织造署格为 4
+[V11 SELFTEST] PASS · 官道格为 42
+[V11 SELFTEST] PASS · 可建格为 506 且总格数为 576
+[V11 SELFTEST] PASS · 活水官河 格被拒建
+[V11 SELFTEST] PASS · 活水官河 拒建提示说明地块原因
+[V11 SELFTEST] PASS · 石桥 格被拒建
+[V11 SELFTEST] PASS · 石桥 拒建提示说明地块原因
+[V11 SELFTEST] PASS · 官营织造署 格被拒建
+[V11 SELFTEST] PASS · 官营织造署 拒建提示说明地块原因
+[V11 SELFTEST] PASS · 中央官道 格被拒建
+[V11 SELFTEST] PASS · 中央官道 拒建提示说明地块原因
+[V11 SELFTEST] PASS · 固定地块拒建不改建筑或库银
+[V11 SELFTEST] PASS · 开局库银为 180 两
+[V11 SELFTEST] PASS · 开局匠人池为 4 人
+[V11 SELFTEST] PASS · farm 建造费用与 v1.1 配置一致
+[V11 SELFTEST] PASS · farm 可在可建格落成
+[V11 SELFTEST] PASS · farm 正确扣除建造费用
+[V11 SELFTEST] PASS · loom 建造费用与 v1.1 配置一致
+[V11 SELFTEST] PASS · loom 可在可建格落成
+[V11 SELFTEST] PASS · loom 正确扣除建造费用
+[V11 SELFTEST] PASS · embroidery_tailor 建造费用与 v1.1 配置一致
+[V11 SELFTEST] PASS · embroidery_tailor 可在可建格落成
+[V11 SELFTEST] PASS · embroidery_tailor 正确扣除建造费用
+[V11 SELFTEST] PASS · 农圃、织机坊、裁绣坊合计 67 两且开局银两足够
+[V11 SELFTEST] PASS · 三座生产作坊各占用一名匠人
+[V11 SELFTEST] PASS · 练习单错误选择无法通过
+[V11 SELFTEST] PASS · 练习单不改变库银、考成与声望
+[V11 SELFTEST] PASS · 练习单不耗库存、不排产
+[V11 SELFTEST] PASS · 练习单按样本的道袍、松花、平定巾判卷通过
+[V11 SELFTEST] PASS · 练习单通过仍不改变经营数值
+[V11 SELFTEST] PASS · 水车不能建在 gy=10
+[V11 SELFTEST] PASS · 非法水车位置显示河岸要求
+[V11 SELFTEST] PASS · 水车可建于指定河岸行
+[V11 SELFTEST] PASS · 第二处水车可建于另一条指定河岸行
+[V11 SELFTEST] PASS · 曼哈顿距离 2 的农圃获得活水加成
+[V11 SELFTEST] PASS · 曼哈顿距离 3 的地块不获活水加成
+[V11 SELFTEST] PASS · 拆除水车后邻近地块加成失效
+[V11 SELFTEST] PASS · 民单设计进入裁绣工序
+[V11 SELFTEST] PASS · 民单落印后消耗一匹布料
+[V11 SELFTEST] PASS · 裁绣完成后民单结算
+[V11 SELFTEST] PASS · 样本民单按完整偏好与品质公式入账 12.91 两
+[V11 SELFTEST] PASS · 样本民单品质达 75 后声望增加 3
+[V11 SELFTEST] PASS · 裁绣坊生产出成衣
+[V11 SELFTEST] PASS · 农圃与织机坊持续生产布料
+[V11 SELFTEST] PASS · 官单错误形制未进入裁绣工序
+[V11 SELFTEST] PASS · 官单驳回提示指出形制问题
+[V11 SELFTEST] PASS · 官单驳回前不发放交旨银两
+[V11 SELFTEST] PASS · 首张正式官单驳回考成 -3
+[V11 SELFTEST] PASS · 官单错色未进入裁绣工序
+[V11 SELFTEST] PASS · 官单错色驳回考成 -3
+[V11 SELFTEST] PASS · 缺少官青袍料批次时不能落印排产
+[V11 SELFTEST] PASS · 袍料批次不足提示不扣款也不扣考成
+[V11 SELFTEST] PASS · 修正形制后官单进入裁绣工序
+[V11 SELFTEST] PASS · 官单成衣制作完成后落印交旨
+[V11 SELFTEST] PASS · 两次驳回 -6 后正式官单完成 +6
+[V11 SELFTEST] PASS · 正式官单完工后才拨银 8.4
+[V11 SELFTEST] PASS · 交旨消耗一批官青袍料
+[V11 SELFTEST] PASS · 年终岁俸按 1.5 × 匠人池结算
+[V11 SELFTEST] PASS · 演示跳幕切换到万历规则
+[V11 SELFTEST] PASS · 跳幕保留全部建筑及其地块
+[V11 SELFTEST] PASS · 跳幕保留仓库库存
+[V11 SELFTEST] PASS · 跳幕保留匠人池
+[V11 SELFTEST] PASS · 跳幕不扣除被跳过年份的岁俸
+[V11 SELFTEST] PASS · 跳幕保留考成与礼序声望
+[V11 SELFTEST] PASS · 跳幕切换万历阶段与天光并清零岁俸进度
+[V11 SELFTEST] PASS · 跳幕测试前保存了可比较的经营状态
+[V11 SELFTEST] PASS · 已加载场景脚本不包含旧 stage 主流程引用
+[V11 SELFTEST] PASS · 已加载场景不实例化旧选关地图
+[V11 SELFTEST] PASS · 订单样本 JSON 可解析
+[V11 SELFTEST] PASS · 样本包含 practice 订单
+[V11 SELFTEST] PASS · 样本包含 official 订单
+[V11 SELFTEST] PASS · 样本包含 civilian 订单
+[V11 SELFTEST] PASS · 衣冠设计台具有逐单选项过滤 API
+[V11 SELFTEST] PASS · practice 订单 colors 选项均可由设计台筛选器识别
+[V11 SELFTEST] PASS · practice 订单 fabrics 选项均可由设计台筛选器识别
+[V11 SELFTEST] PASS · practice 订单 headwear 选项均可由设计台筛选器识别
+[V11 SELFTEST] PASS · official 订单 colors 选项均可由设计台筛选器识别
+[V11 SELFTEST] PASS · official 订单 fabrics 选项均可由设计台筛选器识别
+[V11 SELFTEST] PASS · official 订单 badges 选项均可由设计台筛选器识别
+[V11 SELFTEST] PASS · official 订单 headwear 选项均可由设计台筛选器识别
+[V11 SELFTEST] PASS · civilian 订单 colors 选项均可由设计台筛选器识别
+[V11 SELFTEST] PASS · civilian 订单 fabrics 选项均可由设计台筛选器识别
+[V11 SELFTEST] SUMMARY · 86 passed · 0 failed · 0 skipped
+Exit code: 0

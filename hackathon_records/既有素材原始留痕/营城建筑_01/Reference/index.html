@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="zh-Hans">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>负岳 · 建筑审图 01</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.5 var(--font-sans,"Microsoft YaHei",sans-serif);color:var(--foreground,#2f302b);background:var(--background,#fff)}
+header{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:0 0 12px}
+strong{font:600 18px/1.5 "Songti SC","SimSun",serif;letter-spacing:1.5px}
+small,p{color:var(--muted-foreground,#64655d);font-size:12px;margin:0}
+input{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0}
+nav{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px;align-items:center}
+nav label{cursor:pointer;border:1px solid var(--border,#d9dbd4);border-radius:var(--radius,7px);padding:5px 12px;font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
+nav label:hover{background:var(--accent,#eaf1ed);color:var(--accent-foreground,#173e32)}
+#three:checked~nav [for=three],#small:checked~nav [for=small],#mid:checked~nav [for=mid],#a:checked~nav [for=a],#b:checked~nav [for=b],#c:checked~nav [for=c]{background:var(--primary,#234a42);color:var(--primary-foreground,#fff);border-color:transparent}
+#three:focus-visible~nav [for=three],#small:focus-visible~nav [for=small],#mid:focus-visible~nav [for=mid],#a:focus-visible~nav [for=a],#b:focus-visible~nav [for=b],#c:focus-visible~nav [for=c]{outline:2px solid var(--ring,#83542b);outline-offset:2px}
+main{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(5px,1.5vw,18px);align-items:start}
+figure{margin:0;min-width:0}
+img{display:block;width:100%;height:auto;aspect-ratio:1;border-radius:var(--radius,6px)}
+figcaption{margin-top:7px}
+b{font-size:15px;font-weight:600}
+figcaption p{margin-top:2px}
+#small:checked~main,#mid:checked~main{display:flex;flex-wrap:wrap;justify-content:center;gap:12px}
+#small:checked~main figure{width:96px}
+#mid:checked~main figure{width:192px}
+#small:checked~main figcaption p{display:none}
+#small:checked~main b{font-size:13px}
+#small:checked~main figcaption,#mid:checked~main figcaption{text-align:center}
+:is(#a,#b,#c):checked~main{display:block}
+#a:checked~main figure:not(.a),#b:checked~main figure:not(.b),#c:checked~main figure:not(.c){display:none}
+:is(#a,#b,#c):checked~main figure{max-width:1254px;margin-inline:auto}
+footer{margin-top:14px;padding-top:9px;border-top:1px solid var(--border,#e5e4df)}
+@media(max-width:500px){nav label{padding:5px 8px}b{font-size:13px}#three:checked~main figcaption p{display:none}}
+@media(max-width:310px){#three:checked~main{grid-template-columns:1fr}}
+</style>
+<header><strong>负岳 · 营城建筑</strong><small>初稿 01　／　1254 × 1254</small></header>
+<input type="radio" id="three" name="view" checked>
+<input type="radio" id="small" name="view" >
+<input type="radio" id="mid" name="view" >
+<input type="radio" id="a" name="view" >
+<input type="radio" id="b" name="view" >
+<input type="radio" id="c" name="view" >
+<nav aria-label="审图方式"><label for="three">三图</label><label for="small">96 px</label><label for="mid">192 px</label><label for="a">A 水车</label><label for="b">B 书院</label><label for="c">C 酒楼</label></nav>
+<main>
+<figure class="a"><img src="A-白浮水车.png" width="1254" height="1254" alt="木水轮沿石渠提水，两位工人在水槽和稻田间劳作"><figcaption><b>A　白浮水车</b><p>水轮提水，铜兽吐泉入田</p></figcaption></figure>
+<figure class="b"><img src="B-云笺书院.png" width="1254" height="1254" alt="双鹤屋脊下，先生与四名学子在挂有山水长卷的院中授课"><figcaption><b>B　云笺书院</b><p>开敞讲堂，长卷与书案相对</p></figcaption></figure>
+<figure class="c"><img src="C-鱼灯酒楼.png" width="1254" height="1254" alt="雨后酒楼临河而立，纸鲤悬于转角木廊，暖灯照亮酒坛和食客"><figcaption><b>C　鱼灯酒楼</b><p>转角鱼灯照亮两层宴席</p></figcaption></figure>
+</main>
+<footer><p>选 A、B、C 放大单图。96 px 和 192 px 用于比较缩小后的辨识度，未套用游戏镜头。</p></footer>
+</html>

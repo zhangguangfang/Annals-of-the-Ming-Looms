@@ -1,0 +1,125 @@
+{
+  "canvas_size": [
+    768,
+    960
+  ],
+  "schema_version": "2.0",
+  "templates": [
+    {
+      "badge_center": null,
+      "badge_size": 0,
+      "bbox": [
+        168,
+        142,
+        428,
+        682
+      ],
+      "belt_center": null,
+      "belt_width": 0,
+      "collar_note": "粗布交领，窄袖束腰，衣裤缀补。",
+      "costume_id": "costume_duanhe",
+      "default_badge": "none",
+      "default_belt": "none",
+      "default_headwear": "none",
+      "default_main": "chenxiang",
+      "default_pattern": "plain",
+      "default_trim": "black",
+      "era_min": 0,
+      "form_id": "farmer_duanhe",
+      "has_xiapei": false,
+      "headwear_center": [
+        384,
+        122
+      ],
+      "name": "农户短褐",
+      "xiapei_rect": null
+    },
+    {
+      "badge_center": null,
+      "badge_size": 0,
+      "bbox": [
+        142,
+        142,
+        453,
+        681
+      ],
+      "belt_center": null,
+      "belt_width": 0,
+      "collar_note": "交领短袄，下配素色褶裙。",
+      "costume_id": "costume_aoqun",
+      "default_badge": "none",
+      "default_belt": "none",
+      "default_headwear": "none",
+      "default_main": "songhua",
+      "default_pattern": "plain",
+      "default_trim": "chenxiang",
+      "era_min": 0,
+      "form_id": "common_aoqun",
+      "has_xiapei": false,
+      "headwear_center": [
+        384,
+        122
+      ],
+      "name": "民间袄裙",
+      "xiapei_rect": null
+    },
+    {
+      "badge_center": null,
+      "badge_size": 0,
+      "bbox": [
+        138,
+        144,
+        503,
+        690
+      ],
+      "belt_center": null,
+      "belt_width": 0,
+      "collar_note": "交领长身，宽袖束带，绸面素净。",
+      "costume_id": "costume_zhishen",
+      "default_badge": "none",
+      "default_belt": "none",
+      "default_headwear": "none",
+      "default_main": "blue",
+      "default_pattern": "plain",
+      "default_trim": "chenxiang",
+      "era_min": 0,
+      "form_id": "merchant_zhishen",
+      "has_xiapei": false,
+      "headwear_center": [
+        384,
+        122
+      ],
+      "name": "商贾直身",
+      "xiapei_rect": null
+    },
+    {
+      "badge_center": null,
+      "badge_size": 0,
+      "bbox": [
+        179,
+        144,
+        387,
+        684
+      ],
+      "belt_center": null,
+      "belt_width": 0,
+      "collar_note": "窄袖挽口，腰系护衣围裙。",
+      "costume_id": "costume_gongjiang",
+      "default_badge": "none",
+      "default_belt": "none",
+      "default_headwear": "none",
+      "default_main": "black",
+      "default_pattern": "plain",
+      "default_trim": "chenxiang",
+      "era_min": 0,
+      "form_id": "artisan_workwear",
+      "has_xiapei": false,
+      "headwear_center": [
+        384,
+        122
+      ],
+      "name": "作坊匠衣",
+      "xiapei_rect": null
+    }
+  ]
+}

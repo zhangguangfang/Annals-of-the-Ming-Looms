@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>大明织造录｜12 月 19 日中期核验</title>
+<style>
+:root{color-scheme:light;--paper:#f7f4ec;--ink:#242d29;--green:#245744;--line:#ded8cb}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.7 "Microsoft YaHei","Noto Sans CJK SC",sans-serif}
+header{background:#203e35;color:#fff8e8;padding:40px max(24px,calc((100% - 1000px)/2));border-bottom:5px solid #a45b40}
+header p{margin:.5em 0 0}h1{margin:0;font-size:clamp(29px,5vw,46px);line-height:1.15}h2{font-size:22px;margin:0 0 12px}.lead{font-weight:700}
+main{max-width:1048px;margin:auto;padding:22px 24px 42px}section{margin-top:18px;padding:21px 24px;border:1px solid var(--line);background:#fffdf8;border-radius:8px}
+a{color:var(--green);text-underline-offset:3px}button{font:inherit}p{margin:8px 0}ol,ul{margin:8px 0;padding-left:23px}li+li{margin-top:5px}
+.gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(250px,100%),1fr));gap:12px;margin:14px 0}figure{margin:0;border:1px solid var(--line);overflow:hidden;border-radius:5px}img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:#e9e6da}figcaption{padding:5px 9px}
+blockquote{margin:0;padding:0 0 0 16px;border-left:3px solid #a45b40}
+</style>
+<header>
+<h1>《大明织造录》中期核验</h1>
+<p>锦衣黑客松「文脉新生」 · AI 游戏赛题二《礼乐文明》</p>
+<p>12 月 19 日 10:00 · 永乐宴会厅 · 每队约 2 分钟</p>
+</header>
+<main>
+<section>
+<h2>现场打开顺序</h2>
+<ol>
+<li><strong>工程｜约 45 秒</strong>　用 Godot 4.7.2 打开主工程并按 F5，开场指给核验人员看织造署、建造栏、练习单和衣冠设计台。<a href="../game_project/">工程目录</a> · <a href="../game_project/project.godot">project.godot</a></li>
+<li><strong>AI 记录和截图｜约 40 秒</strong>　打开服饰分层纠偏对比，从下方截图点开形制驳回和完工交旨。<a href="../assets_raw/manual_fixes_comparison/fix01_garment_layering_and_xiapei_before_after.png">服饰纠偏对比</a> · <a href="#screenshots">五张实机图</a></li>
+<li><strong>下一步｜约 25 秒</strong>　讲完下方口述稿，留时间听组委会公布提交要求。</li>
+</ol>
+<p>统一主工程位于 <code>D:\MingZhizao_Hackathon\game_project</code>，核验版本为本机 <code>main</code> 的 <code>b1b6c6f</code>。Godot 自动验收 86 通过、0 失败、0 跳过。<a href="12-19_Godot验收自测.txt">完整验收日志</a></p>
+</section>
+<section>
+<h2>口述稿</h2>
+<blockquote>
+<p>我们做的是《大明织造录》。玩家管理明代官营织造，从布料生产到衣冠设计，最后按礼制交付。现在已经跑通建造、裁绣、练习单和官民订单。官单把文献里的品级用色转成了玩法。以这张官青圆领补服订单为例，选错形制会收到驳回提示，修正后才能裁绣交旨。</p>
+<p>服饰制作使用了 AI 辅助写脚本，保留了分层穿帮、霞帔对比和武官补子修订前后的记录。下一步优先让队友从开局完整试玩，核对三样真实内容的出处及素材归属，再封板导出和录制正式试玩。</p>
+</blockquote>
+</section>
+<section id="screenshots">
+<h2>实机进度</h2>
+<p>12 月 19 日 00:58 补采，覆盖同一次 Godot 演示的五个状态。录屏中的订单测试使用独立运行实例和测试库存。12 月 18 日的工程快照另有存档。<a href="../recordings/1219_midterm_v11.avi">13 秒实机录屏</a> · <a href="../snapshots/">快照目录</a></p>
+<div class="gallery"><figure><a href="screenshots/01_开局沙盘.png"><img src="screenshots/01_开局沙盘.png" alt="开局沙盘与官营织造署"></a><figcaption>开局沙盘与官营织造署</figcaption></figure>
+<figure><a href="screenshots/02_作坊落成.png"><img src="screenshots/02_作坊落成.png" alt="农圃、织机坊、裁绣坊落成"></a><figcaption>农圃、织机坊、裁绣坊落成</figcaption></figure>
+<figure><a href="screenshots/03_衣冠设计台.png"><img src="screenshots/03_衣冠设计台.png" alt="练习单与分层衣冠设计台"></a><figcaption>练习单与分层衣冠设计台</figcaption></figure>
+<figure><a href="screenshots/04_官单形制驳回.png"><img src="screenshots/04_官单形制驳回.png" alt="官单选错形制后收到提示"></a><figcaption>官单选错形制后收到提示</figcaption></figure>
+<figure><a href="screenshots/05_官单完工交旨.png"><img src="screenshots/05_官单完工交旨.png" alt="样本官单完工，拨银并加考成"></a><figcaption>样本官单完工，拨银并加考成</figcaption></figure></div>
+</section>
+<section>
+<h2>创作与留痕</h2>
+<p><a href="01_工程进度与版本快照日志.md">工程进度和快照</a> · <a href="02_选题依据与真实出处表.md">选题出处和虚构边界</a> · <a href="03_素材来源与授权凭证清单.md">素材来源和许可</a> · <a href="04_AI使用与现场人工修改记录.md">AI 及人工修改台账</a> · <a href="05_团队分工与现场完成清单.md">团队分工</a></p>
+<p><a href="../assets_raw/ai_prompts_and_generations/README_pipeline_and_qa.md">服饰生成管线与 QA</a> · <a href="既有素材原始留痕/营城建筑_01/Reference/PROMPTS.md">既有建筑原始提示词</a> · <a href="../assets_raw/manual_fixes_comparison/fix02_military_badges_before_after.png">武官补子和纹理纠偏</a> · <a href="../docs/明代官营织造考据速查手册.md">史料速查</a></p>
+<p>可现场展示已有提示词来源、QA 与前后对照。原 AI 会话全文、队员姓名和实际分工、历史地点及身份的实机对应需队员确认。白浮水车是 12 月 15 日的既有素材，已登记为复用。</p>
+</section>
+<section>
+<h2>签到、留场与提交</h2>
+<ul>
+<li>前一晚外宿的选手各自在 10:00 前回场签到。每队至少一人留到现场宣布核验结束。</li>
+<li>核验无需提前交文件。现场记下提交入口、必交材料、模板、命名与格式，然后同步全队。</li>
+<li>12 月 19 日 23:00 截止提交。内部安排按 21:00 封板，具体提交细则以现场公告为准。</li>
+</ul>
+</section>
+</main>
+</html>
