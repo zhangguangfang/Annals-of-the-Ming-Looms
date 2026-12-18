@@ -1817,8 +1817,12 @@ func _design_order_requirements(order: Dictionary) -> Dictionary:
 		"order_type": design_route,
 		"garment_form_id": _map_sample_costume(String(order.get("costume_id", ""))) if order.has("costume_id") else String(order.get("form", "")),
 		"rank": int(order.get("rank", 0)) if "rank" in checks else 0,
+		"visual_rank": int(order.get("rank", 5)),
 		"required_color_id": String(requirements.get("main_color", order.get("color", ""))) if "main_color" in checks else "",
 		"required_badge_class": String(requirements.get("badge_side", order.get("badge_class", ""))) if "badge_side" in checks else "",
+		"visual_badge_class": String(requirements.get("badge_side", order.get("badge_class", ""))),
+		"visual_badge": String(order.get("badge", "")),
+		"visual_motif_id": String(requirements.get("motif_id", order.get("motif_id", "plain"))),
 		"required_headwear_id": String(requirements.get("headwear", "")) if "headwear" in checks else "",
 		"checks": checks,
 		"pricing": order.get("pricing", {}),
@@ -2146,6 +2150,11 @@ func _build_ui() -> void:
 		design_panel_script = panel_script
 		design_panel = panel_script.new() as Control
 		design_panel.name = "GarmentDesignPanel"
+		design_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+		design_panel.offset_left = -450.0
+		design_panel.offset_top = -340.0
+		design_panel.offset_right = 450.0
+		design_panel.offset_bottom = 340.0
 		design_panel.visible = false
 		ui_layer.add_child(design_panel)
 		if design_panel.has_signal("design_confirmed"):
@@ -2495,7 +2504,7 @@ func _update_hud() -> void:
 	var civilian_price := float(civilian_order.get("pricing", {}).get("base_price_liang", civilian_order.get("payout", 0.0)))
 	var official_state := "已结案" if official_complete else ("已逾期，问责中" if official_failed else ("限期 " + _remaining_clock() if official_accepted else "待承接 · 接单后启计"))
 	order_text.text = "民间礼单\n%s\n基价 %.1f 两 · %s\n\n官府敕令\n%s\n%s" % [String(civilian_order.get("name", "本幕民间订单已结")), civilian_price, civilian_state, String(official_order.get("name", _current_official_name())), official_state]
-	task_text.text = "%s  ·  要求：%s／%s／文禽补／品质≥%d  ·  %s" % [String(official_order.get("name", "官府敕令")), _form_name({"form": official_order.get("form", "")}), _resource_name(String(official_order.get("color", "qing_liaolan"))), int(official_order.get("quality_min", official_order.get("quality", 70))), official_state]
+	task_text.text = "%s  ·  请依工作台左上角官样图自行搭配（交付后礼部核验）  ·  %s" % [String(official_order.get("name", "官府敕令")), official_state]
 	var max_time := float(official_order.get("duration", 360.0))
 	task_progress.value = 100.0 * official_remaining / maxf(max_time, 1.0) if official_accepted else 100.0
 	if official_accepted and official_remaining <= max_time * 0.25 and not official_complete:

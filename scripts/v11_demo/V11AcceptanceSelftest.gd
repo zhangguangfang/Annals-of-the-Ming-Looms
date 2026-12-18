@@ -53,6 +53,7 @@ func _run() -> void:
 	_test_waterwheel_range_and_removal(demo)
 	_test_production_and_civilian_delivery(demo)
 	_test_official_rejection_and_delivery(demo)
+	_test_official_blind_reference_ui(demo)
 	_test_payroll_formula(demo)
 	_test_era_jump_preserves_state(demo)
 	_test_resident_routines_and_masters(demo)
@@ -395,6 +396,57 @@ func _test_official_rejection_and_delivery(demo: Node) -> void:
 	_expect(is_equal_approx(float(demo.get("silver")), balance_before_rejection + 8.4), "正式官单完工后才拨银 8.4")
 	_expect(int(dyed_batches.get("official_blue", 0)) == 0, "交旨消耗一批官青袍料")
 	demo.set("current_phase", prior_phase)
+
+
+func _test_official_blind_reference_ui(demo: Node) -> void:
+	var panel: Control = demo.get("design_panel")
+	_expect(panel != null, "衣冠设计台实例存在")
+	if panel == null:
+		return
+	var prior_phase := int(demo.get("current_phase"))
+	var prior_practice := bool(demo.get("practice_complete"))
+	var prior_accepted := bool(demo.get("official_accepted"))
+	var prior_complete := bool(demo.get("official_complete"))
+	var prior_route := str(demo.get("design_route"))
+	var warehouse: Dictionary = demo.get("warehouse")
+	var prior_robe := int(warehouse.get("robe_fabric", 0))
+
+	# 顶部敕令栏不剧透具体形制、颜色与补子答案
+	demo.call("_update_hud")
+	var banner_text := str(demo.get("task_text").text)
+	_expect(not banner_text.contains("文禽补") and not banner_text.contains("官青") and not banner_text.contains("圆领补服"), "顶部敕令栏不剧透官方布料与形制答案")
+
+	# 打开官方敕令设计台：应显示左上角官样图，且交付前不提示是否合礼
+	demo.set("current_phase", 3)
+	demo.set("practice_complete", true)
+	demo.set("official_complete", false)
+	demo.set("official_accepted", true)
+	warehouse["robe_fabric"] = maxi(1, prior_robe)
+	demo.call("_open_office_panel")
+
+	var ref_panel: Control = panel.get("official_ref_panel")
+	var status_label: Label = panel.get("status_label")
+	var rule_label: Label = panel.get("rule_label")
+	var confirm_btn: Button = panel.get("confirm_button")
+	_expect(ref_panel != null and ref_panel.visible, "官方敕令工作台左上角显示要求的官样图")
+	_expect(not status_label.text.contains("不符") and not status_label.text.contains("合礼，可确认") and not status_label.text.contains("官青") and not status_label.text.contains("文禽"), "官方敕令交付前状态栏不提示是否符合标准")
+	_expect(not rule_label.text.contains("品级袍色") and not rule_label.text.contains("文禽/武兽"), "官方敕令交付前规则栏不泄密核验细则")
+	_expect(not confirm_btn.disabled and confirm_btn.text == "呈交核验", "官方敕令未匹配时也允许呈交核验（交付前不知是否达标）")
+
+	# 打开民间订单：不启用盲验官样图，保留原有按钮文案
+	panel.call("close_panel")
+	demo.set("design_route", "civilian")
+	demo.call("_open_design_panel", {"shape_id": "womens_daily_attire", "color_id": "ouhe", "identity": "民间礼俗", "order_type": "民间礼俗订单"}, demo.get("active_civilian_order"))
+	_expect(not ref_panel.visible and confirm_btn.text == "确认画样", "民间订单不受官方盲验改动影响")
+	panel.call("close_panel")
+
+	warehouse["robe_fabric"] = prior_robe
+	demo.set("design_route", prior_route)
+	demo.set("official_complete", prior_complete)
+	demo.set("official_accepted", prior_accepted)
+	demo.set("practice_complete", prior_practice)
+	demo.set("current_phase", prior_phase)
+	demo.call("_update_hud")
 
 
 func _test_payroll_formula(demo: Node) -> void:
