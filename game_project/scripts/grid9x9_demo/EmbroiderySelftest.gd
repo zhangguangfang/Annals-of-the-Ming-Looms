@@ -56,6 +56,7 @@ func _test() -> void:
 	desk._on_submit_pressed()
 	_check(not desk._hoop.visible and desk._receipt.visible and issued.size() == 1,"刺绣中交付只入账一次")
 	desk.open_for_order(SOURCE.ERAS[0]["court_fabric_order"],STOCK,85,0)
+	desk.apply_fabric_spec(SOURCE.ERAS[0]["court_fabric_order"]["req_fabric_spec"])
 	desk._switch_page(4)
 	_check(not desk._hoop.visible and not desk._receipt.visible,"匹料不显示刺绣")
 	desk._fabric_preview_box.pressed.emit()

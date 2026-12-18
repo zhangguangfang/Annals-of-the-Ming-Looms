@@ -75,6 +75,7 @@ func run() -> void:
 	game.inv.raw_silk = 4
 	game.inv.plant_dye = 5
 	game._open_court_fabric_desk()
+	desk.apply_fabric_spec(game.court_fabric_order.req_fabric_spec)
 	desk._submit_btn.pressed.emit()
 	await snap("quote")
 	check(press(game.modal_host.get_child(-1),"确认扣料并排产"),"确认首批")

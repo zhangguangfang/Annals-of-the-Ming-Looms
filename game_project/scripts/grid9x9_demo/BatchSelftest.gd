@@ -31,6 +31,7 @@ func _confirm() -> bool:
 func _submit(fabric: bool, mode: int = 0) -> bool:
 	if fabric:
 		game._open_court_fabric_desk()
+		desk.apply_fabric_spec(game.court_fabric_order.req_fabric_spec)
 	else:
 		game._open_court_desk()
 	for i in mode:

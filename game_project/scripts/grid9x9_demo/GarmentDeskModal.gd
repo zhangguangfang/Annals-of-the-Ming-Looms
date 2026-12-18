@@ -361,6 +361,11 @@ var _body_font := FontVariation.new()
 
 var _title_lbl: Label
 var _req_lbl: Label
+var _req_fabric_card: PanelContainer
+var _req_fabric_swatch: ColorRect
+var _req_fabric_mat: ShaderMaterial
+var _blind_rejected_msg := ""
+var _blind_last_checked_sig := ""
 var _stage_clip: Control
 var _stage_pivot: Control
 var _garment_rect: TextureRect
@@ -1037,6 +1042,43 @@ func _build_ui() -> void:
 	_req_lbl.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	_req_lbl.add_theme_constant_override("line_spacing", 6)
 
+	_req_fabric_card = PanelContainer.new()
+	_req_fabric_card.add_theme_stylebox_override("panel", _make_box(Color("efe3c9"), Color("a87b3c"), 2, 6, 8, 6))
+	_put(_book, _req_fabric_card, 56, 222, 246, 178)
+	var ref_box := VBoxContainer.new()
+	ref_box.add_theme_constant_override("separation", 4)
+	_req_fabric_card.add_child(ref_box)
+	var ref_head := HBoxContainer.new()
+	ref_box.add_child(ref_head)
+	var ref_title := Label.new()
+	ref_title.text = "敕令官样图"
+	ref_title.add_theme_font_override("font", _serif)
+	ref_title.add_theme_font_size_override("font_size", 16)
+	ref_title.add_theme_color_override("font_color", COL_CINNABAR)
+	ref_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ref_head.add_child(ref_title)
+	var ref_tip := Label.new()
+	ref_tip.text = "交付后核验"
+	ref_tip.add_theme_font_size_override("font_size", 12)
+	ref_tip.add_theme_color_override("font_color", COL_SUBINK)
+	ref_head.add_child(ref_tip)
+	var ref_frame := PanelContainer.new()
+	ref_frame.add_theme_stylebox_override("panel", _make_box(Color("241e19"), Color("b99457"), 1, 4, 2, 2))
+	ref_frame.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	ref_box.add_child(ref_frame)
+	_req_fabric_swatch = ColorRect.new()
+	_req_fabric_swatch.custom_minimum_size = Vector2(224, 128)
+	_req_fabric_swatch.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_req_fabric_swatch.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_req_fabric_swatch.mouse_filter = MOUSE_FILTER_IGNORE
+	_req_fabric_mat = ShaderMaterial.new()
+	_req_fabric_mat.shader = FABRIC_SHADER
+	_req_fabric_mat.set_shader_parameter("use_bolt_mask", 0.0)
+	_req_fabric_mat.set_shader_parameter("dye_fill", 1.0)
+	_req_fabric_swatch.material = _req_fabric_mat
+	ref_frame.add_child(_req_fabric_swatch)
+	_req_fabric_card.visible = false
+
 	_caption_title_lbl = _label(_book, "", Rect2(56, 540, 246, 42), 23, COL_INK, true)
 	_caption_note_lbl = _label(_book, "", Rect2(56, 584, 246, 132), 15, COL_SUBINK)
 	_caption_note_lbl.vertical_alignment = VERTICAL_ALIGNMENT_TOP
@@ -1406,6 +1448,8 @@ func open_for_order(order: Dictionary, inventory: Dictionary, quality_score: flo
 
 	var is_court := String(_order.get("kind", "civilian")) == "court"
 	_is_fabric_order = String(_order.get("order_type", "garment")) == "fabric"
+	_blind_rejected_msg = ""
+	_blind_last_checked_sig = ""
 	_accent = Color("812f25") if is_court else Color("184d48")
 	_book.queue_redraw()
 
@@ -1421,7 +1465,11 @@ func open_for_order(order: Dictionary, inventory: Dictionary, quality_score: flo
 	_note.add_theme_color_override("font_color", _accent)
 
 	var title := String(_order.get("title", "织造委托"))
-	_client.text = title.replace(" · ", "\n")
+	var blind_open := _is_court_fabric_blind()
+	if blind_open:
+		_client.text = title.get_slice(" · ", 0) + "\n敕令布样"
+	else:
+		_client.text = title.replace(" · ", "\n")
 	if is_court:
 		_req_lbl.text = String(_order.get("desc", ""))
 	else:
@@ -1437,8 +1485,8 @@ func open_for_order(order: Dictionary, inventory: Dictionary, quality_score: flo
 		_req_lbl.text = "\n".join(desc_lines)
 	_req_lbl.tooltip_text = _req_lbl.text
 
-	# 1. 先预填五维布料规格（严格满足 材质→织法→提花→染色→绣花 及其硬性约束！）
-	var fspec := FabricSpec.spec_from_order(_order)
+	# 1. 官方布料盲样模式从素棉底样起步，玩家需对照左上角官样图自行搭配；其余订单维持预填
+	var fspec := FabricSpec.default_spec() if _is_court_fabric_blind() else FabricSpec.spec_from_order(_order)
 	_sel_material_idx = FabricSpec.find_index(FabricSpec.MATERIALS, fspec["material"], 0)
 	_sel_weave_idx = FabricSpec.find_index(FabricSpec.WEAVES, fspec["weave"], 0)
 	_sel_jacquard_idx = FabricSpec.find_index(FabricSpec.JACQUARDS, fspec["jacquard"], 0)
@@ -1486,6 +1534,21 @@ func open_for_order(order: Dictionary, inventory: Dictionary, quality_score: flo
 	_fit_to_viewport()
 	_refresh_state()
 	call_deferred("_layout_stage")
+
+
+func _is_court_fabric_blind() -> bool:
+	return String(_order.get("kind", "civilian")) == "court" and _is_fabric_order and not bool(_order.get("lesson", false))
+
+
+func apply_fabric_spec(spec: Dictionary) -> void:
+	var norm := FabricSpec.normalize(spec)
+	_sel_material_idx = FabricSpec.find_index(FabricSpec.MATERIALS, norm["material"], 0)
+	_sel_weave_idx = FabricSpec.find_index(FabricSpec.WEAVES, norm["weave"], 0)
+	_sel_jacquard_idx = FabricSpec.find_index(FabricSpec.JACQUARDS, norm["jacquard"], 0)
+	_sel_main_dye_idx = FabricSpec.find_index(DYES, norm["dye"], 0)
+	_sel_embroidery_idx = FabricSpec.find_index(FabricSpec.EMBROIDERIES, norm["embroidery"], 0)
+	_enforce_fabric_constraints()
+	_refresh_state()
 
 
 func begin_lesson(fabric: bool) -> void:
@@ -1705,7 +1768,7 @@ func _sync_fabric_shader(mat: ShaderMaterial, fspec: Dictionary, is_gold: bool, 
 	mat.set_shader_parameter("jacquard_tex", jq_tex)
 	mat.set_shader_parameter("embroidery_tex", emb_tex)
 	mat.set_shader_parameter("dye_color", d_info["color"])
-	mat.set_shader_parameter("weave_repeat", 1.0 if mat == _cloth_mat else 2.0)
+	mat.set_shader_parameter("weave_repeat", 1.0 if mat == _cloth_mat else (1.7 if mat == _req_fabric_mat else 2.0))
 	mat.set_shader_parameter("material_contrast", float(m_info["contrast"]))
 	mat.set_shader_parameter("sheen_strength", clampf(float(m_info["sheen"]) + float(w_info["sheen_add"]), 0.05, 0.95))
 	mat.set_shader_parameter("openwork_strength", float(w_info["openwork"]))
@@ -1827,8 +1890,26 @@ func _refresh_state() -> void:
 	var hand := {"cotton":"棉纱细密，柔和少光", "ramie":"竹节疏密相间，布面挺括", "silk":"丝光随褶，明暗相生"}
 	var structure := {"juan":"经纬相间", "luo":"绞经成眼，隔纱见底", "jin":"重纬显花，纹理丰厚"}
 	_cloth_note.text = hand[mat_id] + "    ·    " + structure[wv_id]
-	_sync_fabric_shader(_bolt_mat, fspec, _sel_gold, bool(ev["error_main"]))
-	_update_stage(sel, f, j_info, bool(ev["error_main"]), bool(ev["error_trim"]))
+	var blind := _is_court_fabric_blind()
+	var current_sig := JSON.stringify(fspec)
+	if blind and current_sig != _blind_last_checked_sig:
+		_blind_rejected_msg = ""
+	_sync_fabric_shader(_bolt_mat, fspec, _sel_gold, (false if blind else bool(ev["error_main"])))
+	_update_stage(sel, f, j_info, (false if blind else bool(ev["error_main"])), (false if blind else bool(ev["error_trim"])))
+	if _req_fabric_card != null:
+		_req_fabric_card.visible = blind
+		if blind:
+			var target_spec: Dictionary = FabricSpec.normalize(_order.get("req_fabric_spec", fspec))
+			_sync_fabric_shader(_req_fabric_mat, target_spec, bool(_order.get("req_gold", false)), false)
+			_req_fabric_mat.set_shader_parameter("use_bolt_mask", 0.0)
+			_req_fabric_mat.set_shader_parameter("dye_fill", 1.0)
+			_req_lbl.position = Vector2(56, 410)
+			_req_lbl.size = Vector2(246, 120)
+			_req_lbl.add_theme_font_size_override("font_size", 15)
+		else:
+			_req_lbl.position = Vector2(56, 232)
+			_req_lbl.size = Vector2(245, 290)
+			_req_lbl.add_theme_font_size_override("font_size", 18)
 
 	# 4. 左侧说明、要求清单与底栏状态
 	if _is_fabric_order:
@@ -1870,7 +1951,9 @@ func _refresh_state() -> void:
 
 	if court:
 		var qty_n := int(_order.get("batch_qty", 12))
-		if _is_fabric_order:
+		if blind:
+			_req_lbl.text = "【官府定量 · %d 匹】\n依官样图自配材质、织法、\n提花、染色与绣花。\n呈交后由礼部核验。" % qty_n
+		elif _is_fabric_order:
 			var req_spec: Dictionary = _order.get("req_fabric_spec", fspec)
 			_req_lbl.text = "【官府定量 · %d 匹】\n%s\n品质　至少 %d 分" % [qty_n, FabricSpec.format_multiline(req_spec), int(_order.get("quality_min", 65))]
 		else:
@@ -1886,10 +1969,19 @@ func _refresh_state() -> void:
 				badge,
 				int(_order.get("quality_min", 70)),
 			]
+	_req_lbl.tooltip_text = _req_lbl.text
 	var civ_ok_msg := String(ev.get("breakdown_text", ""))
 	if civ_ok_msg.is_empty():
 		civ_ok_msg = "布料与版型齐备，可交付客人"
-	_eval_lbl.text = issue if issue != "" else ("核验合礼，可落印交旨" if court else civ_ok_msg)
+	if blind:
+		if not missing.is_empty():
+			_eval_lbl.text = issue
+		elif not _blind_rejected_msg.is_empty():
+			_eval_lbl.text = _blind_rejected_msg
+		else:
+			_eval_lbl.text = "依左上角官样图自配，呈交后由礼部核验"
+	else:
+		_eval_lbl.text = issue if issue != "" else ("核验合礼，可落印交旨" if court else civ_ok_msg)
 	if _order.get("lesson", false):
 		_price.text = "官拨生丝  1 份" if _is_fabric_order else "赏银  80 两"
 		if not errors.is_empty() and missing.is_empty():
@@ -1901,17 +1993,27 @@ func _refresh_state() -> void:
 				_eval_lbl.text = "老掌柜 · " + String(errors[0])
 			issue = ""
 	_eval_lbl.tooltip_text = _eval_lbl.text
-	_eval_lbl.add_theme_color_override("font_color", COL_CINNABAR if issue != "" else COL_CARD_ACTIVE)
-	_submit_btn.text = ("仍要交旨" if not errors.is_empty() else "落印交旨") if court else "落印成交"
+	var show_err_color := (issue != "" and not blind) or (blind and (not missing.is_empty() or not _blind_rejected_msg.is_empty()))
+	_eval_lbl.add_theme_color_override("font_color", COL_CINNABAR if show_err_color else COL_CARD_ACTIVE)
+	if blind:
+		_submit_btn.text = "呈交礼部核验"
+	else:
+		_submit_btn.text = ("仍要交旨" if not errors.is_empty() else "落印交旨") if court else "落印成交"
 	if _batch:
-		_submit_btn.text = "仍要呈样" if not errors.is_empty() else "定样 · 核算用料"
-		if issue.is_empty() and court:
-			_eval_lbl.text = "样式合礼，确认排产后扣料，完工自动交付"
+		if blind:
+			_submit_btn.text = "呈交礼部核验"
+		else:
+			_submit_btn.text = "仍要呈样" if not errors.is_empty() else "定样 · 核算用料"
+			if issue.is_empty() and court:
+				_eval_lbl.text = "样式合礼，确认排产后扣料，完工自动交付"
 		_fabric_stock_lbl.text = "同款现货 %d 匹 · 本单需 %d 匹" % [BatchPlan.count_exact(_inventory["_stock"], fspec), CivilianMarketEngine.total_batch_count(_order)]
 	if _order.get("lesson", false):
 		_submit_btn.text = "请掌柜验样" if not errors.is_empty() else ("织成首匹" if _is_fabric_order else "落印交付")
 	_style_chip_btn(_submit_btn, true, not missing.is_empty() or (not court and issue != ""))
-	_seal_lbl.text = ("待修\n布样" if _is_fabric_order else "待修\n衣样") if issue != "" or not errors.is_empty() else ("御造\n合礼" if court else "物勒\n工名")
+	if blind:
+		_seal_lbl.text = "核验\n驳回" if not _blind_rejected_msg.is_empty() else "待呈\n官样"
+	else:
+		_seal_lbl.text = ("待修\n布样" if _is_fabric_order else "待修\n衣样") if issue != "" or not errors.is_empty() else ("御造\n合礼" if court else "物勒\n工名")
 
 
 func _update_stage(sel: Dictionary, f: Dictionary, j_info: Dictionary, err_main: bool, err_trim: bool) -> void:
@@ -2037,8 +2139,14 @@ func _on_submit_pressed() -> void:
 	if bool(ev["is_court"]):
 		var errs: Array = ev["ritual_errors"]
 		if not errs.is_empty():
+			if _is_court_fabric_blind():
+				_blind_last_checked_sig = JSON.stringify((ev["sel"] as Dictionary).get("fabric_spec", {}))
+				_blind_rejected_msg = "礼部核验驳回：" + String(errs[0]) + "（请对照官样重调）"
+				_refresh_state()
 			rejected_ritual.emit("礼部驳回：" + errs[0], 5.0)
 			return
+		_blind_rejected_msg = ""
+		_blind_last_checked_sig = ""
 	else:
 		if not String(ev.get("ritual_block", "")).is_empty():
 			return

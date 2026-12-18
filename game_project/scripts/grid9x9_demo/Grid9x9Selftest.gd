@@ -156,11 +156,22 @@ func _run_tests() -> void:
 	for era in range(source.ERAS.size()):
 		var cfab: Dictionary = source.ERAS[era]["court_fabric_order"]
 		desk.call("open_for_order", cfab, {"plain_cloth": 1, "colored_cloth": 1, "robe_fabric": 1, "gold_brocade": 1, "gold_thread": 1}, 85.0, era)
+		var ev_init: Dictionary = desk.call("_evaluate")
+		_assert_true(bool(ev_init["is_fabric_order"]) and desk.get("_bolt_rect").visible and not desk.get("_garment_rect").visible, "%s 进入布料匹卷模式" % cfab["title"])
+		_assert_true(desk.get("_req_fabric_card").visible and String(desk.get("_req_lbl").text).contains("依官样图") and not String(desk.get("_req_lbl").text).contains("品质　至少"), "%s 盲样模式显示左上角官样图且隐藏文字规格" % cfab["title"])
+		_assert_true(String(desk.get("_submit_btn").text) == "呈交礼部核验" and String(desk.get("_seal_lbl").text) == "待呈\n官样" and not String(desk.get("_eval_lbl").text).contains("合礼"), "%s 交付前不提示是否符合标准" % cfab["title"])
+		if era == 0:
+			var rej_count := [0]
+			var rej_cb := func(_msg: String, _pen: float): rej_count[0] += 1
+			desk.rejected_ritual.connect(rej_cb)
+			desk.call("_on_submit_pressed")
+			desk.rejected_ritual.disconnect(rej_cb)
+			_assert_true(rej_count[0] == 1 and String(desk.get("_eval_lbl").text).contains("礼部核验驳回") and String(desk.get("_seal_lbl").text) == "核验\n驳回", "盲样未搭配直接呈交时于交付阶段驳回并提示差异")
+		desk.call("apply_fabric_spec", cfab["req_fabric_spec"])
 		var ev_fab: Dictionary = desk.call("_evaluate")
-		_assert_true(bool(ev_fab["is_fabric_order"]) and desk.get("_bolt_rect").visible and not desk.get("_garment_rect").visible, "%s 进入布料匹卷模式" % cfab["title"])
-		_assert_true(ev_fab["ritual_errors"].is_empty() and not desk.get("_submit_btn").disabled, "%s 合规布料可落印交旨" % cfab["title"])
+		_assert_true(ev_fab["ritual_errors"].is_empty() and not desk.get("_submit_btn").disabled, "%s 依官样搭配合规后可呈交核验通过" % cfab["title"])
 		desk.call("_choose", "main", 0 if cfab["req_fabric_spec"]["dye"] != "plain" else 1)
-		_assert_true(not desk.call("_evaluate")["ritual_errors"].is_empty(), "%s 改错染色后被礼部识别拦截" % cfab["title"])
+		_assert_true(not desk.call("_evaluate")["ritual_errors"].is_empty(), "%s 改错染色后交付核验会被拦截" % cfab["title"])
 
 		var court: Dictionary = source.ERAS[era]["court_order"]
 		desk.call("open_for_order", court, {"robe_fabric": 1, "gold_brocade": 1, "badge": 1, "gold_badge": 1, "gold_thread": 1}, 85.0, era)

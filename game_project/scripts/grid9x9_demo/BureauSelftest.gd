@@ -168,6 +168,7 @@ func run() -> void:
 	game.inv.raw_silk = 4
 	game.inv.plant_dye = 5
 	game._open_court_fabric_desk()
+	game.desk_modal.apply_fabric_spec(game.court_fabric_order.req_fabric_spec)
 	game.desk_modal._submit_btn.pressed.emit()
 	check(press(game.modal_host.get_child(-1), "确认扣料并排产"), "官造布料可确认排产")
 	bureau.summarize()
