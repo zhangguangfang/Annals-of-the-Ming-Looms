@@ -4,6 +4,7 @@ class_name MingZhizaoDemo
 const SPEC_FILE := "res://data/grid_map_spec.json"
 const CONFIG_FILE := "res://data/ming_config.json"
 const RULES_FILE := "res://data/ming_rules_reference.json"
+const ORDER_SAMPLES_FILE := "res://data/order_samples_v1.json"
 const KIT_FILE := "res://exports/Fuyue_GridCity_BuildingKit.glb"
 const GARMENT_PANEL_FILE := "res://scripts/ui/v11_demo/GarmentDesignPanel.gd"
 const TILE_MATERIAL := preload("res://Fuyue_City/Art/Paper.gdshader")
@@ -25,7 +26,7 @@ const ERA_DATA := [
 const RESOURCE_NAMES := {
 	"cotton": "棉花", "ramie": "苎麻", "plant_dye": "草木染料", "silkworm_cocoons": "蚕茧", "gold_thread": "金线",
 	"cotton_yarn": "棉纱", "ramie_yarn": "麻纱", "cotton_cloth": "棉布", "ramie_cloth": "苎麻布", "colored_cloth": "草木染彩布",
-	"raw_silk": "生丝", "robe_fabric": "袍料", "badge": "官补", "gold_badge": "织金补", "brocade_robe_fabric": "妆花袍料", "gold_brocade_robe_fabric": "织金袍料", "garment": "待交成衣"
+	"raw_silk": "生丝", "robe_fabric": "袍料", "robe_fabric_official_blue": "官青袍料", "official_blue": "官青", "qing_liaolan": "官青", "fei_qiancao": "绯红", "badge": "官补", "gold_badge": "织金补", "brocade_robe_fabric": "妆花袍料", "gold_brocade_robe_fabric": "织金袍料", "garment": "待交成衣"
 }
 
 const BUILDING_ALIASES := {
@@ -39,6 +40,10 @@ const BUILDING_ALIASES := {
 var spec: Dictionary = {}
 var config: Dictionary = {}
 var rules: Dictionary = {}
+var order_samples: Dictionary = {}
+var practice_order: Dictionary = {}
+var first_official_sample: Dictionary = {}
+var first_civilian_sample: Dictionary = {}
 var grid_size := GRID_N
 var cell_size := CELL_M
 var build_y := BUILD_Y
@@ -88,8 +93,12 @@ var garment_job_design: Dictionary = {}
 var garment_job_material := ""
 var design_route := "civilian"
 var official_remaining := 360.0
+var official_accepted := false
 var official_failed := false
 var official_complete := false
+var practice_complete := false
+var civilian_order_accepted := false
+var sample_civilian_complete := false
 var urgent_beep_played := false
 var active_official_order: Dictionary = {}
 var active_civilian_order: Dictionary = {}
@@ -110,6 +119,9 @@ var status_text: Label
 var selection_text: Label
 var order_text: Label
 var build_buttons: Dictionary = {}
+var practice_order_button: Button
+var official_order_button: Button
+var civilian_order_button: Button
 var main_panel: Control
 var design_panel: Control
 var design_panel_script: Script
@@ -134,6 +146,14 @@ func _load_data() -> void:
 	spec = _read_json(SPEC_FILE)
 	config = _read_json(CONFIG_FILE)
 	rules = _read_json(RULES_FILE)
+	order_samples = _read_json(ORDER_SAMPLES_FILE)
+	for sample in order_samples.get("orders", []):
+		if not sample is Dictionary:
+			continue
+		match String(sample.get("id", "")):
+			"ord_practice_daopao_01": practice_order = sample.duplicate(true)
+			"ord_official_first_01": first_official_sample = sample.duplicate(true)
+			"ord_civil_nvzi_01": first_civilian_sample = sample.duplicate(true)
 	var grid: Dictionary = spec.get("grid", {})
 	grid_size = int(grid.get("size", GRID_N))
 	cell_size = float(grid.get("cell_m", CELL_M))
@@ -165,9 +185,9 @@ func _init_economy() -> void:
 	warehouse = {
 		"cotton": 0, "ramie": 0, "plant_dye": 0, "silkworm_cocoons": 0, "gold_thread": 0,
 		"cotton_yarn": 0, "ramie_yarn": 0, "cotton_cloth": 0, "ramie_cloth": 0, "colored_cloth": 0,
-		"raw_silk": 0, "robe_fabric": 0, "badge": 0, "gold_badge": 0, "brocade_robe_fabric": 0, "gold_brocade_robe_fabric": 0, "garment": 0
+		"raw_silk": 0, "robe_fabric": 0, "robe_fabric_color_batches": {"official_blue": 0}, "badge": 0, "gold_badge": 0, "brocade_robe_fabric": 0, "gold_brocade_robe_fabric": 0, "garment": 0
 	}
-	active_civilian_order = {"name": "士人冠礼 · 交领道袍", "form": "scholar_dao_robe", "payout": 36.0, "identity": "scholar"}
+	active_civilian_order = _runtime_civilian_order(first_civilian_sample)
 	_set_official_order(0)
 
 
@@ -508,7 +528,58 @@ func _set_era(index: int, show_event: bool = true) -> void:
 	_update_hud()
 
 
+func _runtime_civilian_order(sample: Dictionary) -> Dictionary:
+	if sample.is_empty():
+		return {"name": "女子常服 · 春日新服", "form": "womens_daily_attire", "payout": 6.0, "identity": "wedding"}
+	var runtime := sample.duplicate(true)
+	runtime["name"] = String(sample.get("title", "女子常服 · 春日新服"))
+	runtime["form"] = _map_sample_costume(String(sample.get("costume_id", "costume_nvzi_changfu")))
+	runtime["payout"] = float(sample.get("pricing", {}).get("base_price_liang", 6.0))
+	runtime["identity"] = "commoner"
+	runtime["sample_order"] = true
+	return runtime
+
+
+func _runtime_official_order(sample: Dictionary) -> Dictionary:
+	var runtime := sample.duplicate(true)
+	runtime["name"] = String(sample.get("title", "永乐朝会 · 五品文官服"))
+	runtime["form"] = _map_sample_costume(String(sample.get("costume_id", "costume_yuanling_bufu")))
+	runtime["rank"] = 5
+	runtime["color"] = String(sample.get("requirements", {}).get("main_color", "qing_liaolan"))
+	runtime["badge_class"] = String(sample.get("requirements", {}).get("badge_side", "civil"))
+	runtime["badge"] = "文禽边类"
+	runtime["quality"] = float(sample.get("quality_min", 60))
+	runtime["payout"] = float(sample.get("economy", {}).get("payout_liang", 8.4))
+	runtime["exam_pass"] = float(sample.get("economy", {}).get("exam_pass", 6))
+	runtime["exam_reject"] = float(sample.get("economy", {}).get("exam_reject", -3))
+	runtime["fine"] = 25.0
+	runtime["penalty"] = 20.0
+	runtime["duration"] = 360.0
+	runtime["sample_order"] = true
+	return runtime
+
+
+func _map_sample_costume(costume_id: String) -> String:
+	match costume_id:
+		"costume_daopao": return "scholar_dao_robe"
+		"costume_yuanling_bufu": return "civil_official_round_collar_robe"
+		"costume_nvzi_changfu": return "womens_daily_attire"
+		"costume_yisao": return "military_official_ye_sa"
+		"costume_zhanpao": return "military_fat_jacket"
+		"costume_nvzi_lifu": return "female_wedding_attire"
+	return costume_id
+
+
 func _set_official_order(order_index: int) -> void:
+	if order_index == 0 and not first_official_sample.is_empty():
+		active_official_order = _runtime_official_order(first_official_sample)
+		active_official_order["duration"] = 360.0
+		official_remaining = float(active_official_order["duration"])
+		official_accepted = false
+		official_failed = false
+		official_complete = false
+		urgent_beep_played = false
+		return
 	var orders := [
 		{"name": "永乐朝会 · 三品文官圆领补服", "form": "civil_official_round_collar_robe", "rank": 3, "color": "vermilion", "badge_class": "civil", "badge": "peacock", "quality": 70, "fine": 25, "penalty": 20, "duration": 360.0},
 		{"name": "景泰京营 · 武官曳撒与军袍", "form": "military_official_ye_sa", "rank": 3, "color": "vermilion", "badge_class": "military", "badge": "tiger", "quality": 75, "fine": 35, "penalty": 30, "duration": 360.0},
@@ -516,6 +587,7 @@ func _set_official_order(order_index: int) -> void:
 	]
 	active_official_order = orders[order_index]
 	official_remaining = float(active_official_order["duration"])
+	official_accepted = false
 	official_failed = false
 	official_complete = false
 	urgent_beep_played = false
@@ -573,7 +645,7 @@ func _process(delta: float) -> void:
 	_process_production(game_delta)
 	_process_garment_queue(game_delta)
 	_process_official_timer(game_delta)
-	var phase_now := _phase_for_clock()
+	var phase_now := maxi(_phase_for_clock(), 3 if official_accepted or official_complete else 1)
 	if phase_now != current_phase:
 		current_phase = phase_now
 		_update_water_glow()
@@ -662,6 +734,9 @@ func _produce_for(type_id: String, record: Dictionary, cell: Vector2i) -> void:
 				warehouse["raw_silk"] = int(warehouse["raw_silk"]) - 1
 				warehouse["plant_dye"] = int(warehouse["plant_dye"]) - 1
 				warehouse["robe_fabric"] = int(warehouse.get("robe_fabric", 0)) + 1
+				var dyed_batches: Dictionary = warehouse.get("robe_fabric_color_batches", {"qing_liaolan": 0})
+				dyed_batches["official_blue"] = int(dyed_batches.get("official_blue", 0)) + 1
+				warehouse["robe_fabric_color_batches"] = dyed_batches
 		"silk_wash":
 			if int(warehouse.get("silkworm_cocoons", 0)) > 0 and current_phase >= 3:
 				warehouse["silkworm_cocoons"] = int(warehouse["silkworm_cocoons"]) - 1
@@ -721,8 +796,18 @@ func _process_garment_queue(game_delta: float) -> void:
 
 func _complete_official_order(order: Dictionary, design: Dictionary) -> void:
 	official_complete = true
+	official_accepted = false
 	var finished_quality := float(design.get("quality", quality_current))
-	var required_quality := float(order.get("quality", 70))
+	var required_quality := float(order.get("quality_min", order.get("quality", 70)))
+	if bool(order.get("sample_order", false)):
+		var exam_gain := float(order.get("exam_pass", 6))
+		var payout := float(order.get("payout", 8.4))
+		court_performance = minf(100.0, court_performance + exam_gain)
+		ritual_reputation += float(order.get("prestige", 0))
+		silver += payout
+		_show_notice("物勒工名 · 落印交旨。拨银 %.2f 两，考成 +%d。" % [payout, int(exam_gain)], Color("f3db98"))
+		_update_hud()
+		return
 	var performance_bonus := 15.0 if finished_quality >= required_quality + 10.0 else 10.0
 	court_performance = minf(100.0, court_performance + performance_bonus)
 	ritual_reputation += 10.0
@@ -732,7 +817,7 @@ func _complete_official_order(order: Dictionary, design: Dictionary) -> void:
 
 
 func _process_official_timer(game_delta: float) -> void:
-	if official_complete or official_failed:
+	if not official_accepted or official_complete or official_failed:
 		return
 	official_remaining = maxf(0.0, official_remaining - game_delta)
 	if official_remaining <= 0.0:
@@ -758,7 +843,7 @@ func _jump_era(index: int) -> void:
 	era_elapsed = 0.0
 	year_progress = 0.0
 	_set_era(target)
-	current_phase = _phase_for_clock()
+	current_phase = maxi(_phase_for_clock(), 3 if official_accepted or official_complete else 1)
 	_update_water_glow()
 	_show_notice("演示跳至 %s；库银、建筑与仓库均已保留。" % String(_current_era()["label"]), Color("f3d78c"))
 
@@ -838,7 +923,7 @@ func _build_cost(type_id: String) -> float:
 func _unlock_phase(type_id: String) -> int:
 	var id := _canonical_type(type_id)
 	var info: Dictionary = building_types.get(id, {})
-	return int(info.get("unlock_stage", info.get("unlock_phase", 1)))
+	return int(info.get("unlock_phase", 1))
 
 
 func _handle_world_click(screen_position: Vector2, remove: bool) -> void:
@@ -1032,19 +1117,69 @@ func _notify_build_error(message: String, is_error: bool = true) -> void:
 
 
 func _open_office_panel() -> void:
+	if not official_accepted and not _accept_official_order():
+		return
 	design_route = "official"
-	_open_design_panel(_official_design_seed())
+	_open_design_panel(_official_design_seed(), active_official_order)
+
+
+func _accept_official_order() -> bool:
+	if official_complete or official_failed:
+		_show_notice("本幕敕令已结案。", Color("e4b0a2"))
+		return false
+	if era_index == 0 and not practice_complete:
+		_show_notice("先完成永乐练习单，再接受正式岁造敕令。", Color("e4b0a2"))
+		return false
+	official_accepted = true
+	if bool(active_official_order.get("sample_order", false)):
+		current_phase = maxi(current_phase, 3)
+		_update_water_glow()
+	_show_notice("朱批敕令已接。限期计时开始，逾期将罚银并重扣考成。", Color("f0d79a"))
+	_update_hud()
+	return true
+
+
+func _open_practice_order() -> void:
+	if practice_complete:
+		_show_notice("练习单已完成，可以接受正式官府岁造。", Color("d7cfab"))
+		return
+	design_route = "practice"
+	var default_form := "commoner_plain_clothes"
+	_open_design_panel({
+		"shape_id": default_form,
+		"form_id": default_form,
+		"garment_form_id": default_form,
+		"color_id": "fei_qiancao",
+		"pattern_id": "plain",
+		"badge_class": "",
+		"badge": "无补",
+		"headwear": "乌纱帽",
+		"rank": 9,
+		"identity": "民间礼俗",
+		"order_type": "民间礼俗订单"
+	}, practice_order)
 
 
 func _open_civilian_design() -> void:
+	if not civilian_order_accepted and not _accept_civilian_order():
+		return
 	design_route = "civilian"
 	var order := active_civilian_order
 	var form := String(order.get("form", "scholar_dao_robe"))
 	_open_design_panel({
 		"garment_form_id": form, "form_id": form, "shape_id": form, "form": form,
-		"color_id": "plain", "pattern_id": "plain", "badge_class": "", "badge": "无补",
-		"rank": 9, "identity": _identity_for_order(order), "order_type": "民间礼俗订单"
-	})
+		"color_id": "xuan", "pattern_id": "plain", "badge_class": "", "badge": "无补",
+		"rank": 9, "identity": "民间礼俗", "order_type": "民间礼俗订单"
+	}, order)
+
+
+func _accept_civilian_order() -> bool:
+	if sample_civilian_complete:
+		_show_notice("本样本民单已完工。", Color("e4b0a2"))
+		return false
+	civilian_order_accepted = true
+	_show_notice("已承接民间礼俗定制，可自主择料配色，裁绣完工后按契合度结算。", Color("d7cfab"))
+	return true
 
 
 func _identity_for_order(order: Dictionary) -> String:
@@ -1069,67 +1204,145 @@ func _badge_label_for_order(order: Dictionary) -> String:
 func _official_design_seed() -> Dictionary:
 	var order := active_official_order
 	return {
-		"garment_form_id": String(order.get("form", "civil_official_round_collar_robe")),
-		"form_id": String(order.get("form", "civil_official_round_collar_robe")),
-		"shape_id": String(order.get("form", "civil_official_round_collar_robe")),
-		"form": String(order.get("form", "civil_official_round_collar_robe")),
-		"color_id": String(order.get("color", "vermilion")),
-		"pattern_id": "none", "badge_class": String(order.get("badge_class", "civil")),
-		"badge_id": String(order.get("badge", "peacock")), "badge": _badge_label_for_order(order),
-		"rank": int(order.get("rank", 3)), "quality": quality_current,
-		"identity": "文官" if String(order.get("badge_class", "civil")) == "civil" else "武官",
-		"order_type": "官府敕令", "gold_thread": bool(order.get("gold", false))
+		"garment_form_id": "commoner_plain_clothes",
+		"form_id": "commoner_plain_clothes",
+		"shape_id": "commoner_plain_clothes",
+		"form": "commoner_plain_clothes",
+		"color_id": "fei_qiancao",
+		"pattern_id": "plain", "badge_class": "military",
+		"badge_id": "wu_01", "badge": "武兽样一",
+		"rank": int(order.get("rank", 5)), "quality": quality_current,
+		"identity": "文官",
+		"order_type": "官府敕令", "gold_thread": false
 	}
 
 
-func _open_design_panel(design: Dictionary) -> void:
+func _open_design_panel(design: Dictionary, order: Dictionary = {}) -> void:
 	if design_panel == null:
 		_notify_build_error("衣冠设计台尚未准备完成。")
 		return
 	if design_panel.has_method("open_panel"):
 		if design_panel.has_method("set_material_inventory"):
-			design_panel.call("set_material_inventory", _panel_material_inventory(), current_phase)
+			design_panel.call("set_material_inventory", _panel_material_inventory(design_route), current_phase)
 		if design_panel.has_method("set_market_context"):
-			design_panel.call("set_market_context", float(active_civilian_order.get("payout", 36.0)), [1.0, 1.08, 1.15][era_index])
+			var pricing: Dictionary = order.get("pricing", {})
+			design_panel.call("set_market_context", float(pricing.get("base_price_liang", order.get("payout", 6.0))), float(pricing.get("era_trend", 1.05)))
+		if design_panel.has_method("set_order_catalog_filters"):
+			design_panel.call("set_order_catalog_filters", _panel_order_options(order.get("options", {})), {})
 		if design_panel.has_method("set_order_context"):
-			var order: Dictionary = active_official_order if design_route == "official" else active_civilian_order
 			design_panel.call("set_order_context", _design_order_requirements(order), int(warehouse.get("gold_thread", 0)) > 0)
 		design_panel.call("open_panel", design)
 
 
-func _panel_material_inventory() -> Dictionary:
+func _panel_material_inventory(route: String = "") -> Dictionary:
 	var material_ids := ["cotton_cloth", "ramie_cloth", "colored_cloth", "robe_fabric", "brocade_robe_fabric", "gold_brocade_robe_fabric"]
 	var result: Dictionary = {}
 	for material_id in material_ids:
 		result[material_id] = {
 			"quantity": int(warehouse.get(material_id, 0)),
-			"quality": roundi(quality_current)
+			"quality": roundi(quality_current),
+			"base_value": 10.0 if material_id in ["cotton_cloth", "ramie_cloth", "colored_cloth"] else 20.0
 		}
+	if route == "practice":
+		result["cotton_cloth"]["quantity"] = 1
 	return result
 
 
 func _design_order_requirements(order: Dictionary) -> Dictionary:
+	var checks: Array = order.get("checks", ["costume", "main_color", "badge_side"])
+	var requirements: Dictionary = order.get("requirements", {})
 	return {
 		"order_type": design_route,
-		"garment_form_id": String(order.get("form", "")),
-		"rank": int(order.get("rank", 0)),
-		"required_color_id": String(order.get("color", "")),
-		"required_badge_id": String(order.get("badge", "")),
-		"required_badge_class": String(order.get("badge_class", "")),
+		"garment_form_id": _map_sample_costume(String(order.get("costume_id", ""))) if order.has("costume_id") else String(order.get("form", "")),
+		"rank": int(order.get("rank", 0)) if "rank" in checks else 0,
+		"required_color_id": String(requirements.get("main_color", order.get("color", ""))) if "main_color" in checks else "",
+		"required_badge_class": String(requirements.get("badge_side", order.get("badge_class", ""))) if "badge_side" in checks else "",
+		"required_headwear_id": String(requirements.get("headwear", "")) if "headwear" in checks else "",
+		"checks": checks,
+		"pricing": order.get("pricing", {}),
+		"preferences": order.get("preferences", {}),
+		"customer": order.get("customer", ""),
 		"requires_gold_thread": bool(order.get("gold", false)),
-		"minimum_quality": float(order.get("quality", 0)),
+		"minimum_quality": float(order.get("quality_min", order.get("quality", 0))),
 		"era_index": era_index
 	}
 
 
+func _panel_order_options(source: Variant) -> Dictionary:
+	var result: Dictionary = source.duplicate(true) if source is Dictionary else {}
+	if result.has("fabrics"):
+		var mapped: Array = []
+		for item in result["fabrics"]:
+			var token := String(item)
+			match token:
+				"cotton_plain": mapped.append("cotton_cloth")
+				"su_chou", "robe_silk": mapped.append("robe_fabric")
+				"an_hua_ling": mapped.append("brocade_robe_fabric")
+				_: mapped.append(token)
+		result["fabrics"] = mapped
+	return result
+
+
 func _on_design_confirmed(design: Dictionary) -> void:
-	if design_route == "official":
+	if design_route == "practice":
+		_process_practice_design(design)
+	elif design_route == "official":
 		_process_official_design(design)
 	else:
 		_process_civilian_design(design)
 
 
+func _process_practice_design(design: Dictionary) -> void:
+	if practice_complete:
+		return
+	var checks: Array = practice_order.get("checks", ["costume", "main_color", "headwear"])
+	var requirements: Dictionary = practice_order.get("requirements", {})
+	var expected_form := _map_sample_costume(String(practice_order.get("costume_id", "costume_daopao")))
+	var actual_form := String(design.get("garment_form_id", design.get("shape_id", "")))
+	if "costume" in checks and actual_form != expected_form:
+		_show_notice("练习判卷未过：请按订单改为士人交领道袍。未影响经营数值。", Color("e4b0a2"))
+		return
+	if "main_color" in checks and not _sample_color_matches(design, String(requirements.get("main_color", "songhua"))):
+		_show_notice("练习判卷未过：订单要求松花色。未影响经营数值。", Color("e4b0a2"))
+		return
+	if "headwear" in checks and not _sample_headwear_matches(design, String(requirements.get("headwear", "pingdingjin"))):
+		_show_notice("练习判卷未过：订单要求四方平定巾。未影响经营数值。", Color("e4b0a2"))
+		return
+	practice_complete = true
+	_show_notice("练习单判卷通过。库存、库银、考成与声望均未变化。现在可接受永乐岁造敕令。", Color("d9e9c2"))
+	_update_hud()
+
+
+func _sample_color_matches(design: Dictionary, sample_color: String) -> bool:
+	var aliases := {
+		"songhua": ["songhua", "松花绿", "松花"],
+		"su_bai": ["su_bai", "plain", "plain_white", "素白", "素色"],
+		"fei_qiancao": ["fei_qiancao", "vermilion", "scarlet_feihong", "茜绯", "绯红"],
+		"qing_liaolan": ["qing_liaolan", "official_blue", "azure_qing", "官青", "青蓼蓝"],
+		"ouhe": ["ouhe", "藕荷"],
+		"xuan": ["xuan", "black", "deep_black_xuan", "玄色", "玄"]
+	}
+	var accepted: Array = aliases.get(sample_color, [sample_color])
+	var selected := [String(design.get("color_id", "")), String(design.get("color_name", ""))]
+	for value in accepted:
+		if selected.has(String(value)):
+			return true
+	return false
+
+
+func _sample_headwear_matches(design: Dictionary, sample_headwear: String) -> bool:
+	var name := String(design.get("headwear", ""))
+	if sample_headwear == "pingdingjin":
+		return name in ["pingdingjin", "平定巾", "四方平定巾"]
+	if sample_headwear == "wushamao":
+		return name in ["wushamao", "乌纱帽"]
+	return name == sample_headwear
+
+
 func _process_civilian_design(design: Dictionary) -> void:
+	if not civilian_order_accepted or sample_civilian_complete:
+		_show_notice("当前没有可制作的民间订单。", Color("e4b0a2"))
+		return
 	if garment_job_remaining >= 0.0:
 		_show_notice("裁绣坊正在赶制上一件衣服，请稍候。", Color("e4b0a2"))
 		return
@@ -1137,6 +1350,10 @@ func _process_civilian_design(design: Dictionary) -> void:
 		_show_notice("须先建裁绣成衣坊。", Color("e4b0a2"))
 		return
 	var fabric_key := String(design.get("material_id", ""))
+	if fabric_key == "su_chou" or fabric_key == "robe_silk":
+		fabric_key = "robe_fabric"
+	elif fabric_key == "cotton_plain":
+		fabric_key = "cotton_cloth"
 	if fabric_key == "dyed_cloth":
 		fabric_key = "colored_cloth"
 	if fabric_key.is_empty():
@@ -1158,31 +1375,51 @@ func _process_official_design(design: Dictionary) -> void:
 	if garment_job_remaining >= 0.0:
 		_show_notice("裁绣坊正在赶制上一件衣服，请稍候。", Color("e4b0a2"))
 		return
+	if not official_accepted:
+		_show_notice("先接受朱批敕令，正式限期才会开始。", Color("e4b0a2"))
+		return
 	if official_complete or official_failed:
 		_show_notice("当前敕令已结案。", Color("e4b0a2"))
 		return
 	var order := active_official_order
-	var expected_form := String(order.get("form", ""))
+	var checks: Array = order.get("checks", ["costume", "main_color", "badge_side"])
+	var requirements: Dictionary = order.get("requirements", {})
+	var expected_form := _map_sample_costume(String(order.get("costume_id", ""))) if order.has("costume_id") else String(order.get("form", ""))
 	var actual_form := String(design.get("garment_form_id", design.get("form", "")))
-	if actual_form != expected_form:
+	if "costume" in checks and actual_form != expected_form:
+		court_performance = maxf(0.0, court_performance + float(order.get("exam_reject", -3)))
 		_show_notice("礼部核验未过：形制与敕令不符。请改作%s。" % _form_name({"form": expected_form}), Color("e4b0a2"))
+		_update_hud()
 		return
-	var selected_rank := int(design.get("rank", 0))
-	var selected_color := String(design.get("color_id", design.get("color", "")))
-	var selected_badge := String(design.get("badge_id", design.get("badge", "")))
-	if selected_rank != int(order.get("rank", 3)) or selected_color != String(order.get("color", "vermilion")) or selected_badge != String(order.get("badge", "")):
-		court_performance = maxf(0.0, court_performance - float(config.get("official_order_failure", {}).get("rejection_performance_penalty", 3)))
-		_show_notice("礼部驳回：品级、正色或补子不符，考成已扣。", Color("e4b0a2"))
+	if "main_color" in checks and not _sample_color_matches(design, String(requirements.get("main_color", order.get("color", "")))):
+		court_performance = maxf(0.0, court_performance + float(order.get("exam_reject", -3)))
+		_show_notice("礼部驳回：五品官袍色应为官青，考成 −3。", Color("e4b0a2"))
+		_update_hud()
+		return
+	if "badge_side" in checks and String(design.get("badge_side", design.get("badge_class", ""))) != String(requirements.get("badge_side", order.get("badge_class", "civil"))):
+		court_performance = maxf(0.0, court_performance + float(order.get("exam_reject", -3)))
+		_show_notice("礼部驳回：文官当用文禽边类补子，考成 −3。", Color("e4b0a2"))
+		_update_hud()
 		return
 	var design_quality := float(design.get("quality", quality_current))
-	if design_quality < float(order.get("quality", 70)):
+	var required_quality := float(order.get("quality_min", order.get("quality", 70)))
+	if design_quality < required_quality:
 		_show_notice("品质不足：当前 %d，敕令要求 ≥%d。" % [roundi(design_quality), int(order.get("quality", 70))], Color("e4b0a2"))
 		return
-	var fabric := "gold_brocade_robe_fabric" if bool(order.get("gold", false)) else "robe_fabric"
+	var fabric := String(design.get("material_id", "robe_fabric"))
+	if fabric == "su_chou": fabric = "robe_fabric"
+	if fabric == "robe_silk": fabric = "robe_fabric"
+	var color_id := String(design.get("color_id", ""))
+	var dyed_batches: Dictionary = warehouse.get("robe_fabric_color_batches", {})
+	if int(dyed_batches.get(color_id, 0)) <= 0:
+		_show_notice("仓库没有%s袍料批次。请先用练丝与染色工序备料。" % _resource_name(color_id), Color("e4b0a2"))
+		return
 	if int(warehouse.get(fabric, 0)) <= 0 or int(warehouse.get("badge", 0)) <= 0:
 		_show_notice("官单需袍料与对应补子，请配置练丝、织机与裁绣产线。", Color("e4b0a2"))
 		return
 	warehouse[fabric] = int(warehouse[fabric]) - 1
+	dyed_batches[color_id] = int(dyed_batches.get(color_id, 0)) - 1
+	warehouse["robe_fabric_color_batches"] = dyed_batches
 	warehouse["badge"] = int(warehouse["badge"]) - 1
 	if bool(order.get("gold", false)) and int(warehouse.get("gold_thread", 0)) > 0:
 		warehouse["gold_thread"] = int(warehouse["gold_thread"]) - 1
@@ -1196,27 +1433,66 @@ func _process_official_design(design: Dictionary) -> void:
 
 
 func _deliver_civilian_order(order: Dictionary, design: Dictionary, material_id: String) -> void:
-	var quality_factor := float(design.get("quality_multiplier", clampf(float(design.get("quality", quality_current)) / 70.0, 0.8, 1.45)))
-	var fit := float(design.get("customer_fit", 1.2))
-	var fashion := float(design.get("era_fashion_multiplier", [1.0, 1.08, 1.15][era_index]))
-	var price := float(design.get("estimated_price", float(order.get("payout", 36.0)) * fit * quality_factor * fashion))
+	var pricing: Dictionary = order.get("pricing", {})
+	var preferences: Dictionary = order.get("preferences", {})
+	var price: float
+	var prestige_gain := 2.0
+	if bool(order.get("sample_order", false)):
+		var costume_fit := float(pricing.get("fit_match", {}).get("costume", 1.25)) if String(design.get("shape_id", "")) == String(order.get("form", "")) else 1.0
+		var color_fit := float(pricing.get("fit_mismatch", {}).get("color", 0.85))
+		if _sample_color_in(String(design.get("color_id", "")), preferences.get("colors", [])):
+			color_fit = float(pricing.get("fit_match", {}).get("color", 1.15))
+		var expected_fabric := String(preferences.get("fabric", "su_chou"))
+		var selected_fabric := "su_chou" if material_id in ["robe_fabric", "su_chou", "robe_silk"] else ("cotton_plain" if material_id in ["cotton_cloth", "cotton_plain"] else material_id)
+		var fabric_fit := float(pricing.get("fit_mismatch", {}).get("fabric", 0.90))
+		if _sample_material_matches(selected_fabric, expected_fabric):
+			fabric_fit = float(pricing.get("fit_match", {}).get("fabric", 1.10))
+		var bounds: Array = pricing.get("fit_clamp", [0.6, 1.6])
+		var fit := clampf(costume_fit * color_fit * fabric_fit, float(bounds[0]), float(bounds[1]))
+		var quality := float(design.get("quality", quality_current))
+		var quality_factor := 0.75 + quality * 0.007
+		var fashion := float(pricing.get("era_trend", 1.05))
+		price = snappedf(float(pricing.get("base_price_liang", 6.0)) * fit * quality_factor * fashion, 0.01)
+		var prestige_rule: Dictionary = pricing.get("prestige_rule", {})
+		prestige_gain = float(prestige_rule.get("prestige", 3)) if quality >= float(prestige_rule.get("quality_gte", 75)) else 0.0
+		sample_civilian_complete = true
+		civilian_order_accepted = false
+	else:
+		var quality_factor := float(design.get("quality_multiplier", clampf(float(design.get("quality", quality_current)) / 70.0, 0.8, 1.45)))
+		var fit := float(design.get("customer_fit", 1.2))
+		var fashion := float(design.get("era_fashion_multiplier", [1.0, 1.08, 1.15][era_index]))
+		price = float(design.get("estimated_price", float(order.get("payout", 36.0)) * fit * quality_factor * fashion))
 	silver += price
-	ritual_reputation += 2.0
+	ritual_reputation += prestige_gain
 	civilian_order_index += 1
-	_show_notice("民单成交：%s +%s 两，礼序声望 +2。" % [_resource_name(material_id), _silver_text(price)], Color("f1ddb0"))
+	_show_notice("民单成交：%s +%.2f 两%s。" % [_resource_name(material_id), price, "，礼序声望 +%d" % int(prestige_gain) if prestige_gain > 0.0 else ""], Color("f1ddb0"))
 	var next_orders := [
 		{"name": "士人冠礼 · 交领道袍", "form": "scholar_dao_robe", "payout": 43.0, "identity": "scholar"},
 		{"name": "百姓四时 · 素布衣", "form": "commoner_plain_clothes", "payout": 31.0, "identity": "commoner"},
 		{"name": "良家昏礼 · 亲迎吉服", "form": "female_wedding_attire", "payout": 54.0, "identity": "wedding"},
 	]
-	active_civilian_order = next_orders[civilian_order_index % next_orders.size()]
+	active_civilian_order = {} if bool(order.get("sample_order", false)) else next_orders[civilian_order_index % next_orders.size()]
 	_update_hud()
+
+
+func _sample_color_in(color_id: String, options: Array) -> bool:
+	for option in options:
+		if _sample_color_matches({"color_id": color_id, "color_name": ""}, String(option)):
+			return true
+	return false
+
+
+func _sample_material_matches(selected: String, expected: String) -> bool:
+	if selected == expected:
+		return true
+	return selected in ["su_chou", "robe_fabric", "robe_silk"] and expected in ["su_chou", "robe_fabric", "robe_silk"]
 
 
 func _fail_official_order() -> void:
 	if official_failed or official_complete:
 		return
 	official_failed = true
+	official_accepted = false
 	var penalty := float(active_official_order.get("penalty", 20))
 	var fine := float(active_official_order.get("fine", 25))
 	court_performance = maxf(0.0, court_performance - penalty)
@@ -1445,9 +1721,9 @@ func _build_right_panel() -> void:
 	order_text = _label(box, "", 14, Color("e8e1d1"))
 	selection_text = _label(box, "点击作坊查看运行状态。", 13, Color("bfc5b0"))
 	selection_text.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_button(box, "应市制作", func(): _open_civilian_design())
-	_button(box, "设计民间礼服", func(): _open_civilian_design())
-	_button(box, "打开官府敕令", func(): _open_office_panel())
+	practice_order_button = _button(box, "练习单 · 试制道袍", func(): _open_practice_order())
+	official_order_button = _button(box, "接受朱批岁造敕令", func(): _open_office_panel())
+	civilian_order_button = _button(box, "承接女子常服民单", func(): _open_civilian_design())
 	_label(box, "操作", 15, Color("d1bb89"))
 	_label(box, "左键落建造 · 右键拆除\n中键拖动镜头 · 滚轮缩放\nR 旋转建筑 · Ctrl+Shift+1/2/3 跳幕", 12, Color("c7c8b9"))
 
@@ -1575,7 +1851,7 @@ func _selection_description(cell: Vector2i, record: Dictionary) -> String:
 func _warehouse_string() -> String:
 	var ids := ["cotton", "ramie"]
 	if current_phase >= 2: ids.append("plant_dye")
-	if current_phase >= 3: ids.append_array(["silkworm_cocoons", "raw_silk", "robe_fabric", "badge"])
+	if current_phase >= 3: ids.append_array(["silkworm_cocoons", "raw_silk", "robe_fabric", "robe_fabric_official_blue", "badge"])
 	if current_phase >= 4: ids.append_array(["gold_thread", "brocade_robe_fabric", "gold_brocade_robe_fabric", "gold_badge"])
 	ids.append_array(["cotton_cloth", "ramie_cloth", "colored_cloth", "garment"])
 	var lines: Array[String] = []
@@ -1596,20 +1872,32 @@ func _update_hud() -> void:
 	warehouse_text.text = _warehouse_string()
 	var civilian_order := active_civilian_order
 	var official_order := active_official_order
-	order_text.text = "民间礼单\n%s\n估值 %d 两 · 自主设计后交付\n\n官府敕令\n%s\n%s" % [String(civilian_order.get("name", "待接礼单")), int(civilian_order.get("payout", 36.0)), String(official_order.get("name", _current_official_name())), "已结案" if official_complete else ("已逾期，问责中" if official_failed else "限期 %s" % _remaining_clock())]
-	task_text.text = "%s  ·  要求：%s／%d品／%s／%s补／品质≥%d  ·  剩余 %s" % [String(official_order.get("name", "官府敕令")), _form_name({"form": official_order.get("form", "")}), int(official_order.get("rank", 3)), _resource_name(String(official_order.get("color", "vermilion"))), String(official_order.get("badge", "")), int(official_order.get("quality", 70)), _remaining_clock()]
+	var civilian_state := "已完工" if sample_civilian_complete else ("待承接" if not civilian_order_accepted else "裁绣中" if garment_job_route == "civilian" else "已承接")
+	var civilian_price := float(civilian_order.get("pricing", {}).get("base_price_liang", civilian_order.get("payout", 0.0)))
+	var official_state := "已结案" if official_complete else ("已逾期，问责中" if official_failed else ("限期 " + _remaining_clock() if official_accepted else "待承接 · 接单后启计"))
+	order_text.text = "民间礼单\n%s\n基价 %.1f 两 · %s\n\n官府敕令\n%s\n%s" % [String(civilian_order.get("name", "本幕民间订单已结")), civilian_price, civilian_state, String(official_order.get("name", _current_official_name())), official_state]
+	task_text.text = "%s  ·  要求：%s／%s／文禽补／品质≥%d  ·  %s" % [String(official_order.get("name", "官府敕令")), _form_name({"form": official_order.get("form", "")}), _resource_name(String(official_order.get("color", "qing_liaolan"))), int(official_order.get("quality_min", official_order.get("quality", 70))), official_state]
 	var max_time := float(official_order.get("duration", 360.0))
-	task_progress.value = 100.0 * official_remaining / maxf(max_time, 1.0)
-	if official_remaining <= max_time * 0.25 and not official_complete:
+	task_progress.value = 100.0 * official_remaining / maxf(max_time, 1.0) if official_accepted else 100.0
+	if official_accepted and official_remaining <= max_time * 0.25 and not official_complete:
 		var pulse := 0.82 + 0.18 * (0.5 + 0.5 * sin(run_elapsed * 6.5))
 		task_panel.modulate = Color(1.0, pulse, pulse)
 	else:
 		task_panel.modulate = Color.WHITE
 	var remaining_worker := artisans - assigned_artisans
 	status_text.text = "剩余匠人 %d · 旋转 R · 拆除右键\n民单先由裁绣坊制成，再自动交付。" % remaining_worker
+	if is_instance_valid(practice_order_button):
+		practice_order_button.disabled = practice_complete
+		practice_order_button.text = "练习单 · 已通过" if practice_complete else "练习单 · 试制道袍"
+	if is_instance_valid(official_order_button):
+		official_order_button.disabled = official_complete or official_failed
+		official_order_button.text = "打开官单设计台" if official_accepted else "接受朱批岁造敕令"
+	if is_instance_valid(civilian_order_button):
+		civilian_order_button.disabled = sample_civilian_complete
+		civilian_order_button.text = "女子常服 · 已完工" if sample_civilian_complete else ("继续民单画样" if civilian_order_accepted else "承接女子常服民单")
 	for type_id in build_buttons:
 		var info: Dictionary = building_types[type_id]
-		var level := int(info.get("unlock_stage", info.get("unlock_phase", 1)))
+		var level := int(info.get("unlock_phase", 1))
 		build_buttons[type_id].disabled = level > current_phase or (String(type_id) == "jacquard_loom" and current_phase < 4)
 		if String(type_id) == selected_type:
 			build_buttons[type_id].modulate = Color("f3dda6")

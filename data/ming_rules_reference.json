@@ -51,6 +51,10 @@
       "9": {"id": "seahorse", "label": "海马"}
     }
   },
+  "headwear_table": [
+    {"id": "pingdingjin", "name": "四方平定巾"},
+    {"id": "wushamao", "name": "乌纱帽"}
+  ],
   "garment_forms": {
     "civil_official_round_collar_robe": {
       "label": "文官圆领补服",

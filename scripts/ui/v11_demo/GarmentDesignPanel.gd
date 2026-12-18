@@ -25,6 +25,10 @@ const FALLBACK_SHAPES := [
 ]
 
 const FALLBACK_COLORS := [
+	{"id": "songhua", "name": "松花绿", "hex": "#8b9960", "forbidden": false},
+	{"id": "su_bai", "name": "素白", "hex": "#e8dfc9", "forbidden": false},
+	{"id": "fei_qiancao", "name": "茜绯", "hex": "#a63d35", "forbidden": false},
+	{"id": "ouhe", "name": "藕荷", "hex": "#c8a7b8", "forbidden": false},
 	{"id": "plain_white", "name": "素白", "hex": "#e8dfc9", "forbidden": false},
 	{"id": "scarlet_feihong", "name": "绯红", "hex": "#9e2a22", "forbidden": false},
 	{"id": "azure_qing", "name": "官青", "hex": "#223a52", "forbidden": false},
@@ -42,10 +46,25 @@ const FALLBACK_MOTIFS := [
 	{"id": "plain", "name": "素面", "forbidden": false},
 	{"id": "cloud", "name": "云气纹", "forbidden": false},
 	{"id": "branch_flower", "name": "缠枝花纹", "forbidden": false},
-	{"id": "sea_cliff", "name": "海水江崖纹", "forbidden": false}
+	{"id": "sea_cliff", "name": "海水江崖纹", "forbidden": false},
+	{"id": "small_lotus", "name": "小莲花纹", "forbidden": false}
 ]
 const FORBIDDEN_COLOR_GROUPS := [["imperial_yellow", "明黄", "明黄色"]]
 const FORBIDDEN_MOTIF_GROUPS := [["dragon", "dragon_motif", "five_clawed_dragon", "fiveclaweddragon", "五爪龙", "五爪龙纹", "龙纹"]]
+const COLOR_ALIAS_GROUPS := [
+	["songhua", "松花绿", "松花"],
+	["su_bai", "plain", "plain_white", "素白", "素色", "素白色"],
+	["fei_qiancao", "vermilion", "scarlet_feihong", "绯红", "茜绯", "茜草绯", "绯色"],
+	["qing_liaolan", "official_blue", "azure_qing", "官青", "青蓼蓝", "蓼蓝"],
+	["ouhe", "藕荷"],
+	["xuan", "black", "deep_black_xuan", "玄", "玄色"]
+]
+const MATERIAL_ALIAS_GROUPS := [
+	["cotton_plain", "cotton_cloth", "棉布", "素棉布"],
+	["su_chou", "robe_fabric", "robe_silk", "官用袍料", "素绸", "生丝袍料"],
+	["an_hua_ling", "brocade_robe_fabric", "暗花绫", "暗花袍料"],
+	["gold_brocade_robe_fabric", "织金袍料"]
+]
 const MATERIAL_CATALOG := [
 	{"id": "cotton_cloth", "name": "棉布", "phase": 1},
 	{"id": "ramie_cloth", "name": "苎麻布", "phase": 1},
@@ -67,6 +86,12 @@ var reference: Dictionary = {}
 var forbidden_color_keys: Array[String] = []
 var forbidden_motif_keys: Array[String] = []
 var order_requirements: Dictionary = {}
+var has_sample_checks := false
+var sample_check_keys: Array[String] = []
+var order_pricing: Dictionary = {}
+var order_preferences: Dictionary = {}
+var order_catalog_options: Dictionary = {}
+var order_catalog_checks: Dictionary = {}
 var material_quality := -1
 var gold_thread_available := false
 var market_base_value := -1.0
@@ -78,7 +103,11 @@ var material_entries: Array[Dictionary] = []
 var shape_entries: Array[Dictionary] = []
 var color_entries: Array[Dictionary] = []
 var badge_entries: Array[String] = []
+var badge_catalog_entries: Array[Dictionary] = []
 var headwear_entries: Array[String] = []
+var headwear_catalog_entries: Array[Dictionary] = []
+var order_headwear_entries: Array[Dictionary] = []
+var headwear_ids_by_name: Dictionary = {}
 var belt_entries: Array[String] = []
 var motif_entries: Array[Dictionary] = []
 var rank_rows: Dictionary = {}
@@ -134,6 +163,10 @@ func get_design() -> Dictionary:
 ## required_badge_id, requires_gold_thread, and minimum_quality.
 func set_order_context(requirements: Dictionary, has_gold_thread: bool = false) -> void:
 	order_requirements = requirements.duplicate(true)
+	has_sample_checks = requirements.has("checks")
+	sample_check_keys.assign(_normalize_check_names(requirements.get("checks", [])))
+	order_pricing = requirements.get("pricing", {}).duplicate(true) if requirements.get("pricing", {}) is Dictionary else {}
+	order_preferences = requirements.get("preferences", {}).duplicate(true) if requirements.get("preferences", {}) is Dictionary else {}
 	current_era_index = clampi(int(requirements.get("era_index", 0)), 0, 2)
 	gold_thread_available = has_gold_thread
 	if is_instance_valid(gold_thread_toggle):
@@ -142,6 +175,52 @@ func set_order_context(requirements: Dictionary, has_gold_thread: bool = false) 
 			gold_thread_toggle.button_pressed = false
 	if is_instance_valid(shape_select):
 		_rebuild_shape_options()
+	if is_instance_valid(customer_select):
+		var customer_id := str(requirements.get("customer", ""))
+		if customer_id in ["mingfu", "富户女眷"]:
+			_select_item(customer_select, "富户女眷")
+			_select_item(role_select, "民间礼俗")
+	if is_instance_valid(order_select):
+		var order_kind := str(requirements.get("type", requirements.get("order_type", "")))
+		if order_kind == "official" or order_kind == "官府敕令":
+			_select_item(order_select, "官府敕令")
+		elif order_kind in ["practice", "civilian", "民间礼俗订单"]:
+			_select_item(order_select, "民间礼俗订单")
+	_refresh_design()
+
+
+func _normalize_check_names(source: Variant) -> Array[String]:
+	var result: Array[String] = []
+	if source is Array:
+		for item in source:
+			var check_name := str(item.get("id", item.get("key", ""))) if item is Dictionary else str(item)
+			if check_name != "" and not result.has(check_name):
+				result.append(check_name)
+	elif source is Dictionary:
+		for key in source.keys():
+			if bool(source[key]) and not result.has(str(key)):
+				result.append(str(key))
+	elif source is String and source != "":
+		result.append(source)
+	return result
+
+
+## Set per-order choice pools and additional allowed-value checks.
+## `options` accepts color_ids/colors, material_ids/materials (also fabric_ids),
+## badge_ids/badges, and headwear_ids/headwear. `checks` may add whitelist keys
+## and is intersected with `options` when both provide a pool. Required values
+## stay visible as possible answers so the controller can grade attempts. Values
+## may be IDs, labels, or records with id/name/label. Empty maps clear filtering.
+func set_order_catalog_filters(options: Dictionary, checks: Dictionary = {}) -> void:
+	order_catalog_options = options.duplicate(true)
+	order_catalog_checks = checks.duplicate(true)
+	order_headwear_entries.assign(_normalize_order_headwear(options.get("headwear", [])))
+	for entry in order_headwear_entries:
+		var entry_id := str(entry.get("id", ""))
+		var entry_name := str(entry.get("name", entry_id))
+		if entry_id != "":
+			headwear_ids_by_name[entry_name] = entry_id
+	_rebuild_order_catalog_options()
 	_refresh_design()
 
 
@@ -201,27 +280,29 @@ func _load_reference() -> void:
 		forbidden_color_source = forbidden_designs.get("colors", [])
 	if forbidden_motif_source == null:
 		forbidden_motif_source = forbidden_designs.get("patterns", [])
-	forbidden_color_keys = _string_list(forbidden_color_source)
-	forbidden_motif_keys = _string_list(forbidden_motif_source)
+	forbidden_color_keys.assign(_string_list(forbidden_color_source))
+	forbidden_motif_keys.assign(_string_list(forbidden_motif_source))
 
-	shape_entries = _normalize_shapes(shape_source)
-	color_entries = _normalize_colors(dye_source)
+	shape_entries.assign(_normalize_shapes(shape_source))
+	color_entries.assign(_normalize_colors(dye_source))
 	if reference.has("rank_colors") and reference.has("badge_catalog"):
 		_build_rank_index_from_catalogs(reference.get("rank_colors", {}), reference.get("badge_catalog", {}))
-		badge_entries = _extract_catalog_badges(reference.get("badge_catalog", {}))
+		badge_entries.assign(_extract_catalog_badges(reference.get("badge_catalog", {})))
 	else:
 		_build_rank_index(ranks_source)
-		badge_entries = _extract_badges(ranks_source)
-	headwear_entries = _normalize_names(headwear_source)
-	belt_entries = _normalize_names(belt_source)
+		badge_entries.assign(_extract_badges(ranks_source))
+	headwear_entries.assign(_normalize_names(headwear_source))
+	headwear_ids_by_name = _normalize_name_ids(headwear_source)
+	belt_entries.assign(_normalize_names(belt_source))
 	if belt_entries.is_empty():
-		belt_entries = _extract_belts(ranks_source)
-	motif_entries = _normalize_motifs(motif_source, forbidden_motif_keys)
+		belt_entries.assign(_extract_belts(ranks_source))
+	motif_entries.assign(_normalize_motifs(motif_source, forbidden_motif_keys))
 	_mark_forbidden_colors(forbidden_color_keys)
 	accessories_are_placeholders = headwear_entries.is_empty() or belt_entries.is_empty()
 	if headwear_entries.is_empty():
 		for fallback_headwear: String in FALLBACK_HEADWEAR:
 			headwear_entries.append(fallback_headwear)
+	_build_headwear_catalog_entries()
 	if belt_entries.is_empty():
 		for fallback_belt: String in FALLBACK_BELTS:
 			belt_entries.append(fallback_belt)
@@ -243,16 +324,16 @@ func _load_reference() -> void:
 func _build_catalogs() -> void:
 	_build_material_entries()
 	if shape_entries.size() < 5:
-		shape_entries = []
+		shape_entries.clear()
 		for shape in FALLBACK_SHAPES:
 			shape_entries.append(shape.duplicate(true))
 	if color_entries.size() < 4:
-		color_entries = []
+		color_entries.clear()
 		for color in FALLBACK_COLORS:
 			color_entries.append(color.duplicate(true))
 	if badge_entries.is_empty():
-		for fallback_badge: Dictionary in FALLBACK_BADGES:
-			badge_entries.append(fallback_badge.duplicate(true))
+		for fallback_badge: String in FALLBACK_BADGES:
+			badge_entries.append(fallback_badge)
 	if headwear_entries.is_empty():
 		for fallback_headwear: String in FALLBACK_HEADWEAR:
 			headwear_entries.append(fallback_headwear)
@@ -262,17 +343,139 @@ func _build_catalogs() -> void:
 	if motif_entries.is_empty():
 		for motif in FALLBACK_MOTIFS:
 			motif_entries.append(motif.duplicate(true))
+	_add_sample_color_fallbacks()
+	_add_sample_motif_fallback()
 	var allowed_colors: Array[Dictionary] = []
 	for color in color_entries:
 		if not _is_forbidden_design_entry(color, forbidden_color_keys, "color"):
 			allowed_colors.append(color)
-	color_entries = allowed_colors
+	color_entries.assign(allowed_colors)
 	var allowed_motifs: Array[Dictionary] = []
 	for motif in motif_entries:
 		if not _is_forbidden_design_entry(motif, forbidden_motif_keys, "motif"):
 			allowed_motifs.append(motif)
-	motif_entries = allowed_motifs
+	motif_entries.assign(allowed_motifs)
 	_add_missing_shapes()
+	_build_badge_catalog_entries()
+
+
+func _add_sample_color_fallbacks() -> void:
+	var additions: Array[Dictionary] = [
+		{"id": "songhua", "name": "松花绿", "hex": "#8b9960", "forbidden": false},
+		{"id": "su_bai", "name": "素白", "hex": "#e8dfc9", "forbidden": false},
+		{"id": "fei_qiancao", "name": "茜绯", "hex": "#a63d35", "forbidden": false},
+		{"id": "ouhe", "name": "藕荷", "hex": "#c8a7b8", "forbidden": false}
+	]
+	for addition in additions:
+		var exists := false
+		for entry in color_entries:
+			if str(entry.get("id", "")) == str(addition.id) or str(entry.get("name", "")) == str(addition.name):
+				exists = true
+				break
+		if not exists:
+			color_entries.append(addition.duplicate(true))
+
+
+func _add_sample_motif_fallback() -> void:
+	for entry in motif_entries:
+		if str(entry.get("id", "")) == "small_lotus" or str(entry.get("name", "")) == "小莲花纹":
+			return
+	motif_entries.append({"id": "small_lotus", "name": "小莲花纹", "forbidden": false})
+
+
+func _build_badge_catalog_entries() -> void:
+	badge_catalog_entries.clear()
+	var seen: Dictionary = {}
+	badge_catalog_entries.append({"id": "", "name": "无补", "badge_label": "无补", "badge_side": "none"})
+	for rank in range(1, 10):
+		var row: Dictionary = rank_rows.get(rank, {})
+		for side in ["civil", "military"]:
+			var label_key := "%s_badge" % side
+			var id_key := "%s_badge_id" % side
+			var labels := str(row.get(label_key, "")).split("/", false)
+			for label_value in labels:
+				var badge_label := label_value.strip_edges()
+				if badge_label == "" or badge_label == "无补":
+					continue
+				var entry_id := str(row.get(id_key, ""))
+				var key := "%s|%s|%s" % [side, entry_id, _design_token(badge_label)]
+				if seen.has(key):
+					continue
+				seen[key] = true
+				var side_label := "文禽" if side == "civil" else "武兽"
+				badge_catalog_entries.append({
+					"id": entry_id,
+					"name": "%s（%s）" % [badge_label, side_label],
+					"badge_label": badge_label,
+					"badge_side": side
+				})
+	if badge_catalog_entries.size() > 1:
+		return
+	var fallback_civil := ["仙鹤", "锦鸡", "孔雀", "云雁", "白鹇", "鹭鸶", "鸂鶒", "黄鹂", "鹌鹑/练雀"]
+	var fallback_military := ["狮子", "虎豹", "熊罴", "彪", "犀牛", "海马"]
+	for label in fallback_civil:
+		badge_catalog_entries.append({"id": "", "name": "%s（文禽）" % label, "badge_label": label, "badge_side": "civil"})
+	for label in fallback_military:
+		badge_catalog_entries.append({"id": "", "name": "%s（武兽）" % label, "badge_label": label, "badge_side": "military"})
+
+
+func _build_headwear_catalog_entries() -> void:
+	headwear_catalog_entries.clear()
+	for headwear_name in headwear_entries:
+		var headwear_id := str(headwear_ids_by_name.get(headwear_name, headwear_name))
+		headwear_catalog_entries.append({"id": headwear_id, "name": headwear_name, "headwear_label": headwear_name})
+	if headwear_catalog_entries.is_empty():
+		headwear_catalog_entries.append({"id": "unspecified", "name": "未指定冠帽", "headwear_label": "未指定冠帽"})
+
+
+func _normalize_order_headwear(source: Variant) -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	var values: Array = []
+	if source is Array:
+		values = source
+	elif source is String:
+		values = [source]
+	elif source is Dictionary:
+		if source.has("id") or source.has("name") or source.has("label") or source.has("display_name"):
+			values = [source]
+		else:
+			for key in source.keys():
+				var value: Variant = source[key]
+				if value is Dictionary:
+					values.append(value)
+				elif bool(value):
+					values.append(str(key))
+	for value in values:
+		var entry_id := str(value)
+		var entry_name := _fallback_headwear_label(entry_id)
+		if value is Dictionary:
+			entry_id = str(value.get("id", value.get("key", value.get("name", ""))))
+			entry_name = str(value.get("display_name", value.get("label", value.get("name", entry_id))))
+		else:
+			for catalog_entry in headwear_catalog_entries:
+				if _choice_values_equivalent("headwear", entry_id, str(catalog_entry.get("id", ""))) or _choice_values_equivalent("headwear", entry_id, str(catalog_entry.get("name", ""))):
+					entry_name = str(catalog_entry.get("name", entry_name))
+					entry_id = str(catalog_entry.get("id", entry_id))
+					break
+		if entry_id == "" or entry_name == "":
+			continue
+		var duplicate_found := false
+		for existing in result:
+			if _choice_values_equivalent("headwear", entry_id, str(existing.get("id", ""))):
+				duplicate_found = true
+				break
+		if duplicate_found:
+			continue
+		result.append({"id": entry_id, "name": entry_name, "headwear_label": entry_name})
+	return result
+
+
+func _fallback_headwear_label(headwear_id: String) -> String:
+	match _design_token(headwear_id):
+		"pingdingjin": return "四方平定巾"
+		"wushamao": return "乌纱帽"
+		"rujin": return "儒巾"
+	return headwear_id
 
 
 func _build_ui() -> void:
@@ -331,15 +534,15 @@ func _build_ui() -> void:
 	options_scroll.add_child(options)
 
 	order_select = _option_row(options, "订单性质", ["民间礼俗订单", "官府敕令"])
-	customer_select = _option_row(options, "民间客群", ["百姓日用", "士人冠礼/乡试", "良家昏礼", "命妇礼服"])
+	customer_select = _option_row(options, "民间客群", ["百姓日用", "士人冠礼/乡试", "良家昏礼", "命妇礼服", "富户女眷"])
 	role_select = _option_row(options, "穿着身份", ["民间礼俗", "文官", "武官", "京营将士", "命妇/昏礼"])
 	shape_select = _option_row(options, "服装形制", _available_shape_entries())
-	material_select = _option_row(options, "选用袍料", material_entries)
+	material_select = _option_row(options, "选用袍料", _filtered_material_entries())
 	rank_select = _option_row(options, "官员品级", ["1 品", "2 品", "3 品", "4 品", "5 品", "6 品", "7 品", "8 品", "9 品"])
-	color_select = _option_row(options, "草木正色", _color_names())
+	color_select = _option_row(options, "草木正色", _filtered_color_entries())
 	motif_select = _option_row(options, "衣料纹样", _motif_names())
-	badge_select = _option_row(options, "补子纹样", badge_entries)
-	headwear_select = _option_row(options, "冠帽", headwear_entries)
+	badge_select = _option_row(options, "补子纹样", _filtered_badge_entries())
+	headwear_select = _option_row(options, "冠帽", _filtered_headwear_entries())
 	belt_select = _option_row(options, "革带", belt_entries)
 
 	status_label = _label("", 13, Color("#45634a"))
@@ -401,8 +604,8 @@ func _apply_design(design: Dictionary) -> void:
 	_select_item(rank_select, "%d 品" % int(design.get("rank", 9)))
 	_select_item(role_select, str(design.get("identity", "民间礼俗")))
 	_select_item(order_select, str(design.get("order_type", "民间礼俗订单")))
-	_select_item(badge_select, str(design.get("badge", "无补")))
-	_select_item(headwear_select, str(design.get("headwear", "未指定冠帽")))
+	_select_badge(str(design.get("badge_id", "")), str(design.get("badge", "无补")))
+	_select_headwear(str(design.get("headwear_id", "")), str(design.get("headwear", "未指定冠帽")))
 	_select_item(belt_select, str(design.get("belt", "素带")))
 	_select_item(motif_select, str(design.get("motif_id", "plain")))
 
@@ -442,7 +645,7 @@ func _refresh_design() -> void:
 		customer_select.get_parent().visible = is_civilian_order
 	quote_label.visible = is_civilian_order
 	if is_civilian_order and bool(design.quote_available):
-		quote_label.text = "民间参考估价：%.1f 两  ·  契合 %.2f" % [float(design.estimated_price), float(design.customer_fit)]
+		quote_label.text = _quote_description(design)
 	elif is_civilian_order:
 		quote_label.text = "估价待接入本批袍料品质与料工值。"
 	else:
@@ -460,35 +663,48 @@ func _collect_design() -> Dictionary:
 	var rank_text := rank_select.get_item_text(rank_select.selected) if rank_select and rank_select.selected >= 0 else "9 品"
 	var role_name := _selected_text(role_select)
 	var official_type := _selected_text(order_select)
-	var badge := _selected_text(badge_select)
-	var headwear := _selected_text(headwear_select)
+	var badge_data := _selected_metadata(badge_select)
+	var badge := str(badge_data.get("badge_label", _selected_text(badge_select).get_slice("（", 0)))
+	var headwear_data := _selected_metadata(headwear_select)
+	var headwear := str(headwear_data.get("headwear_label", headwear_data.get("name", _selected_text(headwear_select))))
+	var headwear_id := str(headwear_data.get("id", headwear_ids_by_name.get(headwear, headwear)))
 	var belt := _selected_text(belt_select)
 	var customer := _selected_text(customer_select)
-	var fit := _customer_fit(customer, str(shape_data.get("id", "")))
 	var material_data := _selected_metadata(material_select)
 	var selected_quality := int(material_data.get("quality", material_quality))
 	if selected_quality >= 0:
 		selected_quality = clampi(selected_quality, 0, 100)
-	var quality_multiplier := lerpf(0.8, 1.45, float(selected_quality) / 100.0) if selected_quality >= 0 else 0.0
-	var base_value := float(material_data.get("base_value", market_base_value))
+	var fit_data := _order_customer_fit_data(customer, shape_data, color_data, material_data)
+	var fit := float(fit_data.get("fit", 1.0))
+	var quality_multiplier := _order_quality_multiplier(selected_quality)
+	var base_value := float(order_pricing.get("base_price_liang", material_data.get("base_value", market_base_value)))
+	var era_multiplier := float(order_pricing.get("era_trend", market_era_multiplier))
 	var quote_available := base_value >= 0.0 and selected_quality >= 0
-	var estimated_price := base_value * fit * quality_multiplier * market_era_multiplier if quote_available else 0.0
+	var estimated_price := base_value * fit * quality_multiplier * era_multiplier if quote_available else 0.0
 	var selected_rank := int(rank_text.get_slice(" ", 0))
 	var rank_data: Dictionary = rank_rows.get(selected_rank, {})
 	var badge_class := "civil" if role_name == "文官" else ("military" if role_name == "武官" else "")
 	var badge_id_key := "civil_badge_id" if badge_class == "civil" else "military_badge_id"
 	var badge_name_key := "civil_badge" if badge_class == "civil" else "military_badge"
-	var badge_id := str(rank_data.get(badge_id_key, "")) if str(rank_data.get(badge_name_key, "")) == badge else ""
-	return {
+	var badge_id := str(badge_data.get("id", ""))
+	if badge_id == "" and str(rank_data.get(badge_name_key, "")) == badge:
+		badge_id = str(rank_data.get(badge_id_key, ""))
+	var selected_badge_side := str(badge_data.get("badge_side", "none"))
+	var design := {
 		"order_type": official_type,
 		"identity": role_name,
 		"customer": customer,
 		"material_id": str(material_data.get("id", "")),
 		"material_name": str(material_data.get("name", "")),
+		"material_base_name": str(material_data.get("base_name", material_data.get("name", ""))),
 		"material_quantity": int(material_data.get("quantity", 0)),
 		"customer_fit": fit,
 		"quality_multiplier": quality_multiplier,
-		"era_fashion_multiplier": market_era_multiplier,
+		"era_fashion_multiplier": era_multiplier,
+		"costume_fit": float(fit_data.get("costume", 1.0)),
+		"color_fit": float(fit_data.get("color", 1.0)),
+		"fabric_fit": float(fit_data.get("fabric", 1.0)),
+		"quote_base_value": base_value,
 		"estimated_price": estimated_price,
 		"quote_available": quote_available,
 		"shape_id": str(shape_data.get("id", "common_robe")),
@@ -508,13 +724,18 @@ func _collect_design() -> Dictionary:
 		"badge": badge,
 		"badge_class": badge_class,
 		"badge_id": badge_id,
+		"badge_side": selected_badge_side,
 		"rank": selected_rank,
 		"headwear": headwear,
+		"headwear_id": headwear_id,
 		"belt": belt,
 		"quality": selected_quality,
 		"gold_thread": is_instance_valid(gold_thread_toggle) and gold_thread_toggle.button_pressed,
-		"rules_ready": rules_ready
+		"rules_ready": rules_ready,
+		"sample_checks": sample_check_keys.duplicate()
 	}
+	design["sample_check_results"] = _evaluate_sample_check_results(design)
+	return design
 
 
 func _customer_fit(customer: String, shape_id: String) -> float:
@@ -528,6 +749,150 @@ func _customer_fit(customer: String, shape_id: String) -> float:
 		"命妇礼服":
 			return 1.5 if shape_id in ["female_wedding_attire", "female_wedding_cape"] else 0.8
 	return 1.0
+
+
+func _order_customer_fit_data(customer: String, shape_data: Dictionary, color_data: Dictionary, material_data: Dictionary) -> Dictionary:
+	if order_pricing.is_empty():
+		return {"fit": _customer_fit(customer, str(shape_data.get("id", ""))), "costume": 1.0, "color": 1.0, "fabric": 1.0}
+	var costume_expected: Array = _choice_filter_values(order_preferences.get("costume", order_preferences.get("costumes", [])))
+	if costume_expected.is_empty():
+		var expected_form := _requirement_string(["costume_id", "required_form", "garment_form_id", "shape_id"])
+		if expected_form != "":
+			costume_expected.append(expected_form)
+	var color_expected: Array = _choice_filter_values(order_preferences.get("colors", order_preferences.get("color", [])))
+	var fabric_expected: Array = _choice_filter_values(order_preferences.get("fabric", order_preferences.get("fabrics", [])))
+	var actual_form := str(shape_data.get("id", ""))
+	var actual_color := str(color_data.get("id", ""))
+	var actual_fabric := str(material_data.get("id", ""))
+	var costume_factor := _pricing_factor("costume", _matches_any_form(actual_form, costume_expected), not costume_expected.is_empty())
+	var color_factor := _pricing_factor("color", _matches_any_choice("color", actual_color, color_expected), not color_expected.is_empty())
+	var fabric_factor := _pricing_factor("fabric", _matches_any_choice("material", actual_fabric, fabric_expected), not fabric_expected.is_empty())
+	var raw_fit := costume_factor * color_factor * fabric_factor
+	var fit_clamp: Array = order_pricing.get("fit_clamp", [0.6, 1.6])
+	var minimum_fit := float(fit_clamp[0]) if fit_clamp.size() > 0 else 0.6
+	var maximum_fit := float(fit_clamp[1]) if fit_clamp.size() > 1 else 1.6
+	return {
+		"fit": clampf(raw_fit, minimum_fit, maximum_fit),
+		"raw_fit": raw_fit,
+		"costume": costume_factor,
+		"color": color_factor,
+		"fabric": fabric_factor
+	}
+
+
+func _pricing_factor(dimension: String, matched: bool, has_preference: bool) -> float:
+	if not has_preference:
+		return 1.0
+	var factor_group: Dictionary = order_pricing.get("fit_match" if matched else "fit_mismatch", {})
+	return float(factor_group.get(dimension, 1.0))
+
+
+func _matches_any_choice(kind: String, selected: String, expected_values: Array) -> bool:
+	for expected in expected_values:
+		if _choice_values_equivalent(kind, selected, expected):
+			return true
+	return false
+
+
+func _matches_any_form(selected: String, expected_values: Array) -> bool:
+	for expected in expected_values:
+		if _shape_values_equivalent(selected, str(expected)):
+			return true
+	return false
+
+
+func _shape_values_equivalent(left: String, right: String) -> bool:
+	var groups := [
+		["costume_yuanling_bufu", "civil_official_round_collar_robe", "official_round_collar"],
+		["costume_daopao", "scholar_dao_robe", "scholar_robe"],
+		["costume_yisao", "military_official_ye_sa", "military_yesa"],
+		["costume_zhanpao", "military_fat_jacket", "military_padded_coat"],
+		["costume_nvzi_changfu", "womens_daily_attire"],
+		["costume_nvzi_lifu", "female_wedding_attire", "female_wedding_cape"]
+	]
+	var left_token := _design_token(left)
+	var right_token := _design_token(right)
+	if left_token == right_token:
+		return true
+	for group in groups:
+		var normalized: Array[String] = []
+		for alias in group:
+			normalized.append(_design_token(str(alias)))
+		if normalized.has(left_token) and normalized.has(right_token):
+			return true
+	return false
+
+
+func _order_quality_multiplier(quality: int) -> float:
+	if quality < 0:
+		return 0.0
+	if not order_pricing.is_empty() and str(order_pricing.get("quality_coef_formula", "")) == "0.75 + quality * 0.007":
+		return 0.75 + float(quality) * 0.007
+	return lerpf(0.8, 1.45, float(clampi(quality, 0, 100)) / 100.0)
+
+
+func _sample_check_enabled(names: Array[String]) -> bool:
+	for name in names:
+		if sample_check_keys.has(name):
+			return true
+	return false
+
+
+func _quote_description(design: Dictionary) -> String:
+	if not order_pricing.is_empty():
+		return "估价 %.2f × 形制 %.2f × 颜色 %.2f × 面料 %.2f → 契合 %.2f × 品质 %.3f × 风尚 %.2f = %.2f 两" % [
+			float(design.get("quote_base_value", 0.0)),
+			float(design.get("costume_fit", 1.0)),
+			float(design.get("color_fit", 1.0)),
+			float(design.get("fabric_fit", 1.0)),
+			float(design.get("customer_fit", 1.0)),
+			float(design.get("quality_multiplier", 1.0)),
+			float(design.get("era_fashion_multiplier", 1.0)),
+			float(design.get("estimated_price", 0.0))
+		]
+	return "民间参考估价：%.1f 两  ·  契合 %.2f" % [float(design.estimated_price), float(design.customer_fit)]
+
+
+func _requirement_string(keys: Array[String]) -> String:
+	for key in keys:
+		if order_requirements.has(key):
+			var value := str(order_requirements[key])
+			if value != "":
+				return value
+	return ""
+
+
+func _normalize_badge_side(value: String) -> String:
+	var token := _design_token(value)
+	for alias in ["civil", "civilian", "literary", "文官", "文禽", "禽"]:
+		if token == _design_token(alias):
+			return "civil"
+	for alias in ["military", "martial", "武官", "武兽", "兽"]:
+		if token == _design_token(alias):
+			return "military"
+	return token
+
+
+func _evaluate_sample_check_results(design: Dictionary) -> Dictionary:
+	var results: Dictionary = {}
+	if not has_sample_checks:
+		return results
+	if _sample_check_enabled(["costume", "garment_form", "garment_form_id"]):
+		var required_form := _requirement_string(["required_form", "garment_form_id", "shape_id", "form", "costume_id"])
+		results["costume"] = required_form != "" and _shape_values_equivalent(str(design.get("shape_id", "")), required_form)
+	if _sample_check_enabled(["main_color", "color", "color_id"]):
+		var required_color := _requirement_string(["required_color", "required_color_id", "main_color", "color_id"])
+		results["main_color"] = required_color != "" and _color_matches(required_color, str(design.get("color_id", "")))
+	if _sample_check_enabled(["badge_side"]):
+		var required_side := _requirement_string(["required_badge_side", "badge_side"])
+		results["badge_side"] = required_side != "" and _normalize_badge_side(str(design.get("badge_side", ""))) == _normalize_badge_side(required_side)
+	if _sample_check_enabled(["headwear"]):
+		var required_headwear := _requirement_string(["required_headwear_id", "headwear_id", "headwear"])
+		results["headwear"] = required_headwear != "" and _choice_values_equivalent("headwear", required_headwear, str(design.get("headwear_id", design.get("headwear", ""))))
+	var minimum_quality := int(order_requirements.get("min_quality", order_requirements.get("minimum_quality", order_requirements.get("quality_min", -1))))
+	if minimum_quality >= 0:
+		results["quality_min"] = int(design.get("quality", -1)) >= minimum_quality
+	return results
 
 
 func _is_silk_fabric(material_id: String) -> bool:
@@ -546,6 +911,7 @@ func _build_material_entries() -> void:
 		entry["quantity"] = quantity
 		entry["quality"] = int(inventory_value.get("quality", -1)) if inventory_value is Dictionary else -1
 		entry["base_value"] = float(inventory_value.get("base_value", -1.0)) if inventory_value is Dictionary else -1.0
+		entry["base_name"] = str(item.name)
 		entry["name"] = "%s  ·  库存 %d 匹" % [str(item.name), quantity]
 		material_entries.append(entry)
 	if material_entries.is_empty():
@@ -554,10 +920,277 @@ func _build_material_entries() -> void:
 
 func _rebuild_material_options() -> void:
 	material_select.clear()
-	for entry in material_entries:
+	var entries := _filtered_material_entries()
+	for entry in entries:
 		material_select.add_item(str(entry.name))
 		material_select.set_item_metadata(material_select.item_count - 1, entry.duplicate(true))
 	material_select.select(0)
+
+
+func _rebuild_color_options() -> void:
+	color_select.clear()
+	for entry in _filtered_color_entries():
+		color_select.add_item(str(entry.get("name", entry.get("id", ""))))
+		color_select.set_item_metadata(color_select.item_count - 1, entry.duplicate(true))
+	if color_select.item_count == 0:
+		color_select.add_item("本单无可选颜色")
+		color_select.set_item_metadata(0, {"id": "", "name": "本单无可选颜色", "hex": "#e8dfc9"})
+	if color_select.item_count > 0:
+		color_select.select(0)
+
+
+func _rebuild_badge_options() -> void:
+	badge_select.clear()
+	for entry in _filtered_badge_entries():
+		badge_select.add_item(str(entry.get("name", entry.get("badge_label", ""))))
+		badge_select.set_item_metadata(badge_select.item_count - 1, entry.duplicate(true))
+	if badge_select.item_count == 0:
+		badge_select.add_item("本单无可选补子")
+		badge_select.set_item_metadata(0, {"id": "", "name": "本单无可选补子", "badge_label": "", "badge_side": "none"})
+	if badge_select.item_count > 0:
+		badge_select.select(0)
+
+
+func _rebuild_headwear_options() -> void:
+	headwear_select.clear()
+	for entry in _filtered_headwear_entries():
+		headwear_select.add_item(str(entry.get("name", entry.get("id", ""))))
+		headwear_select.set_item_metadata(headwear_select.item_count - 1, entry.duplicate(true))
+	if headwear_select.item_count == 0:
+		headwear_select.add_item("本单无可选冠帽")
+		headwear_select.set_item_metadata(0, {"id": "", "name": "本单无可选冠帽", "headwear_label": "本单无可选冠帽"})
+	if headwear_select.item_count > 0:
+		headwear_select.select(0)
+
+
+func _rebuild_order_catalog_options() -> void:
+	if is_instance_valid(material_select):
+		_rebuild_material_options()
+	if is_instance_valid(color_select):
+		_rebuild_color_options()
+	if is_instance_valid(badge_select):
+		_rebuild_badge_options()
+	if is_instance_valid(headwear_select):
+		_rebuild_headwear_options()
+
+
+func _filtered_material_entries() -> Array[Dictionary]:
+	var entries: Array[Dictionary] = []
+	for entry in _filter_dictionary_catalog(material_entries, "material"):
+		entries.append(entry)
+	if entries.is_empty():
+		entries.append({"id": "", "name": "本单无可选袍料", "base_name": "", "quality": -1, "quantity": 0, "base_value": -1.0})
+	return entries
+
+
+func _filtered_color_entries() -> Array[Dictionary]:
+	return _filter_dictionary_catalog(color_entries, "color")
+
+
+func _filtered_badge_entries() -> Array[Dictionary]:
+	return _filter_dictionary_catalog(badge_catalog_entries, "badge")
+
+
+func _filtered_headwear_entries() -> Array[Dictionary]:
+	var catalog := order_headwear_entries if not order_headwear_entries.is_empty() else headwear_catalog_entries
+	return _filter_dictionary_catalog(catalog, "headwear")
+
+
+func _filter_dictionary_catalog(source: Array[Dictionary], kind: String) -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	for entry in source:
+		if _order_catalog_value_allowed(kind, entry):
+			result.append(entry)
+	return result
+
+
+func _filter_string_catalog(source: Array[String], kind: String) -> Array[String]:
+	var result: Array[String] = []
+	for entry in source:
+		if _order_catalog_value_allowed(kind, entry):
+			result.append(entry)
+	return result
+
+
+func _order_choice_keys(kind: String) -> Array[String]:
+	match kind:
+		"color":
+			return ["color_ids", "colors", "allowed_color_ids", "allowed_colors"]
+		"material":
+			return ["material_ids", "materials", "fabric_ids", "fabrics", "cloth_ids", "cloths", "allowed_material_ids", "allowed_materials"]
+		"badge":
+			return ["badge_ids", "badges", "allowed_badge_ids", "allowed_badges", "badge_sides", "allowed_badge_sides"]
+		"headwear":
+			return ["headwear_ids", "headwear", "allowed_headwear_ids", "allowed_headwear"]
+	return []
+
+
+func _required_choice_keys(kind: String) -> Array[String]:
+	match kind:
+		"color": return ["required_color_id", "color_id", "required_color", "color"]
+		"material": return ["required_material_id", "required_fabric_id", "material_id", "fabric_id", "required_material", "material", "fabric"]
+		"badge": return ["required_badge_id", "badge_id", "required_badge", "badge", "required_badge_side", "badge_side"]
+		"headwear": return ["required_headwear_id", "headwear_id", "required_headwear", "headwear"]
+	return []
+
+
+func _choice_filter_from_source(source: Dictionary, kind: String) -> Dictionary:
+	var active := false
+	var values: Array = []
+	for key in _order_choice_keys(kind):
+		if not source.has(key):
+			continue
+		var candidate: Array = _choice_filter_values(source[key])
+		if not active:
+			values = candidate.duplicate()
+			active = true
+		else:
+			values = _intersect_choice_filter_values(values, candidate, kind)
+	return {"active": active, "values": values}
+
+
+func _order_catalog_filter(kind: String) -> Dictionary:
+	var options_filter := _choice_filter_from_source(order_catalog_options, kind)
+	var checks_filter := {"active": false, "values": []}
+	checks_filter = _choice_filter_from_source(order_catalog_checks, kind)
+	var active := bool(options_filter.active) or bool(checks_filter.active)
+	var values: Array = []
+	if bool(options_filter.active):
+		values = options_filter.values.duplicate()
+	if bool(checks_filter.active):
+		if active and bool(options_filter.active):
+			values = _intersect_choice_filter_values(values, checks_filter.values, kind)
+		else:
+			values = checks_filter.values.duplicate()
+		active = true
+	return {"active": active, "values": values}
+
+
+func _choice_filter_values(source: Variant) -> Array:
+	var values: Array = []
+	if source is Array:
+		for item in source:
+			_append_choice_filter_item(values, item)
+	elif source is String:
+		values.append(str(source))
+	elif source is Dictionary:
+		var has_value_fields := false
+		for key in ["id", "name", "display_name", "label", "key", "value", "side", "badge_side", "allowed", "values", "ids"]:
+			if source.has(key):
+				has_value_fields = true
+				if key in ["allowed", "values", "ids"]:
+					for item in _choice_filter_values(source[key]):
+						values.append(item)
+				else:
+					values.append(str(source[key]))
+		if not has_value_fields:
+			for key in source.keys():
+				if bool(source[key]):
+					values.append(str(key))
+	return values
+
+
+func _append_choice_filter_item(values: Array, item: Variant) -> void:
+	if item is Dictionary:
+		for key in ["id", "name", "display_name", "label", "key", "value", "side", "badge_side"]:
+			if item.has(key):
+				values.append(str(item[key]))
+	else:
+		values.append(str(item))
+
+
+func _intersect_choice_filter_values(left: Array, right: Array, kind: String) -> Array:
+	var result: Array = []
+	for value in left:
+		for candidate in right:
+			if _choice_values_equivalent(kind, value, candidate) and not result.has(value):
+				result.append(value)
+				break
+	return result
+
+
+func _order_catalog_value_allowed(kind: String, value: Variant) -> bool:
+	var filter := _order_catalog_filter(kind)
+	if not bool(filter.active):
+		return true
+	var tokens := _catalog_choice_tokens(value, kind)
+	for allowed_value in filter.values:
+		for token in tokens:
+			if _choice_values_equivalent(kind, allowed_value, token):
+				return true
+	return false
+
+
+func _catalog_choice_tokens(value: Variant, kind: String) -> Array:
+	var tokens: Array = []
+	if value is Dictionary:
+		for key in ["id", "name", "display_name", "label", "key", "base_name", "headwear_label"]:
+			if value.has(key):
+				tokens.append(str(value[key]))
+		if kind == "badge":
+			for side_key in ["side", "badge_side"]:
+				if value.has(side_key):
+					tokens.append(str(value[side_key]))
+	else:
+		tokens.append(str(value))
+	if kind == "badge":
+		for rank_value in rank_rows.values():
+			if rank_value is Dictionary:
+				for badge_kind in ["civil", "military"]:
+					var name_key := "%s_badge" % badge_kind
+					var id_key := "%s_badge_id" % badge_kind
+					if tokens.has(str(rank_value.get(name_key, ""))):
+						tokens.append(str(rank_value.get(id_key, "")))
+	if kind == "headwear":
+		for token in tokens.duplicate():
+			if headwear_ids_by_name.has(str(token)):
+				tokens.append(str(headwear_ids_by_name[token]))
+	return tokens
+
+
+func _select_badge(badge_id: String, badge_label: String) -> void:
+	for index in range(badge_select.item_count):
+		var metadata: Variant = badge_select.get_item_metadata(index)
+		if not metadata is Dictionary:
+			continue
+		var entry: Dictionary = metadata
+		if badge_id != "" and str(entry.get("id", "")) == badge_id:
+			badge_select.select(index)
+			return
+		if str(entry.get("badge_label", "")) == badge_label or str(entry.get("name", "")) == badge_label:
+			badge_select.select(index)
+			return
+
+
+func _select_headwear(headwear_id: String, headwear_name: String) -> void:
+	for index in range(headwear_select.item_count):
+		var metadata: Variant = headwear_select.get_item_metadata(index)
+		if not metadata is Dictionary:
+			continue
+		var entry: Dictionary = metadata
+		if headwear_id != "" and str(entry.get("id", "")) == headwear_id:
+			headwear_select.select(index)
+			return
+		if str(entry.get("headwear_label", entry.get("name", ""))) == headwear_name:
+			headwear_select.select(index)
+			return
+
+
+func _headwear_is_available(headwear_id: String, headwear_name: String) -> bool:
+	if not is_instance_valid(headwear_select):
+		return false
+	for index in range(headwear_select.item_count):
+		var metadata: Variant = headwear_select.get_item_metadata(index)
+		if not metadata is Dictionary:
+			continue
+		var entry: Dictionary = metadata
+		var entry_id := str(entry.get("id", ""))
+		var entry_name := str(entry.get("headwear_label", entry.get("display_name", entry.get("name", ""))))
+		if headwear_id != "" and entry_id != "" and _choice_values_equivalent("headwear", headwear_id, entry_id):
+			return true
+		if headwear_name != "" and entry_name != "" and _choice_values_equivalent("headwear", headwear_name, entry_name):
+			return true
+	return false
 
 
 func _validate_design(design: Dictionary) -> Dictionary:
@@ -572,6 +1205,20 @@ func _validate_design(design: Dictionary) -> Dictionary:
 		return {"valid": false, "reason": "库存不足：没有可用于画样的布匹或袍料。"}
 	if int(design.quality) < 0:
 		return {"valid": false, "reason": "工艺核验：该批袍料尚未载入生产品质。"}
+	if not _order_catalog_value_allowed("color", {"id": str(design.color_id), "name": str(design.color_name)}):
+		return {"valid": false, "reason": "订单核验：所选颜色不在本单允许范围内。"}
+	if not _order_catalog_value_allowed("material", {"id": material_id, "name": str(design.material_name), "base_name": str(design.material_base_name)}):
+		return {"valid": false, "reason": "订单核验：所选袍料不在本单允许范围内。"}
+	if not _order_catalog_value_allowed("badge", {"id": str(design.badge_id), "name": str(design.badge)}):
+		return {"valid": false, "reason": "订单核验：所选补子不在本单允许范围内。"}
+	if not _order_catalog_value_allowed("headwear", str(design.headwear)):
+		return {"valid": false, "reason": "订单核验：所选冠帽不在本单允许范围内。"}
+	if bool(design.color_forbidden):
+		return {"valid": false, "reason": "礼制核验：所选颜色标注为禁用色，不能落印。"}
+	if bool(design.motif_forbidden):
+		return {"valid": false, "reason": "礼制核验：所选纹样属于禁用纹样，不能落印。"}
+	if has_sample_checks:
+		return {"valid": true, "reason": "练习画样已提交，由本单检查项判定结果。"}
 	if order_type == "官府敕令" and role == "民间礼俗":
 		return {"valid": false, "reason": "礼制核验：官府敕令需指定文官、武官或京营将士身份。"}
 	if role == "命妇/昏礼" and order_type == "官府敕令":
@@ -592,10 +1239,6 @@ func _validate_design(design: Dictionary) -> Dictionary:
 		return {"valid": false, "reason": "工艺核验：官服与昏礼华服须使用生丝织成的袍料。"}
 	if role == "京营将士" and material_id not in ["cotton_cloth", "ramie_cloth", "colored_cloth"]:
 		return {"valid": false, "reason": "工艺核验：京营军需须使用棉布、苎麻布或草木染彩布。"}
-	if bool(design.color_forbidden):
-		return {"valid": false, "reason": "礼制核验：所选颜色标注为禁用色，不能落印。"}
-	if bool(design.motif_forbidden):
-		return {"valid": false, "reason": "礼制核验：所选纹样属于禁用纹样，不能落印。"}
 	if role in ["民间礼俗", "京营将士", "命妇/昏礼"] and str(design.badge) != "无补":
 		return {"valid": false, "reason": "礼制核验：民间礼俗服不得使用官员补子。"}
 	if role == "文官" or role == "武官":
@@ -611,7 +1254,7 @@ func _validate_design(design: Dictionary) -> Dictionary:
 		var expected_belt := str(row.get("belt", ""))
 		if expected_belt != "" and str(design.belt) != expected_belt:
 			return {"valid": false, "reason": "礼制核验：革带与所选品级不符。"}
-	if not _name_in_list(str(design.headwear), headwear_entries):
+	if not _headwear_is_available(str(design.headwear_id), str(design.headwear)):
 		return {"valid": false, "reason": "礼制核验：冠帽不在已载入的规范目录中。"}
 	if not _name_in_list(str(design.belt), belt_entries):
 		return {"valid": false, "reason": "礼制核验：革带不在已载入的规范目录中。"}
@@ -905,9 +1548,38 @@ func _normalize_names(source: Variant) -> Array[String]:
 	return result
 
 
+func _normalize_name_ids(source: Variant) -> Dictionary:
+	var result: Dictionary = {}
+	if source is Array:
+		for item in source:
+			if item is Dictionary:
+				var entry_id := str(item.get("id", item.get("key", item.get("name", ""))))
+				var entry_name := str(item.get("name", item.get("label", entry_id)))
+				if entry_name != "":
+					result[entry_name] = entry_id
+				if entry_id != "":
+					result[entry_id] = entry_id
+			else:
+				result[str(item)] = str(item)
+	elif source is Dictionary:
+		for key in source.keys():
+			var value: Variant = source[key]
+			if value is Dictionary:
+				var entry_id := str(value.get("id", key))
+				var entry_name := str(value.get("name", value.get("label", entry_id)))
+				if entry_name != "":
+					result[entry_name] = entry_id
+				if entry_id != "":
+					result[entry_id] = entry_id
+			else:
+				result[str(value)] = str(key)
+				result[str(key)] = str(key)
+	return result
+
+
 func _normalize_motifs(source: Variant, forbidden_source: Variant) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
-	var forbidden := _string_list(forbidden_source)
+	var forbidden: Array = _string_list(forbidden_source)
 	if source is Array:
 		for item in source:
 			if item is Dictionary:
@@ -1025,7 +1697,9 @@ func _extract_belts(source: Variant) -> Array[String]:
 
 
 func _mark_forbidden_colors(source: Variant) -> void:
-	var forbidden: Array[String] = _string_list(source)
+	var forbidden: Array[String] = []
+	for key in _string_list(source):
+		forbidden.append(key)
 	for entry in color_entries:
 		if _is_forbidden_design_entry(entry, forbidden, "color"):
 			entry["forbidden"] = true
@@ -1047,6 +1721,47 @@ func _string_list(source: Variant) -> Array[String]:
 
 func _design_token(value: String) -> String:
 	return value.strip_edges().to_lower().replace("_", "").replace("-", "").replace(" ", "")
+
+
+func _choice_values_equivalent(kind: String, left: Variant, right: Variant) -> bool:
+	var left_tokens := _choice_alias_tokens(kind, str(left))
+	var right_tokens := _choice_alias_tokens(kind, str(right))
+	for left_token in left_tokens:
+		if right_tokens.has(left_token):
+			return true
+	return false
+
+
+func _choice_alias_tokens(kind: String, value: String) -> Array[String]:
+	var token := _design_token(value)
+	var result: Array[String] = [token]
+	var groups: Array = []
+	if kind == "color":
+		groups = COLOR_ALIAS_GROUPS
+	elif kind == "material":
+		groups = MATERIAL_ALIAS_GROUPS
+	elif kind in ["badge_side", "badge"]:
+		groups = [["civil", "civilian", "literary", "文官", "文禽", "禽"], ["military", "martial", "武官", "武兽", "兽"]]
+	if kind == "badge":
+		if token.begins_with("wen"):
+			for alias in ["civil", "civilian", "literary", "文官", "文禽", "禽"]:
+				var alias_token := _design_token(alias)
+				if not result.has(alias_token):
+					result.append(alias_token)
+		elif token.begins_with("wu"):
+			for alias in ["military", "martial", "武官", "武兽", "兽"]:
+				var alias_token := _design_token(alias)
+				if not result.has(alias_token):
+					result.append(alias_token)
+	for group in groups:
+		var normalized: Array[String] = []
+		for alias in group:
+			normalized.append(_design_token(str(alias)))
+		if normalized.has(token):
+			for alias_token in normalized:
+				if not result.has(alias_token):
+					result.append(alias_token)
+	return result
 
 
 func _is_forbidden_design_entry(entry: Dictionary, forbidden_keys: Array[String], kind: String) -> bool:
@@ -1095,7 +1810,7 @@ func _has_forbidden_motif(entries: Array[Dictionary]) -> bool:
 
 
 func _color_matches(expected_id: String, selected_id: String) -> bool:
-	if expected_id == selected_id:
+	if _choice_values_equivalent("color", expected_id, selected_id):
 		return true
 	var row := _color_entry(expected_id)
 	var picked := _color_entry(selected_id)
