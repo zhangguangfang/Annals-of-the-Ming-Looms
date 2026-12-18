@@ -4149,6 +4149,7 @@ func _build_ui() -> void:
 		hint_motion.tween_property(hint_panel, "position:x", 14.0 if hint_expanded else -hint_panel.size.x, 0.22)
 	)
 
+	ledger_btn.position = Vector2(368, 122)
 	ledger_btn.focus_mode = Control.FOCUS_NONE
 	ledger_btn.add_theme_font_override("font",font_serif)
 	ledger_btn.add_theme_font_size_override("font_size",16)
@@ -4897,9 +4898,9 @@ func _write_court_scroll(deadline: String) -> void:
 		var name_text := String(order.title).get_slice(" · ", 1)
 		var qty := _court_numeral(int(order.batch_qty)) + ("匹" if i == 0 else "件")
 		_court_column("布料" if i == 0 else "衣物", x_pos, 108, 24, COL_CINNABAR)
-		_court_column(name_text, x_pos - 42, 106, 21, COL_INK)
+		_court_column("依官样图织造" if i == 0 else name_text, x_pos - 42, 106, 21, COL_INK)
 		_court_column(qty, x_pos - 81, 106, 21, COL_INK)
-		_court_column("品质不低于" + _court_numeral(int(order.quality_min)), x_pos - 120, 106, 20, COL_INK)
+		_court_column("呈交礼部核验" if i == 0 else ("品质不低于" + _court_numeral(int(order.quality_min))), x_pos - 120, 106, 20, COL_INK)
 
 
 func _refresh_court_ui() -> void:

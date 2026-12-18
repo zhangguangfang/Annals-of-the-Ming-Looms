@@ -96,7 +96,7 @@ func setup(host, stack: VBoxContainer, bar: VBoxContainer) -> void:
 		box.add_child(rows)
 		lists[key] = rows
 		if key == "finance":
-			box.add_child(game.ledger_btn)
+			_button(box, "打开经营总览", game.economy_panel.open)
 		if key == "workers":
 			_button(box, "名匠列传", open_archive.bind(1))
 			_button(box, "衣冠图鉴", open_archive.bind(0))
