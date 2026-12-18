@@ -1,0 +1,25 @@
+# Godot local cache
+game_project/.godot/
+*.import.tmp
+
+# Build exports, snapshots, and raw video recordings (backed up separately to U-disk / cloud)
+snapshots/
+recordings/
+exports/
+!game_project/exports/
+game_project/exports/*
+!game_project/exports/Fuyue_GridCity_BuildingKit.glb
+!game_project/exports/Fuyue_GridCity_BuildingKit.glb.import
+
+# Local secrets / API keys (NEVER commit)
+.env
+*.key
+**/api_secrets.json
+
+# OS / Editor junk
+.DS_Store
+Thumbs.db
+*.tmp
+*.bak
+__pycache__/
+*.pyc
