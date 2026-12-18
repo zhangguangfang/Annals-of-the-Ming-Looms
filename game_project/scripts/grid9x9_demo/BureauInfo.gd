@@ -3,6 +3,7 @@ extends Node
 const Layers := preload("res://scripts/grid9x9_demo/CityLayers.gd")
 var layers := Layers.new()
 var game
+var toolbar: VBoxContainer
 var strip := HBoxContainer.new()
 var progress := Button.new()
 var alert := Button.new()
@@ -10,6 +11,7 @@ var alert_tab := ""
 var panels := {}
 var lists := {}
 var history: Array[Dictionary] = []
+var archive_was_paused := false
 var archive := ColorRect.new()
 var page := 0
 var index := ItemList.new()
@@ -18,6 +20,7 @@ var title := Label.new()
 var detail := RichTextLabel.new()
 var nav: Array[Button] = []
 var last_refresh := 0.0
+const HISTORY_LIMIT := 80
 
 func _button(parent: Control, caption: String, action: Callable) -> Button:
 	var b := Button.new()
@@ -27,8 +30,9 @@ func _button(parent: Control, caption: String, action: Callable) -> Button:
 	parent.add_child(b)
 	return b
 
-func setup(host, stack: VBoxContainer, toolbar: VBoxContainer) -> void:
+func setup(host, stack: VBoxContainer, bar: VBoxContainer) -> void:
 	game = host
+	toolbar = bar
 	game.hud_root.add_child(layers)
 	game.hud_root.move_child(layers, 0)
 	layers.setup(host, toolbar)
@@ -37,14 +41,31 @@ func setup(host, stack: VBoxContainer, toolbar: VBoxContainer) -> void:
 	strip.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	strip.offset_left = -296
 	strip.offset_right = 296
-	strip.offset_top = 75
+	strip.offset_top = 130
+	strip.alignment = BoxContainer.ALIGNMENT_CENTER
+	strip.add_theme_constant_override("separation", 6)
 	progress.focus_mode = Control.FOCUS_NONE
 	progress.custom_minimum_size = Vector2(300, 34)
 	progress.pressed.connect(show_tab.bind("queue"))
+	progress.add_theme_font_size_override("font_size", 13)
+	progress.add_theme_color_override("font_color", game.COL_INK)
+	progress.add_theme_stylebox_override("normal", game._style_box(Color("fbf4e4ee"), game.COL_BORDER, 1, 6, 12, 5, true))
+	progress.add_theme_stylebox_override("hover", game._style_box(game.COL_TEAL_LIGHT, game.COL_TEAL, 1, 6, 12, 5, true))
+	progress.add_theme_stylebox_override("pressed", game._style_box(game.COL_TEAL, game.COL_TEAL, 1, 6, 12, 5, true))
 	strip.add_child(progress)
 	alert.focus_mode = Control.FOCUS_NONE
 	alert.pressed.connect(func(): show_tab(alert_tab))
+	alert.add_theme_font_size_override("font_size", 13)
+	alert.add_theme_color_override("font_color", game.COL_CINNABAR)
+	alert.add_theme_color_override("font_hover_color", game.COL_CINNABAR)
+	alert.add_theme_color_override("font_pressed_color", game.COL_CINNABAR)
+	alert.add_theme_stylebox_override("normal", game._style_box(Color("f7e4ddf2"), game.COL_CINNABAR, 2, 6, 12, 5, true))
+	alert.add_theme_stylebox_override("hover", game._style_box(Color("f2d7cd"), game.COL_CINNABAR, 2, 6, 12, 5, true))
+	alert.add_theme_stylebox_override("pressed", game._style_box(Color("ecc6ba"), game.COL_CINNABAR, 2, 6, 12, 5, true))
+	alert.visible = false
 	strip.add_child(alert)
+	strip.visible = false
+	toolbar.visible = false
 	for key in ["finance", "queue", "workers"]:
 		var box := VBoxContainer.new()
 		stack.add_child(box)
@@ -85,12 +106,24 @@ func refresh_tabs() -> void:
 		_refresh_details()
 
 func _process(delta: float) -> void:
-	if game.prologue or game.game_over or game.court_order.is_empty(): return
+	if game == null:
+		return
+	var active: bool = not game.prologue and not game.game_over
+	var viewing: bool = game.street != null and game.street.following
+	toolbar.visible = active and not viewing
+	strip.visible = active and not viewing
+	if not active or game.court_order.is_empty():
+		return
 	last_refresh -= delta
 	if last_refresh > 0: return
 	last_refresh = 0.2
 	summarize()
 	if game.drawer_open: _refresh_details()
+
+func record_history(entry_title: String, body: String) -> void:
+	history.push_front({"title": entry_title, "body": body})
+	if history.size() > HISTORY_LIMIT:
+		history.resize(HISTORY_LIMIT)
 
 func summarize() -> void:
 	var season := ceili(game.SEASON_SECONDS - game.season_timer)
@@ -108,17 +141,20 @@ func summarize() -> void:
 				break
 	else:
 		var top := -1.0
+		var idle := ""
 		for cell in game.occupied:
 			var rec: Dictionary = game.occupied[cell]
 			if cell != rec.origin: continue
 			var cycle := float(game.building_specs_by_id.get(rec.id, {}).get("cycle",0))
 			if cycle <= 0: continue
 			var state := layers.production(rec)
-			if state.begins_with("缺") or state.begins_with("待"):
-				if top < 0: status = rec.label + " · " + state
+			if state.begins_with("缺") or state.begins_with("待") or state.begins_with("施工"):
+				if idle.is_empty(): idle = rec.label + " · " + state
 			elif float(rec.progress) / cycle > top:
 				top = float(rec.progress) / cycle
 				status = rec.label + "  " + state
+		if not idle.is_empty():
+			status = idle
 	progress.text = "生产   " + status
 	alert_tab = "goals"
 	var warning := ""
@@ -145,7 +181,6 @@ func summarize() -> void:
 		alert_tab = "workers"
 	alert.visible = not warning.is_empty()
 	alert.text = warning
-	alert.add_theme_color_override("font_color", game.COL_CINNABAR)
 
 func _refresh_details() -> void:
 	var key: String = game.active_drawer_tab
@@ -257,7 +292,7 @@ func _build_archive() -> void:
 		b.add_theme_font_override("font",game.font_serif)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		nav.append(b)
-	_button(bar,"合卷  Esc",archive.hide)
+	_button(bar,"合卷  Esc",close_archive)
 	box.add_child(HSeparator.new())
 	var row := HBoxContainer.new()
 	row.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -292,6 +327,11 @@ func _build_archive() -> void:
 	copy.add_child(detail)
 
 func open_archive(section: int) -> void:
+	if game.prologue or game.game_over:
+		return
+	if not archive.visible:
+		archive_was_paused = game.paused
+		game.paused = true
 	page = section
 	for i in nav.size():
 		nav[i].add_theme_color_override("font_color",game.COL_CINNABAR if page == i else game.COL_INK)
@@ -311,11 +351,20 @@ func open_archive(section: int) -> void:
 		index.ensure_current_is_visible()
 	_read_entry(0)
 
+func close_archive() -> void:
+	if not archive.visible:
+		return
+	archive.hide()
+	game.paused = archive_was_paused
+	game._refresh_all_ui()
+
 func _read_entry(i: int) -> void:
 	art.visible = page == 0
 	detail.scroll_to_line(0)
 	match page:
 		0:
+			if i < 0 or i >= game.DESK_SCRIPT.FORMS.size():
+				return
 			var form: Dictionary = game.DESK_SCRIPT.FORMS[i]
 			art.texture = game._get_costume_tex("templates/%s/preview_default.png" % form.costume_id)
 			title.text = form.label
@@ -330,11 +379,18 @@ func _read_entry(i: int) -> void:
 				"本局已交付 %d 件　最高品质 %d" % [count,best] if count else "本局尚未交付"]
 		1:
 			var people: Array = game.residents.filter(func(person): return person.role == "weaver")
+			if i < 0 or i >= people.size():
+				return
 			var person = people[i]
 			title.text = person.display_name
 			var craft := "织作坊把棉麻织成素布。待生丝工艺开通，备足生丝和染料，还能织出官袍用料。" if person.job == "织工" else "裁绣成衣坊承接成衣工序。文官用禽补，武官用兽补，配错补子会被礼部退回。"
-			detail.text = person.profile + "\n\n传习手记\n" + craft + "\n\n坊中人物按本局姓名记载。作坊用工请查「匠人」分栏。"
+			var extra := "本局尚未着用自制成衣。" if person.outfit.is_empty() else "本局着用：%s · %s · %s缘 · %s。" % [person.outfit.dye_label, person.outfit.form_label, person.outfit.trim_label, person.outfit.pattern_label]
+			detail.text = person.profile + "\n\n传习手记\n" + craft + "\n\n" + extra + "\n\n坊中人物按本局姓名记载。作坊用工请查「匠人」分栏。"
 		2:
-			title.text = history[i].title if history else "松汀纪事"
-			detail.text = history[i].body if history else "尚无事件。时代更替和已发生的史事会收录在此。"
-
+			if history.is_empty():
+				title.text = "松汀纪事"
+				detail.text = "尚无事件。时代更替和已发生的史事会收录在此。"
+				return
+			var entry: Dictionary = history[clampi(i, 0, history.size() - 1)]
+			title.text = String(entry.title)
+			detail.text = String(entry.body)

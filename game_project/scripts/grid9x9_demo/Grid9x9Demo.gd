@@ -308,7 +308,7 @@ var selected_build_id := "grain_field"
 var build_turn := 0
 var active_build_cat := "livelihood"
 var active_drawer_tab := "warehouse"
-var drawer_open := true
+var drawer_open := false
 var demolish_mode := false
 var free_build := false
 var hover_cell := Vector2i(-1, -1)
@@ -397,6 +397,10 @@ var warehouse_modal: Control
 
 
 var prologue: Node
+var bureau := preload("res://scripts/grid9x9_demo/BureauInfo.gd").new()
+var drawer_stack: VBoxContainer
+var map_toolbar: VBoxContainer
+var staff_first := OUTSIDE
 var economy := preload("res://scripts/grid9x9_demo/Economy.gd").new(self)
 var economy_panel := preload("res://scripts/grid9x9_demo/EconomyPanel.gd").new()
 var ledger_btn := Button.new()
@@ -1160,6 +1164,7 @@ func _modal_blocking() -> bool:
 		or (modal_host and modal_host.visible)
 		or (inventory_modal and inventory_modal.visible)
 		or (warehouse_modal and warehouse_modal.visible)
+		or (bureau != null and bureau.archive.visible)
 	)
 
 
@@ -1240,6 +1245,10 @@ func _input(event: InputEvent) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if bureau != null and bureau.archive.visible:
+		if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
+			bureau.close_archive()
+		return
 	if economy_panel.visible:
 		if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
 			economy_panel.close()
@@ -1298,6 +1307,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				_rotate_selected_building()
 			KEY_I:
 				_open_warehouse_modal("all")
+			KEY_M:
+				bureau.layers.cycle()
 
 	elif event is InputEventMouseButton and event.pressed:
 		var mb := event as InputEventMouseButton
@@ -1743,6 +1754,8 @@ func _demolish_at(cell: Vector2i) -> void:
 	if is_instance_valid(node):
 		node.queue_free()
 	var cells := _footprint(rec["origin"], int(spec.get("width", 1)))
+	if staff_first != OUTSIDE and staff_first in cells:
+		staff_first = OUTSIDE
 	for tile in cells:
 		occupied.erase(tile)
 	_refresh_networks(cells)
@@ -1790,6 +1803,9 @@ func _recalc_building_staffing() -> void:
 	ordered.sort_custom(func(a: Vector2i, b: Vector2i) -> bool:
 		return _staff_priority(String(occupied[a]["id"])) < _staff_priority(String(occupied[b]["id"]))
 	)
+	if staff_first != OUTSIDE and ordered.has(staff_first):
+		ordered.erase(staff_first)
+		ordered.push_front(staff_first)
 	for cell in ordered:
 		var rec: Dictionary = occupied[cell]
 		var b_id := String(rec["id"])
@@ -2055,6 +2071,7 @@ func _settle_season() -> void:
 				artisans += gain
 				_spawn_walker(true, "良匠入籍 +%d" % gain)
 				_toast("【仓廪充盈】余粮充足，吸引 %d 名良匠入籍投奔！（%d/%d）" % [gain, artisans, artisan_capacity], COL_TEAL)
+				_record_history("仓廪充盈 · 良匠入籍", "第 %d 季季结，余粮充足，%d 名良匠入籍投奔（%d/%d）。" % [season_count, gain, artisans, artisan_capacity])
 			else:
 				_toast("第 %d 季结算：工食银 -%d 两，口粮 -%d 份，仓廪安稳。" % [season_count, roundi(wage), roundi(need)], COL_INK)
 		elif grain < need:
@@ -2072,6 +2089,7 @@ func _settle_season() -> void:
 			era_desertions += 1
 			_spawn_walker(false, "断粮出逃 -1")
 			_toast("【断粮危机 · 匠人出逃】官局无粮发饷，1 名匠人连夜出逃！（剩余 %d 人）" % artisans, COL_CINNABAR)
+			_record_history("断粮危机 · 匠人出逃", "第 %d 季季结无粮可发，1 名匠人连夜出逃（剩余 %d 人）。" % [season_count, artisans])
 
 		if artisans <= 0:
 			_recalc_building_staffing()
@@ -2095,6 +2113,7 @@ func _settle_season() -> void:
 			if court_exam <= 0.0:
 				_finish_game("【考成失期 · 罢官去职】\n粮荒激变匠户导致御史连番弹劾，考成归零，革职查办！")
 				return
+			_record_history("匠户罢工 · 御史问责", "第 %d 季连番断粮激起匠户罢工，下季产速 -50%%，官局信誉受损。" % season_count)
 
 	# 时令风尚每两季自动演变
 	trend_seasons_left -= 1
@@ -2170,9 +2189,11 @@ func _trigger_snow_urgent_event() -> void:
 			"era_min": 0,
 		})
 		_toast("已承接【飞雪救急】冬衣急单，请速至右侧【民单】裁制交付！", COL_CINNABAR)
+		_record_history("飞雪救急 · 承制冬衣", "京畿早雪，承接 12 农户与 8 军户的冬袄急单，限时 78 秒。")
 	var decline_winter := func() -> void:
 		court_exam = maxf(0.0, court_exam - 4.0)
 		_toast("已婉拒飞雪急单，考成 -4。", COL_GOLD)
+		_record_history("飞雪救急 · 婉拒冬衣", "京畿早雪，因产能吃紧婉拒冬衣急单，考成 -4。")
 	_show_event_modal(
 		"【天象骤变 · 飞雪急制冬衣】",
 		"京畿忽降早雪，寒风刺骨！里巷老户与戍边军属急凑 20 领冬衣急单，愿付高价但催交极紧：\n\n" +
@@ -2193,10 +2214,12 @@ func _trigger_purple_dye_event() -> void:
 		trend_seasons_left = 2
 		inv["plant_dye"] = int(inv["plant_dye"]) + 2
 		_toast("抢购紫草成功！获染料 +2，坊间盛行「尚紫崇云」风尚！", COL_GOLD)
+		_record_history("江南紫草歉收 · 抢购紫草", "花银 16 两抢购染料 +2，坊间盛行尚紫崇云 2 季。")
 	var save_silver := func() -> void:
 		active_trend_id = "steady_market"
 		trend_seasons_left = 1
 		_toast("稳健保本，坊间风尚趋于平实。", COL_INK)
+		_record_history("江南紫草歉收 · 稳健保本", "未随紫草涨价抢购，坊间风尚趋于平实。")
 	_show_event_modal(
 		"【江南紫草歉收 · 染坊风尚抉择】",
 		"今年江南紫草减产，市面紫草深紫染料紧俏；恰逢秦淮诗会开幕，文人与名门争相求购深紫雅服：",
@@ -2228,8 +2251,10 @@ func _trigger_huishang_urgent_event() -> void:
 			"era_min": 0,
 		})
 		_toast("已接下漕运混合急单！请综合考量书生、商贾与农夫偏好！", COL_GOLD)
+		_record_history("漕运大通 · 承制混合急单", "承接 10 书生、9 商贾、3 农夫混合急单，限时 85 秒。")
 	var decline_batch := func() -> void:
 		_toast("已婉拒码头急单，按部就班经营。", COL_INK)
+		_record_history("漕运大通 · 婉拒码头急单", "船期催急，本局专注常规经营，未接混合急单。")
 	_show_event_modal(
 		"【漕运大通 · 徽商书生联合急单】",
 		"南北漕船刚抵码头，十位赴考书生、九位徽州大贾与三名随行农夫凑了一批混合急单，点名让本局看着办：",
@@ -2247,6 +2272,7 @@ func _trigger_libu_inspection_event() -> void:
 			economy.post("官府嘉奖", 35.0)
 			court_exam = minf(100.0, court_exam + 6.0)
 			_toast("礼部嘉许！获赏银 +35 两，考成 +6！", COL_TEAL)
+			_record_history("礼部巡察 · 御赐嘉许", "礼部侍郎微服访查，赞本局衣冠合制，赏银 35 两、考成 +6。")
 		_show_event_modal(
 			"【礼部微服巡察 · 御赐嘉许】",
 			"礼部侍郎微服访查京师织造，见本局考成高居 %d 分，衣冠严守《大明会典》，特奏请嘉奖：\n\n• 恩赏库银 +35 两\n• 考成 +6" % roundi(court_exam),
@@ -2257,6 +2283,7 @@ func _trigger_libu_inspection_event() -> void:
 		var penalize := func() -> void:
 			economy.post("事件罚银", -15.0)
 			_toast("礼部申饬，罚银 -15 两，请尽快完成官造提振考成！", COL_CINNABAR)
+			_record_history("礼部巡察 · 申饬罚俸", "御史暗访察得考成偏低，罚没库银 15 两。")
 		_show_event_modal(
 			"【礼部微服巡察 · 申饬罚俸】",
 			"御史暗访织造局，察觉本局考成偏低（%d 分），督造松懈，当即罚俸以儆效尤：\n\n• 罚没库银 -15 两" % roundi(court_exam),
@@ -2267,6 +2294,7 @@ func _trigger_libu_inspection_event() -> void:
 		var encourage := func() -> void:
 			base_quality = minf(100.0, base_quality + 4.0)
 			_toast("礼部例查勉励，成布基础品质 +4！", COL_GOLD)
+			_record_history("礼部巡察 · 例查勉励", "御史检视账册样衣，评曰循例称职，成布基础品质 +4。")
 		_show_event_modal(
 			"【礼部例行巡查 · 劝勉勤勉】",
 			"巡察御史检视织造账册与样衣，评曰循例称职（考成 %d 分），勉励本局严守礼制、保质增产。" % roundi(court_exam),
@@ -2350,6 +2378,9 @@ func _enter_era(idx: int, show_popup: bool) -> void:
 			2:
 				msg = "【张居正考成法 · 大典御用】\n内府拨金线 15 份。解锁第 4 阶「金线」与「2级花楼提花坊（双人协同）」，质量门槛升至 80 分！善用民间华服高溢价赚银养匠，完成深紫御锦与一品织金朝服！"
 		_show_event_modal("时代更替 · " + String(era["name"]), msg, [{"label": "遵旨领命", "cb": func() -> void: pass}], COL_GOLD)
+		_record_history("时代更替 · " + String(era["name"]), msg)
+	elif bureau != null and bureau.history.is_empty():
+		_record_history("永乐七年 · 初掌织造", "受命督理松汀官营织造局，旧局只余三名匠人。")
 
 	_refresh_all_ui()
 
@@ -2387,6 +2418,8 @@ func _trigger_court_failure() -> void:
 		[{"label": "领罪受罚", "cb": func() -> void: pass}],
 		COL_CINNABAR
 	)
+	_record_history("敕令逾期 · " + String(court_order.get("title", "")),
+		"罚银 %d 两，考成 -%d（余 %d）。%s" % [roundi(fine), roundi(exam_loss), roundi(court_exam), extra.strip_edges()])
 	if court_exam <= 0.0 or (era_index == 2 and court_exam < 40.0):
 		_finish_game("【考成失期 · 罢官去职】\n朝廷敕令误期且考成跌破红线，朝廷下旨革去织造督理之职！")
 
@@ -2419,12 +2452,14 @@ func _on_refugee_accept() -> void:
 	_spawn_walker(true, "流民入局 +2")
 	_recalc_building_staffing()
 	_toast("以工代赈！收容 2 名流民匠人，考成 +10，请务必保障磨坊供粮！", COL_TEAL)
+	_record_history("弘治仁政 · 开仓赈济", "开仓赈济流民织户，得匠人 +2、席位 +2，考成 +10。")
 	_refresh_all_ui()
 
 
 func _on_refugee_refuse() -> void:
 	court_exam = maxf(0.0, court_exam - 5.0)
 	_toast("已闭仓自保，考成 -5。", COL_GOLD)
+	_record_history("弘治仁政 · 闭仓自保", "邻县流民求活，因存粮吃紧闭仓自保，考成 -5。")
 	_refresh_all_ui()
 
 
@@ -2792,6 +2827,14 @@ func _deliver_batch(job: Dictionary) -> void:
 
 	economy.record(job, garment_stock[0].payout, "已交付")
 	garment_stock[0]["profit"] = garment_stock[0].payout - job.cost
+	if bool(result["is_court"]):
+		var fabric_done := bool(result.get("is_fabric_order", false))
+		var done_title := String((court_fabric_order if fabric_done else court_order).get("title", ""))
+		_record_history(("官造布料 · " if fabric_done else "官造成衣 · ") + done_title,
+			"品质 %d，拨银 %d 两，本批利润 %+d 两。%s" % [roundi(qual), int(garment_stock[0].payout), int(garment_stock[0].profit), "已登入库房匹料。" if fabric_done else "已录成衣柜。"])
+	else:
+		_record_history("民礼成交 · " + String(sel.get("form_label", "")),
+			"%s，售得 %d 两，品质 %d，本批利润 %+d 两。" % [String(sel.get("fabric_tags", "")), int(garment_stock[0].payout), roundi(qual), int(garment_stock[0].profit)])
 	street.deliver(job)
 	if not result.is_court:
 		_refresh_civilian_orders()
@@ -2896,6 +2939,7 @@ func _finish_game(reason: String) -> void:
 	elif court_exam >= 80.0 and total_desertions <= 1:
 		ending = "【礼乐宗师 · 一代冠冕】"
 	var gallery_text := "尚未录入成衣" if crafted_gallery.is_empty() else "\n".join(crafted_gallery.slice(0, 6))
+	_record_history("终局 · " + ending, reason)
 	_show_event_modal(
 		"终局结案 · " + ending,
 		"%s\n\n最终考成：%d 分 | 结余库银：%d 两 | 在籍匠人：%d 人 | 累计出逃：%d 人\n\n《大明衣冠礼制图录》留档：\n%s" % [
@@ -3179,7 +3223,7 @@ func _build_ui() -> void:
 	court_action_btn.pressed.connect(_open_court_desk)
 	c_row.add_child(court_action_btn)
 
-	# ④ 右侧紧凑可折叠抽屉（仓市 / 民单 / 政绩 三页签）
+	# ④ 右侧紧凑可折叠侧栏（仓库 / 财政 / 排产 / 民单 / 匠人 / 时代 六页签，默认收起）
 	var drawer_wrap := VBoxContainer.new()
 	drawer_wrap.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	drawer_wrap.offset_top = 84
@@ -3196,12 +3240,16 @@ func _build_ui() -> void:
 	d_tabs.add_theme_constant_override("separation", 5)
 	drawer_bar.add_child(d_tabs)
 
-	for pair in [["warehouse", "仓市"], ["civilian", "民单"], ["goals", "政绩"]]:
+	for pair in [["warehouse", "仓市"], ["finance", "财政"], ["queue", "排产"], ["civilian", "民单"], ["workers", "匠人"], ["goals", "时代"]]:
 		var tid := String(pair[0])
 		var tb := Button.new()
 		tb.text = String(pair[1])
 		tb.focus_mode = Control.FOCUS_NONE
 		tb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tb.add_theme_font_size_override("font_size", 12)
+		tb.add_theme_stylebox_override("normal", _style_box(COL_PAPER_DEEP, COL_BORDER, 1, 5, 4, 4))
+		tb.add_theme_stylebox_override("hover", _style_box(COL_TEAL_LIGHT, COL_TEAL, 1, 5, 4, 4))
+		tb.add_theme_stylebox_override("pressed", _style_box(COL_TEAL, COL_TEAL, 1, 5, 4, 4))
 		tb.pressed.connect(func() -> void:
 			active_drawer_tab = tid
 			drawer_open = true
@@ -3213,6 +3261,9 @@ func _build_ui() -> void:
 	drawer_toggle_btn = Button.new()
 	drawer_toggle_btn.text = "收起"
 	drawer_toggle_btn.focus_mode = Control.FOCUS_NONE
+	drawer_toggle_btn.add_theme_font_size_override("font_size", 12)
+	drawer_toggle_btn.add_theme_stylebox_override("normal", _style_box(COL_PAPER_DEEP, COL_BORDER, 1, 5, 4, 4))
+	drawer_toggle_btn.add_theme_stylebox_override("hover", _style_box(COL_TEAL_LIGHT, COL_TEAL, 1, 5, 4, 4))
 	drawer_toggle_btn.pressed.connect(func() -> void:
 		drawer_open = not drawer_open
 		_refresh_drawer_tabs()
@@ -3223,7 +3274,7 @@ func _build_ui() -> void:
 	drawer_body_panel.add_theme_stylebox_override("panel", _style_box(COL_PAPER, COL_BORDER, 1, 8, 12, 10, true))
 	drawer_wrap.add_child(drawer_body_panel)
 
-	var drawer_stack := VBoxContainer.new()
+	drawer_stack = VBoxContainer.new()
 	drawer_body_panel.add_child(drawer_stack)
 
 	# --- 抽屉页 1：仓市（粮食明细 + 五维可视化库房 + 应急采买） ---
@@ -3324,7 +3375,7 @@ func _build_ui() -> void:
 	civilian_box.add_theme_constant_override("separation", 6)
 	tab_civilian.add_child(civilian_box)
 
-	# --- 抽屉页 3：政绩 ---
+	# --- 侧栏页 6：时代（目标 / 能力 / 历史事件） ---
 	tab_goals = VBoxContainer.new()
 	tab_goals.add_theme_constant_override("separation", 8)
 	drawer_stack.add_child(tab_goals)
@@ -3431,21 +3482,31 @@ func _build_ui() -> void:
 	hint_panel.add_theme_stylebox_override("panel", _style_box(Color("f7f1e3cc"), Color("c7b796"), 1, 6, 8, 3))
 	root.add_child(hint_panel)
 	var hint_lbl := Label.new()
-	hint_lbl.text = "WASD 移动 · 滚轮缩放 · Q/E 旋转 · Shift+中键环视 · V 俯视 · I 库房全览\n左键建造/点人物改名 · R 旋转建筑 · 右键拆除"
+	hint_lbl.text = "WASD 移动 · 滚轮缩放 · Q/E 旋转 · Shift+中键环视 · V 俯视 · I 库房全览\n左键建造/点人物改名 · R 旋转建筑 · 右键拆除 · M 地图"
 	hint_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hint_lbl.add_theme_font_size_override("font_size", 11)
 	hint_lbl.add_theme_color_override("font_color", COL_INK_MUTED)
 	hint_panel.add_child(hint_lbl)
 
-	ledger_btn.position = Vector2(14, 170)
 	ledger_btn.focus_mode = Control.FOCUS_NONE
 	ledger_btn.add_theme_font_override("font",font_serif)
 	ledger_btn.add_theme_font_size_override("font_size",16)
 	ledger_btn.add_theme_color_override("font_color",COL_IVORY)
 	ledger_btn.add_theme_stylebox_override("normal",_style_box(COL_TEAL,COL_GOLD,1,5,13,7))
+	ledger_btn.add_theme_stylebox_override("hover",_style_box(COL_TEAL_LIGHT,COL_GOLD,1,5,13,7))
+	ledger_btn.add_theme_stylebox_override("pressed",_style_box(COL_TEAL,COL_GOLD,1,5,13,7))
 	ledger_btn.pressed.connect(economy_panel.open)
-	root.add_child(ledger_btn)
 	_build_inventory_modal(root)
+
+	# 地图模式工具条（正常 / 生产 / 水利 / 人口 / 商业 + 典藏入口），由 BureauInfo 填充
+	map_toolbar = VBoxContainer.new()
+	map_toolbar.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	map_toolbar.offset_left = -320
+	map_toolbar.offset_right = 320
+	map_toolbar.offset_top = 172
+	map_toolbar.add_theme_constant_override("separation", 4)
+	map_toolbar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(map_toolbar)
 
 	# --- 尚衣绘坊织造台、可视化库房总账阁与事件弹窗层 ---
 	desk_modal = DESK_SCRIPT.new()
@@ -3464,6 +3525,9 @@ func _build_ui() -> void:
 	ui_layer.add_child(modal_host)
 	ui_layer.add_child(economy_panel)
 	economy_panel.setup(self)
+
+	add_child(bureau)
+	bureau.setup(self, drawer_stack, map_toolbar)
 
 	_refresh_drawer_tabs()
 
@@ -3561,8 +3625,10 @@ func _refresh_drawer_tabs() -> void:
 	for tid in drawer_tab_btns:
 		var tb: Button = drawer_tab_btns[tid]
 		var on := drawer_open and active_drawer_tab == String(tid)
-		tb.add_theme_stylebox_override("normal", _style_box(COL_TEAL if on else COL_PAPER_DEEP, COL_TEAL if on else COL_BORDER, 1, 5, 8, 4))
+		tb.add_theme_stylebox_override("normal", _style_box(COL_TEAL if on else COL_PAPER_DEEP, COL_TEAL if on else COL_BORDER, 1, 5, 4, 4))
 		tb.add_theme_color_override("font_color", COL_IVORY if on else COL_INK)
+	if bureau != null:
+		bureau.refresh_tabs()
 
 
 func _set_free_build(enabled: bool) -> void:
@@ -3773,7 +3839,7 @@ func _refresh_all_ui() -> void:
 		var cur_spec: Dictionary = building_specs_by_id.get(selected_build_id, {})
 		dock_desc_lbl.text = "当前选中【%s】：%s" % [String(cur_spec.get("label", "")), String(cur_spec.get("desc", ""))]
 
-	# ⑤ 右侧抽屉内容刷新
+	# ⑤ 右侧侧栏内容刷新
 	var need := _season_grain_need()
 	var next_sec := maxi(1, roundi(SEASON_SECONDS - season_timer))
 	var grow_hint := "席位已满(建四合院扩席)" if artisans >= artisan_capacity else ("下季自动入籍 +1 匠！" if grain >= need * 1.5 else "备粮 ≥ %d 份可吸引新匠" % roundi(need * 1.5))
@@ -3838,6 +3904,11 @@ func _toast(msg: String, col: Color = COL_INK) -> void:
 	toast_lbl.add_theme_color_override("font_color", col)
 	toast_panel.visible = true
 	toast_timer = 4.2
+
+
+func _record_history(entry_title: String, body: String) -> void:
+	if bureau != null:
+		bureau.record_history(entry_title, body)
 
 
 func _show_event_modal(title: String, body: String, actions: Array, border_col: Color) -> void:

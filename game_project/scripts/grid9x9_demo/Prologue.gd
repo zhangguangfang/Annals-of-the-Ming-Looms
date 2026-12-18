@@ -172,6 +172,8 @@ func submitted(result: Dictionary) -> void:
 	_show_step()
 
 func finish() -> void:
+	if step == 7:
+		game._record_history("序章 · 出师掌局", "老掌柜倾囊相授，首件孔雀圆领补服入库，受命接掌松汀织造局。")
 	panel.hide()
 	panel.queue_free()
 	outline.queue_free()

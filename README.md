@@ -11,6 +11,7 @@
 - **朱批敕令 + 民间礼俗双轨**：完成永乐、景泰、万历三幕硬性朝廷礼服敕令，并通过自主服装设计台承接正统民间礼仪定制反哺经营。
 - **亲手裁的衣裳穿满城**：民单交付后，同城书生、商贾、闺秀等会陆续换上玩家设计的主色、缘色、纹样与版型；同款“追订”会自动找上门，紫草等染料随流行涨价，绸缎庄挂出同色布匹。阶段按钮可一键“近观”穿样的人。
 - **官服交付仪式与五阶城市**：交付官造成衣时，礼部仪仗由城外经石桥/官道入署，织工装箱、正使宣旨，随后护送成衣出城，织造署挂上「御赐织造」匾额。城市从草创、初具规模、商贸兴盛、皇家织造一路生长到江南织造中心夜市。详见 [docs/城市风尚与交付仪式.md](docs/城市风尚与交付仪式.md)。
+- **三层信息展示与地图模式**：常驻 HUD 只保留资源、纪年、敕令、生产进度与危机警示条；仓市/财政/排产/民单/匠人/时代收进默认收起的侧栏；尚衣绘坊、总账阁、衣冠图鉴、名匠列传、历史事件作为沉浸式界面。地图支持正常、生产、水利、人口、商业五种模式（`M` 键循环）。详见 [docs/信息展示层级.md](docs/信息展示层级.md)。
 
 ## 快速运行
 
@@ -24,6 +25,12 @@
    & 'C:\Users\ZhuanZ\Downloads\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64_console.exe' --headless --path '.\game_project' --script res://scripts/grid9x9_demo/StreetSelftest.gd
    ```
    去掉 `--headless` 并设置环境变量 `MING_STREET_SHOTS` 为输出目录（如 `.\docs\street-shots`）可同时生成 15 张实景验收截图。
+
+   信息层级与地图模式专项自测：
+   ```powershell
+   & 'C:\Users\ZhuanZ\Downloads\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64_console.exe' --headless --path '.\game_project' --script res://scripts/grid9x9_demo/BureauSelftest.gd
+   ```
+   设置环境变量 `MING_BUREAU_SHOTS` 可在窗口模式下输出 13 张界面截图。
 
 ## 目录结构
 
