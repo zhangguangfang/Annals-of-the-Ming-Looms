@@ -1,6 +1,7 @@
 # ===== Godot 引擎本地缓存（1.9G，绝对不能入库）=====
 .godot/
 **/.godot/
+.codegraph/
 
 # ===== Godot 导入过程临时文件（.import 本身是工程文件，保留）=====
 *.import.tmp

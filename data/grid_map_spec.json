@@ -1,232 +1,179 @@
 {
-  "version": 2,
-  "title": "《负岳》小地图 · 九宫里坊 1×1 网格",
-  "summary": "11×11 正交网格；四个方向各 1 个 3×3 可建街区，中央 3×3 圣碑区、四角 3×3 神话遗迹区，街区之间为 1 格宽道路。每座普通建筑严格占 1×1 格，轴对齐，落在格心。",
+  "version": 3,
+  "title": "《大明织造录》24×24 官营织造坊市",
+  "summary": "24×24 方格地图，7m 单元；河流、石桥、官营织造署、中央官道与可建地块互斥分区。建筑资产复用既有套件，普通建筑开局不预置。",
   "grid": {
-    "size": 11,
-    "cell_m": 14.0,
-    "build_y": 11.06,
-    "center_terrace_y": 12.45,
-    "se_pool_y": 10.98,
-    "top_margin_m": 6.5,
-    "road_cols": [3, 7],
-    "road_rows": [3, 7],
+    "size": 24,
+    "cell_m": 7.0,
+    "build_y": 11.18,
     "gy_zero": "north",
-    "godot_x_from_cell": "(gx - 5) * 14.0",
-    "godot_z_from_cell": "(gy - 5) * 14.0",
-    "blender_x_from_cell": "(gx - 5) * 14.0",
-    "blender_y_from_cell": "(5 - gy) * 14.0",
+    "godot_x_from_cell": "(gx - 11.5) * 7.0",
+    "godot_z_from_cell": "(gy - 11.5) * 7.0",
+    "blender_x_from_cell": "(gx - 11.5) * 7.0",
+    "blender_y_from_cell": "(11.5 - gy) * 7.0",
     "rotation_step_deg": 90
   },
-  "zones": {
-    "N": {
-      "label": "北区 · 苍原翠甸",
-      "short": "北区",
-      "theme": "spring",
-      "unlock_stage": 1,
-      "cols": [4, 6],
-      "rows": [0, 2],
-      "tint": [0.48, 0.61, 0.50]
+  "categories": {
+    "river": {
+      "label": "活水官河",
+      "row": 12,
+      "cols": [0, 23],
+      "except_cols": [5, 11, 12, 18],
+      "count": 20,
+      "buildable": false
     },
-    "S": {
-      "label": "南区 · 芳洲水岸",
-      "short": "南区",
-      "theme": "ivory",
-      "unlock_stage": 1,
-      "cols": [4, 6],
-      "rows": [8, 10],
-      "tint": [0.65, 0.59, 0.47]
+    "bridge": {
+      "label": "石桥",
+      "row": 12,
+      "cols": [5, 11, 12, 18],
+      "count": 4,
+      "buildable": false
     },
-    "E": {
-      "label": "东区 · 鸣沙绿洲",
-      "short": "东区",
-      "theme": "sand",
-      "unlock_stage": 2,
-      "cols": [8, 10],
-      "rows": [4, 6],
-      "tint": [0.72, 0.58, 0.37]
+    "office": {
+      "label": "官营织造署",
+      "cols": [11, 12],
+      "rows": [2, 3],
+      "count": 4,
+      "buildable": false,
+      "preplaced": true
     },
-    "W": {
-      "label": "西区 · 苍雪琼台",
-      "short": "西区",
-      "theme": "snow",
-      "unlock_stage": 3,
-      "cols": [0, 2],
-      "rows": [4, 6],
-      "tint": [0.61, 0.67, 0.70]
+    "road": {
+      "label": "中央官道",
+      "cols": [11, 12],
+      "rows": [0, 23],
+      "except_rows": [2, 3, 12],
+      "count": 42,
+      "buildable": false
+    },
+    "buildable": {
+      "label": "可建地块",
+      "rule": "all cells not assigned to bridge, river, office, or road, in that priority order",
+      "count": 506,
+      "buildable": true
     }
   },
-  "fixed_blocks": {
-    "center": {
-      "label": "中央 · 负岳通天圣碑",
-      "short": "圣碑区",
-      "cols": [4, 6],
-      "rows": [4, 6],
-      "kind": "stele"
-    },
-    "NW": {
-      "label": "西北 · 天山天池",
-      "short": "天山天池",
-      "cols": [0, 2],
-      "rows": [0, 2],
-      "kind": "wonder"
-    },
-    "NE": {
-      "label": "东北 · 昆仑仙宫",
-      "short": "昆仑仙宫",
-      "cols": [8, 10],
-      "rows": [0, 2],
-      "kind": "wonder"
-    },
-    "SW": {
-      "label": "西南 · 不周山",
-      "short": "不周山",
-      "cols": [0, 2],
-      "rows": [8, 10],
-      "kind": "wonder"
-    },
-    "SE": {
-      "label": "东南 · 流沙河",
-      "short": "流沙河",
-      "cols": [8, 10],
-      "rows": [8, 10],
-      "kind": "wonder"
-    }
+  "category_priority": ["bridge", "river", "office", "road", "buildable"],
+  "bridges": [5, 11, 12, 18],
+  "office": {
+    "cols": [11, 12],
+    "rows": [2, 3],
+    "footprint": [2, 2]
   },
+  "road_cols": [11, 12],
   "building_types": {
-    "yunjian": {
-      "label": "云笺书院",
-      "short": "书院",
-      "category": "文化",
-      "source": "landmark",
-      "scene": "res://Fuyue_City/Yunjian.tscn",
-      "footprint": [1, 1],
-      "height_m": 15.5
+    "office": {
+      "label": "官营织造署",
+      "footprint": [2, 2],
+      "cost": 0,
+      "artisans": 0,
+      "unlock_stage": 1,
+      "production_seconds": null,
+      "kit_node": "Kit_Yamen"
     },
-    "yudeng": {
-      "label": "鱼灯酒楼",
-      "short": "酒楼",
-      "category": "商业",
-      "source": "landmark",
-      "scene": "res://Fuyue_City/Yudeng.tscn",
+    "waterwheel": {
+      "label": "白浮活水车",
       "footprint": [1, 1],
-      "height_m": 16.5
-    },
-    "baifu": {
-      "label": "白浮水车",
-      "short": "水车",
-      "category": "农业",
-      "source": "landmark",
-      "scene": "res://Fuyue_City/Baifu.tscn",
-      "footprint": [1, 1],
-      "height_m": 13.5
-    },
-    "yamen": {
-      "label": "县衙",
-      "short": "衙门",
-      "category": "行政",
-      "source": "kit",
-      "kit_node": "Kit_Yamen",
-      "footprint": [1, 1],
-      "height_m": 11.5
-    },
-    "pagoda": {
-      "label": "镇岳塔",
-      "short": "宝塔",
-      "category": "文化",
-      "source": "kit",
-      "kit_node": "Kit_Pagoda",
-      "footprint": [1, 1],
-      "height_m": 19.0
+      "cost": 20,
+      "artisans": 0,
+      "unlock_stage": 2,
+      "production_seconds": null,
+      "kit_node": null,
+      "scene": "res://Fuyue_City/Baifu.tscn"
     },
     "residence": {
-      "label": "民居",
-      "short": "民居",
-      "category": "居住",
-      "source": "kit",
-      "kit_node": "Kit_Residence",
+      "label": "匠户四合院",
       "footprint": [1, 1],
-      "height_m": 9.0
-    },
-    "shop": {
-      "label": "商铺",
-      "short": "商铺",
-      "category": "商业",
-      "source": "kit",
-      "kit_node": "Kit_Shop",
-      "footprint": [1, 1],
-      "height_m": 10.5
+      "cost": 18,
+      "artisans": 2,
+      "artisan_effect": "adds_capacity",
+      "unlock_stage": 1,
+      "production_seconds": null,
+      "kit_node": "Kit_Residence"
     },
     "farm": {
-      "label": "农田",
-      "short": "农田",
-      "category": "农业",
-      "source": "kit",
-      "kit_node": "Kit_Farm",
+      "label": "桑棉染料圃",
       "footprint": [1, 1],
-      "height_m": 3.2
+      "cost": 12,
+      "artisans": 1,
+      "unlock_stage": 1,
+      "production_seconds": 8,
+      "kit_node": "Kit_Farm"
     },
-    "workshop": {
-      "label": "百工坊",
-      "short": "工坊",
-      "category": "生产",
-      "source": "kit",
+    "silk_wash": {
+      "label": "练丝漂洗坊",
+      "footprint": [1, 1],
+      "cost": 22,
+      "artisans": 1,
+      "unlock_stage": 3,
+      "production_seconds": 10,
+      "kit_node": "Kit_Workshop"
+    },
+    "dye_workshop": {
+      "label": "草木染坊",
+      "footprint": [1, 1],
+      "cost": 28,
+      "artisans": 1,
+      "unlock_stage": 2,
+      "production_seconds": 10,
+      "kit_node": "Kit_Workshop"
+    },
+    "loom": {
+      "label": "织机坊",
+      "footprint": [1, 1],
+      "cost": 25,
+      "artisans": 1,
+      "unlock_stage": 1,
+      "production_seconds": 12,
+      "kit_node": "Kit_Workshop"
+    },
+    "jacquard_loom": {
+      "label": "花楼提花坊",
+      "footprint": [1, 1],
+      "cost": 60,
+      "artisans": 2,
+      "unlock_stage": 4,
+      "production_seconds": 20,
       "kit_node": "Kit_Workshop",
-      "footprint": [1, 1],
-      "height_m": 8.2
+      "upgrade_of": "loom"
     },
-    "granary": {
-      "label": "粮仓",
-      "short": "粮仓",
-      "category": "农业",
-      "source": "kit",
-      "kit_node": "Kit_Granary",
+    "embroidery_tailor": {
+      "label": "裁绣成衣坊",
       "footprint": [1, 1],
-      "height_m": 8.2
+      "cost": 30,
+      "artisans": 1,
+      "unlock_stage": 1,
+      "production_seconds": 8,
+      "kit_node": "Kit_Workshop"
     },
-    "well": {
-      "label": "水井",
-      "short": "水井",
-      "category": "农业",
-      "source": "kit",
-      "kit_node": "Kit_Well",
+    "silk_market": {
+      "label": "绸缎市集",
       "footprint": [1, 1],
-      "height_m": 6.0
+      "cost": 24,
+      "artisans": 0,
+      "unlock_stage": 1,
+      "production_seconds": null,
+      "kit_node": "Kit_Shop"
     }
   },
-  "palette_order": ["yunjian", "yudeng", "baifu", "yamen", "pagoda", "residence", "shop", "farm", "workshop", "granary", "well"],
-  "initial_buildings": [
-    { "gx": 4, "gy": 0, "type": "yamen", "rot": 0 },
-    { "gx": 5, "gy": 0, "type": "pagoda", "rot": 0 },
-    { "gx": 6, "gy": 0, "type": "residence", "rot": 0 },
-    { "gx": 5, "gy": 1, "type": "shop", "rot": 0 },
-    { "gx": 4, "gy": 2, "type": "baifu", "rot": 0 },
-    { "gx": 6, "gy": 2, "type": "yunjian", "rot": 0 },
-
-    { "gx": 4, "gy": 8, "type": "workshop", "rot": 0 },
-    { "gx": 5, "gy": 8, "type": "shop", "rot": 0 },
-    { "gx": 6, "gy": 8, "type": "residence", "rot": 0 },
-    { "gx": 6, "gy": 9, "type": "granary", "rot": 0 },
-    { "gx": 4, "gy": 10, "type": "yudeng", "rot": 0 },
-    { "gx": 6, "gy": 10, "type": "baifu", "rot": 0 },
-
-    { "gx": 8, "gy": 4, "type": "yudeng", "rot": 0 },
-    { "gx": 9, "gy": 4, "type": "well", "rot": 0 },
-    { "gx": 10, "gy": 4, "type": "farm", "rot": 0 },
-    { "gx": 10, "gy": 5, "type": "residence", "rot": 0 },
-    { "gx": 8, "gy": 6, "type": "granary", "rot": 0 },
-    { "gx": 10, "gy": 6, "type": "baifu", "rot": 0 },
-
-    { "gx": 0, "gy": 4, "type": "yunjian", "rot": 0 },
-    { "gx": 1, "gy": 4, "type": "shop", "rot": 0 },
-    { "gx": 2, "gy": 4, "type": "well", "rot": 0 },
-    { "gx": 0, "gy": 6, "type": "workshop", "rot": 0 },
-    { "gx": 1, "gy": 6, "type": "residence", "rot": 0 },
-    { "gx": 2, "gy": 6, "type": "yudeng", "rot": 0 }
+  "palette_order": [
+    "waterwheel",
+    "residence",
+    "farm",
+    "silk_wash",
+    "dye_workshop",
+    "loom",
+    "jacquard_loom",
+    "embroidery_tailor",
+    "silk_market"
   ],
-  "stele": {
-    "tier2_at_built": 13,
-    "tier3_at_built": 21,
-    "default_stage_tiers": [1, 2, 3, 3]
-  }
+  "initial_buildings": [
+    {
+      "gx": 11,
+      "gy": 2,
+      "type": "office",
+      "rot": 0,
+      "footprint": [2, 2],
+      "occupied_cells": [[11, 2], [12, 2], [11, 3], [12, 3]]
+    }
+  ]
 }
