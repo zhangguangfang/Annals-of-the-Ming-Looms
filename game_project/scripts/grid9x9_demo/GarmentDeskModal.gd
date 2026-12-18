@@ -4,6 +4,7 @@ class_name GarmentDeskModal
 signal submitted(result: Dictionary)
 signal rejected_ritual(reason: String, penalty_exam: float)
 signal closed
+signal locate_material(key: String)
 
 const BROCADE_SHADER := preload("res://scripts/grid9x9_demo/GarmentBrocade.gdshader")
 const FABRIC_SHADER := preload("res://scripts/grid9x9_demo/FabricSwatch.gdshader")
@@ -1221,7 +1222,7 @@ func _build_ui() -> void:
 			_mode = (_mode + 1) % BatchPlan.MODES.size()
 			_refresh_state()
 		else:
-			_switch_page(4 if _resolve.text == "查看补子" else 0)
+			locate_material.emit(_resolve.get_meta("material"))
 	)
 	_submit_btn = _button(_book, "落印", Rect2(1215, 749, 249, 64), _on_submit_pressed, 25)
 	_submit_btn.add_theme_font_override("font", _serif)
@@ -1471,7 +1472,7 @@ func open_for_order(order: Dictionary, inventory: Dictionary, quality_score: flo
 		_sel_belt_idx = _find_index(BELTS, "id", "yu_dai", _sel_belt_idx)
 	_sel_headwear_idx = _find_index(HEADWEARS, "id", String(f["default_headwear"]), 0)
 	_sel_xiapei = bool(f["has_xiapei"])
-	_sel_gold = bool(_order.get("req_gold", false)) and (_batch or int(_inventory.get("gold_thread", 0)) > 0)
+	_sel_gold = bool(_order.get("req_gold", _order.get("pref_gold", false))) and (_batch or int(_inventory.get("gold_thread", 0)) > 0)
 
 	_xiapei_chk.set_pressed_no_signal(_sel_xiapei)
 	_gold_chk.set_pressed_no_signal(_sel_gold)
@@ -1485,6 +1486,15 @@ func open_for_order(order: Dictionary, inventory: Dictionary, quality_score: flo
 	_fit_to_viewport()
 	_refresh_state()
 	call_deferred("_layout_stage")
+
+
+func begin_lesson(fabric: bool) -> void:
+	if fabric:
+		_sel_main_dye_idx = _find_index(DYES, "id", "plain", 0)
+	else:
+		_sel_badge_idx = 0
+	_refresh_state()
+	_switch_page(0 if fabric else 4)
 
 
 func _current_fabric_spec() -> Dictionary:
@@ -1843,7 +1853,13 @@ func _refresh_state() -> void:
 	if not missing.is_empty():
 		issue = "、".join(missing).replace("所选成料", sel["fabric_label"]).replace("对应补子", sel["badge_label"])
 	_resolve.visible = not missing.is_empty()
-	_resolve.text = "查看补子" if missing.has("缺少对应补子") and not missing.has("缺少所选成料") else "查看布料"
+	if _resolve.visible:
+		var key := String(sel.fabric) if missing.has("缺少所选成料") else (String(sel.badge_inv_key) if missing.has("缺少对应补子") else "gold_thread")
+		_resolve.set_meta("material", key)
+		_resolve.text = "找回官拨料" if _order.get("lesson", false) else "定位" + str({
+			"plain_cloth": "素布", "colored_cloth": "彩布", "robe_fabric": "袍料", "gold_brocade": "织金锦",
+			"badge": "补子", "gold_badge": "金补", "gold_thread": "金线"
+		}[key])
 	if _batch:
 		_resolve.visible = true
 		_resolve.text = BatchPlan.MODES[_mode] + " ↻"
@@ -1874,6 +1890,16 @@ func _refresh_state() -> void:
 	if civ_ok_msg.is_empty():
 		civ_ok_msg = "布料与版型齐备，可交付客人"
 	_eval_lbl.text = issue if issue != "" else ("核验合礼，可落印交旨" if court else civ_ok_msg)
+	if _order.get("lesson", false):
+		_price.text = "官拨生丝  1 份" if _is_fabric_order else "赏银  80 两"
+		if not errors.is_empty() and missing.is_empty():
+			if _is_fabric_order and String(errors[0]).begins_with("染色"):
+				_eval_lbl.text = "老掌柜 · 第四行点「绯」，看素绢如何上色。"
+			elif not _is_fabric_order and String(errors[0]).contains("孔雀"):
+				_eval_lbl.text = "老掌柜 · 在「冠饰」里选孔雀，给袍子缀上胸补。"
+			else:
+				_eval_lbl.text = "老掌柜 · " + String(errors[0])
+			issue = ""
 	_eval_lbl.tooltip_text = _eval_lbl.text
 	_eval_lbl.add_theme_color_override("font_color", COL_CINNABAR if issue != "" else COL_CARD_ACTIVE)
 	_submit_btn.text = ("仍要交旨" if not errors.is_empty() else "落印交旨") if court else "落印成交"
@@ -1882,8 +1908,10 @@ func _refresh_state() -> void:
 		if issue.is_empty() and court:
 			_eval_lbl.text = "样式合礼，确认排产后扣料，完工自动交付"
 		_fabric_stock_lbl.text = "同款现货 %d 匹 · 本单需 %d 匹" % [BatchPlan.count_exact(_inventory["_stock"], fspec), CivilianMarketEngine.total_batch_count(_order)]
+	if _order.get("lesson", false):
+		_submit_btn.text = "请掌柜验样" if not errors.is_empty() else ("织成首匹" if _is_fabric_order else "落印交付")
 	_style_chip_btn(_submit_btn, true, not missing.is_empty() or (not court and issue != ""))
-	_seal_lbl.text = ("待修\n布样" if _is_fabric_order else "待修\n衣样") if issue != "" else ("御造\n合礼" if court else "物勒\n工名")
+	_seal_lbl.text = ("待修\n布样" if _is_fabric_order else "待修\n衣样") if issue != "" or not errors.is_empty() else ("御造\n合礼" if court else "物勒\n工名")
 
 
 func _update_stage(sel: Dictionary, f: Dictionary, j_info: Dictionary, err_main: bool, err_trim: bool) -> void:

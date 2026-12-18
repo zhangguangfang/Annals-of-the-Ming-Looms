@@ -91,6 +91,11 @@ var hands := Node3D.new()
 var feet: Array[Node3D] = []
 var materials := {}
 var parts: Array[MeshInstance3D] = []
+var outfit := {}
+var coat_parts: Array[MeshInstance3D] = []
+var trim_parts: Array[MeshInstance3D] = []
+var robe: MeshInstance3D
+var border: MeshInstance3D
 
 
 func _init(
@@ -152,6 +157,26 @@ func has_custom_name() -> bool:
 
 func _refresh_profile() -> void:
 	profile = "%s　%d 岁\n%s  %s" % [display_name, _age, job_title_label(), _job]
+	if not outfit.is_empty():
+		profile += "\n%s · %s\n%s · %s" % [outfit.dye_label, outfit.form_label, outfit.trim_label + "缘", outfit.pattern_label]
+
+
+func wear_design(selection: Dictionary, cloth: Material, facing: Material) -> void:
+	outfit = selection
+	for part in coat_parts:
+		part.material_override = cloth
+	for part in trim_parts:
+		part.material_override = facing
+	var short_coat: bool = selection.form_category == "short_jacket"
+	var skirt: bool = selection.form_category == "skirt_set"
+	var hem := 0.73 if short_coat else (0.26 if skirt else 0.34)
+	var shape := robe.mesh as CylinderMesh
+	shape.bottom_radius = 0.67 if skirt else (0.53 if short_coat else 0.59)
+	shape.height = 1.72 - hem
+	robe.position.y = (1.72 + hem) * 0.5
+	border.position.y = hem
+	border.scale = Vector3(shape.bottom_radius / 0.58, 1, shape.bottom_radius / 0.58)
+	_refresh_profile()
 
 
 # === 3D 多部件立体明代人物建模（原汁原味保留 8 类 × 2 款造型） ===
@@ -209,14 +234,21 @@ func _model() -> void:
 		_box(leg, "524756", Vector3(0, -0.34, 0), Vector3(0.29, 0.68, 0.31))
 		_ball(leg, INK, Vector3(0, -0.62, 0.09), Vector3(0.37, 0.32, 0.58))
 		_ball(hands, coat, Vector3(side * 0.53, -0.25, 0.12), Vector3(0.45, 0.79, 0.54))
+		coat_parts.append(parts.back())
 		_ball(hands, trim, Vector3(side * 0.53, -0.48, 0.24), Vector3(0.42, 0.22, 0.47))
+		trim_parts.append(parts.back())
 		_ball(hands, SKIN, Vector3(side * 0.52, -0.53, 0.42), Vector3.ONE * 0.29)
 	_round(body, coat, (1.72 + hem) * 0.5, 1.72 - hem, 0.58, 0.41)
+	robe = parts.back()
+	coat_parts.append(robe)
 	_round(body, trim, hem, 0.075, 0.59, 0.58)
+	border = parts.back()
+	trim_parts.append(border)
 	_round(body, INK, 1.02, 0.16, 0.54, 0.53)
 	_box(body, GOLD, Vector3(0, 1.02, 0.54), Vector3(0.23, 0.14, 0.05))
 	for side in [-1, 1]:
 		_box(body, PAPER, Vector3(side * 0.15, 1.53, 0.41), Vector3(0.1, 0.47, 0.07), side * -0.74)
+		trim_parts.append(parts.back())
 	_ball(body, SKIN, Vector3(0, 2.14, 0), Vector3(1.34, 1.19, 1.24))
 	_ball(body, INK, Vector3(0, 2.34, -0.12), Vector3(1.4, 1.12, 1.21))
 	for side in [-1, 1]:
@@ -739,6 +771,8 @@ func advance(delta: float, occupied: Dictionary, others: Array = []) -> void:
 
 
 func hit_distance(origin: Vector3, ray: Vector3) -> float:
+	if not visible:
+		return INF
 	var local_origin := to_local(origin)
 	var local_ray := global_basis.inverse() * ray
 	var bounds := AABB(Vector3(-1.6, 0.0, -1.6), Vector3(3.2, 3.6, 3.2))

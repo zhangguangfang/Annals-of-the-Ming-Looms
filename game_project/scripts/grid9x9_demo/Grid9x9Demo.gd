@@ -352,6 +352,7 @@ var drag_start := Vector2.ZERO
 var font_serif: SystemFont
 var ui_layer: CanvasLayer
 var hud_root: Control
+var street := preload("res://scripts/grid9x9_demo/StreetLife.gd").new()
 var silver_val_lbl: Label
 var grain_val_lbl: Label
 var artisan_val_lbl: Label
@@ -395,6 +396,12 @@ var desk_modal: Control
 var warehouse_modal: Control
 
 
+var prologue: Node
+var economy := preload("res://scripts/grid9x9_demo/Economy.gd").new(self)
+var economy_panel := preload("res://scripts/grid9x9_demo/EconomyPanel.gd").new()
+var ledger_btn := Button.new()
+var market_buttons := {}
+
 func _ready() -> void:
 	for b in BUILDINGS:
 		building_specs_by_id[String(b["id"])] = b
@@ -408,10 +415,15 @@ func _ready() -> void:
 	_create_hover_cursor()
 	_build_ui()
 	_add_residents()
+	add_child(street)
+	street.setup(self, hud_root)
 	_enter_era(0, false)
 	_rebuild_dock_cards()
 	_refresh_all_ui()
 	_update_camera()
+	prologue = preload("res://scripts/grid9x9_demo/Prologue.gd").new()
+	add_child(prologue)
+	prologue.start(self)
 
 
 func _setup_lighting() -> void:
@@ -765,6 +777,8 @@ func _add_residents() -> void:
 		Resident.new("merchant", "方万和", 48, "布商", Vector2i(4, 7), Vector2i.UP, true),
 		Resident.new("farmer", "陈大有", 38, "麻农", Vector2i(1, 5), Vector2i.RIGHT, true),
 		Resident.new("porter", "石长庚", 39, "挑夫", Vector2i(7, 4), Vector2i.LEFT, true),
+		Resident.new("scholar", "陆文澜", 21, "游学士子", Vector2i(4, 5), Vector2i.RIGHT, true),
+		Resident.new("woman", "许晚晴", 25, "绸庄掌柜", Vector2i(6, 5), Vector2i.LEFT, true),
 	]
 	for person in residents:
 		resident_root.add_child(person)
@@ -1082,13 +1096,14 @@ func _process(delta: float) -> void:
 	_handle_keyboard_pan(delta)
 	_refresh_hover()
 	_animate_world(delta)
+	street.tick(0.0 if paused else delta * time_speed)
 
 	if toast_timer > 0.0:
 		toast_timer -= delta
 		if toast_timer <= 0.0 and toast_panel:
 			toast_panel.visible = false
 
-	if paused or game_over or desk_modal.visible:
+	if prologue or paused or game_over or desk_modal.visible or economy_panel.visible:
 		return
 
 	var dt := delta * time_speed
@@ -1141,6 +1156,7 @@ func _handle_keyboard_pan(delta: float) -> void:
 func _modal_blocking() -> bool:
 	return (
 		(desk_modal and desk_modal.visible)
+		or economy_panel.visible
 		or (modal_host and modal_host.visible)
 		or (inventory_modal and inventory_modal.visible)
 		or (warehouse_modal and warehouse_modal.visible)
@@ -1166,7 +1182,10 @@ func _animate_world(delta: float) -> void:
 	var sim_dt := 0.0 if (paused or game_over) else delta * time_speed
 	if sim_dt > 0.0:
 		var all_actors: Array = []
-		all_actors.append_array(residents)
+		for person in residents:
+			if person.visible:
+				all_actors.append(person)
+		all_actors.append_array(street.tribute.actors)
 		for w in walkers:
 			var wa: Resident = w.get("actor")
 			if is_instance_valid(wa):
@@ -1175,7 +1194,7 @@ func _animate_world(delta: float) -> void:
 		for person in residents:
 			if not is_instance_valid(person):
 				continue
-			if person != hovered_resident and person != editing_resident:
+			if person.visible and person != hovered_resident and person != editing_resident:
 				person.advance(sim_dt, occupied, all_actors)
 
 		var alive_walkers: Array[Dictionary] = []
@@ -1221,6 +1240,10 @@ func _input(event: InputEvent) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if economy_panel.visible:
+		if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
+			economy_panel.close()
+		return
 	if desk_modal and desk_modal.visible:
 		if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
 			desk_modal.visible = false
@@ -1254,6 +1277,8 @@ func _unhandled_input(event: InputEvent) -> void:
 
 	if event is InputEventKey and event.pressed and not event.echo:
 		var ke := event as InputEventKey
+		if prologue and ke.keycode not in [KEY_V, KEY_P, KEY_R]:
+			return
 		if ke.ctrl_pressed and ke.shift_pressed:
 			if ke.keycode == KEY_1: _enter_era(0, true); return
 			if ke.keycode == KEY_2: _enter_era(1, true); return
@@ -1294,6 +1319,10 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _handle_world_click(screen_pos: Vector2, is_right_click: bool) -> void:
+	if prologue:
+		if not is_right_click:
+			prologue.click(_raycast_cell(screen_pos))
+		return
 	if editing_resident != null:
 		if not is_right_click:
 			var picked_open := _pick_resident(screen_pos)
@@ -1347,7 +1376,7 @@ func _refresh_hover(force: bool = false) -> void:
 	hovered_resident = null
 
 	var can_probe := not dragging_orbit and not _modal_blocking() and get_window().has_focus() and get_viewport().get_visible_rect().has_point(pointer)
-	if can_probe and not demolish_mode:
+	if can_probe and not demolish_mode and not prologue:
 		if hovered_ui == null:
 			var picked := _pick_resident(pointer)
 			if picked != null:
@@ -1367,7 +1396,7 @@ func _refresh_hover(force: bool = false) -> void:
 		_position_resident_popup(resident_card, hovered_resident)
 		return
 
-	if can_probe and hovered_ui == null:
+	if can_probe and hovered_ui == null and (not prologue or prologue.step in [1, 2, 3, 4]):
 		cell = _raycast_cell(pointer)
 	if cell == hover_cell and not force:
 		return
@@ -1576,7 +1605,7 @@ func _build_at(cell: Vector2i, b_id: String) -> bool:
 		_toast("库银不足！建造【%s】需要 %d 两。" % [String(spec["label"]), roundi(cost)], COL_CINNABAR)
 		return false
 
-	silver -= cost
+	economy.post("营建升级", -cost)
 	var under_construction := b_id in HOUSE_CONSTRUCTION_IDS
 	var turn := build_turn if _has_manual_build_direction(b_id) else 0
 	var vis := _spawn_building_visual(cell, b_id, turn, under_construction)
@@ -1671,7 +1700,7 @@ func _upgrade_to_jacquard(cell: Vector2i) -> bool:
 	if not free_build and silver < cost:
 		_toast("升级提花坊需要 %d 两库银。" % roundi(cost), COL_CINNABAR)
 		return false
-	silver -= cost
+	economy.post("营建升级", -cost)
 	var old_node: Node3D = occupied[cell].get("node")
 	if is_instance_valid(old_node):
 		old_node.queue_free()
@@ -1706,7 +1735,7 @@ func _demolish_at(cell: Vector2i) -> void:
 		return
 	var spec: Dictionary = building_specs_by_id.get(b_id, {})
 	var refund := roundf(float(rec.get("paid_cost", 0.0)) * 0.5)
-	silver += refund
+	economy.post("拆建回收", refund)
 	if b_id == "residence" and not rec.has("construction_remaining"):
 		artisan_capacity = maxi(3, artisan_capacity - 2)
 		artisans = mini(artisans, artisan_capacity)
@@ -1850,6 +1879,42 @@ func _global_speed_mult() -> float:
 	return mult
 
 
+func _shop_speed(b_id: String, has_water: bool) -> float:
+	var local_mult := _global_speed_mult()
+	match b_id:
+		"grain_field", "wheat_field":
+			if has_water: local_mult *= 1.25
+			if unlocked_abilities.has("military_farm"): local_mult *= 1.25
+		"mill":
+			if has_water: local_mult *= 1.30
+			if unlocked_abilities.has("baifu_flow"): local_mult *= 1.20
+			if unlocked_abilities.has("military_farm"): local_mult *= 1.25
+		"ramie_field", "mulberry_field":
+			if has_water: local_mult *= 1.25
+			if unlocked_abilities.has("rush_shift"): local_mult *= 1.30
+		"dye_workshop":
+			if has_water: local_mult *= 1.25
+			if unlocked_abilities.has("baifu_flow"): local_mult *= 1.20
+		"silk_wash":
+			if unlocked_abilities.has("baifu_flow"): local_mult *= 1.20
+		"loom":
+			if unlocked_abilities.has("rush_shift"): local_mult *= 1.30
+	return local_mult
+
+
+func _shop_rate(shop: String) -> float:
+	if shop == "office":
+		return _global_speed_mult()
+	var rate := 0.0
+	for cell in occupied:
+		var rec: Dictionary = occupied[cell]
+		if rec.origin != cell or rec.id != shop or not rec.get("active", false):
+			continue
+		var b_id := String(rec.id)
+		rate += _shop_speed(b_id, b_id in IRRIGATED_BUILDINGS and _has_water_bonus(cell))
+	return rate
+
+
 func _process_production(dt: float) -> void:
 	var global_mult := _global_speed_mult()
 	_work_batch("office", dt, global_mult)
@@ -1862,26 +1927,8 @@ func _process_production(dt: float) -> void:
 		var cycle := float(spec.get("cycle", 0.0))
 		if cycle <= 0.0:
 			continue
-		var local_mult := global_mult
 		var has_water := b_id in IRRIGATED_BUILDINGS and _has_water_bonus(cell)
-		match b_id:
-			"grain_field", "wheat_field":
-				if has_water: local_mult *= 1.25
-				if unlocked_abilities.has("military_farm"): local_mult *= 1.25
-			"mill":
-				if has_water: local_mult *= 1.30
-				if unlocked_abilities.has("baifu_flow"): local_mult *= 1.20
-				if unlocked_abilities.has("military_farm"): local_mult *= 1.25
-			"ramie_field", "mulberry_field":
-				if has_water: local_mult *= 1.25
-				if unlocked_abilities.has("rush_shift"): local_mult *= 1.30
-			"dye_workshop":
-				if has_water: local_mult *= 1.25
-				if unlocked_abilities.has("baifu_flow"): local_mult *= 1.20
-			"silk_wash":
-				if unlocked_abilities.has("baifu_flow"): local_mult *= 1.20
-			"loom":
-				if unlocked_abilities.has("rush_shift"): local_mult *= 1.30
+		var local_mult := _shop_speed(b_id, has_water)
 
 		if _work_batch(b_id, dt, local_mult):
 			continue
@@ -1899,14 +1946,18 @@ func _produce_cycle(b_id: String, has_water: bool) -> void:
 			if int(inv["raw_grain"]) >= 2:
 				inv["raw_grain"] = int(inv["raw_grain"]) - 2
 				grain += 3.0
+				economy.produced("grain", 3)
 		"ramie_field":
 			inv["ramie"] = int(inv["ramie"]) + 1
+			economy.produced("ramie")
 		"mulberry_field":
 			inv["silkworm"] = int(inv["silkworm"]) + 1
+			economy.produced("silkworm")
 		"silk_wash":
 			if int(inv["silkworm"]) >= 1:
 				inv["silkworm"] = int(inv["silkworm"]) - 1
 				inv["raw_silk"] = int(inv["raw_silk"]) + 1
+				economy.produced("raw_silk")
 				base_quality = maxf(base_quality, minf(100.0, 60.0 + 15.0 + (15.0 if has_water else 0.0)))
 		"dye_workshop":
 			if int(inv["plain_cloth"]) >= 1 and int(inv["plant_dye"]) >= 1:
@@ -1920,6 +1971,7 @@ func _produce_cycle(b_id: String, has_water: bool) -> void:
 			elif int(inv["plant_dye"]) < 3:
 				# 沿河染坊空闲时自动采萃草木染料，保障织染主线自给自足不卡死
 				inv["plant_dye"] = int(inv["plant_dye"]) + 1
+				economy.produced("plant_dye")
 				if has_water:
 					base_quality = maxf(base_quality, 72.0)
 		"loom":
@@ -1972,9 +2024,9 @@ func _estimated_season_grain_prod() -> float:
 			continue
 		var has_w := _has_water_bonus(cell)
 		if String(rec["id"]) in ["grain_field", "wheat_field"]:
-			fields += 6.0 * (1.25 if has_w else 1.0)
+			fields += 6.0 * _shop_speed(rec.id, has_w)
 		elif String(rec["id"]) == "mill":
-			mills += 9.0 * (1.30 if has_w else 1.0)
+			mills += 9.0 * _shop_speed(rec.id, has_w)
 	return minf(fields * 1.5, mills)
 
 
@@ -1989,7 +2041,8 @@ func _settle_season() -> void:
 			conscripted_artisans = 0
 
 	var wage := float(artisans) * 2.0
-	silver -= wage
+	economy.post("匠人俸银", -wage)
+	economy.close_season()
 
 	var need := _season_grain_need()
 	if grain >= need:
@@ -2135,7 +2188,7 @@ func _trigger_snow_urgent_event() -> void:
 
 func _trigger_purple_dye_event() -> void:
 	var buy_dye := func() -> void:
-		silver -= 16.0
+		economy.post("事件采办", -16.0)
 		active_trend_id = "jiangnan_poetry"
 		trend_seasons_left = 2
 		inv["plant_dye"] = int(inv["plant_dye"]) + 2
@@ -2191,7 +2244,7 @@ func _trigger_huishang_urgent_event() -> void:
 func _trigger_libu_inspection_event() -> void:
 	if court_exam >= 75.0:
 		var reward := func() -> void:
-			silver += 35.0
+			economy.post("官府嘉奖", 35.0)
 			court_exam = minf(100.0, court_exam + 6.0)
 			_toast("礼部嘉许！获赏银 +35 两，考成 +6！", COL_TEAL)
 		_show_event_modal(
@@ -2202,7 +2255,7 @@ func _trigger_libu_inspection_event() -> void:
 		)
 	elif court_exam < 55.0:
 		var penalize := func() -> void:
-			silver -= 15.0
+			economy.post("事件罚银", -15.0)
 			_toast("礼部申饬，罚银 -15 两，请尽快完成官造提振考成！", COL_CINNABAR)
 		_show_event_modal(
 			"【礼部微服巡察 · 申饬罚俸】",
@@ -2255,7 +2308,7 @@ func _check_phase_progression() -> void:
 		while funded_phase < target:
 			funded_phase += 1
 			grant += 50 if funded_phase == 2 else 80
-		silver += grant
+		economy.post("工料拨款", grant)
 		_rebuild_dock_cards()
 		_toast("解锁第 %d 阶工艺，拨付工料银 %d 两。可在敕令中定样排产。" % [current_phase, grant], COL_GOLD)
 
@@ -2314,11 +2367,11 @@ func _process_court_timer(dt: float) -> void:
 
 
 func _trigger_court_failure() -> void:
-	_cancel_batch(court_order)
+	_cancel_batch(court_order, roundi(court_order.get("fail_silver", 25.0)))
 	court_failed = true
 	var fine := float(court_order.get("fail_silver", 25.0))
 	var exam_loss := float(court_order.get("fail_exam", 20.0))
-	silver -= fine
+	economy.post("误期罚银", -fine)
 	court_exam = maxf(0.0, court_exam - exam_loss)
 	order_fail_debuff_seasons = int(court_order.get("fail_debuff_seasons", 1))
 	var extra := ""
@@ -2359,7 +2412,7 @@ func _trigger_hongzhi_refugee_event() -> void:
 
 func _on_refugee_accept() -> void:
 	grain -= 15.0
-	silver -= 10.0
+	economy.post("安置织户", -10.0)
 	artisan_capacity += 2
 	artisans += 2
 	court_exam = minf(100.0, court_exam + 10.0)
@@ -2395,9 +2448,9 @@ func _process_civilian_timers(dt: float) -> void:
 			if not bool(lost_ord.get("urgent", false)) and _job_for(lost_ord).is_empty():
 				civilian_orders.remove_at(idx)
 				continue
-			_cancel_batch(lost_ord)
+			_cancel_batch(lost_ord, roundi(lost_ord.get("penalty_silver", 10.0)))
 			var fine := float(lost_ord.get("penalty_silver", 10.0))
-			silver -= fine
+			economy.post("误期罚银", -fine)
 			civilian_overdue_count += 1
 			court_exam = maxf(0.0, court_exam - 2.0)
 			civilian_orders.remove_at(idx)
@@ -2468,6 +2521,9 @@ func _job_for(order: Dictionary) -> Dictionary:
 
 
 func _open_batch_desk(order: Dictionary, bonus: float = 1.0) -> void:
+	if prologue:
+		_toast("正式订单在序章完成后开放。")
+		return
 	var job := _job_for(order)
 	if not job.is_empty():
 		_show_event_modal(String(order.title), _job_status(job) + "\n" + _plan_text(job),
@@ -2476,6 +2532,7 @@ func _open_batch_desk(order: Dictionary, bonus: float = 1.0) -> void:
 	batch_serial += 1
 	order["_batch_id"] = batch_serial
 	var draft := order.duplicate(true)
+	draft["_dye_market"] = street.dye_market()
 	draft["trend_id"] = active_trend_id
 	draft["exam_civil_mult"] = _exam_civil_payout_mult()
 	var stock := inv.duplicate()
@@ -2538,33 +2595,84 @@ func _materials_text(items: Dictionary) -> String:
 func _plan_text(plan: Dictionary) -> String:
 	var result: Dictionary = plan.result
 	var route := PackedStringArray()
-	var seconds := 0.0
+	var position := production_queue.find(plan)
+	var row: Dictionary = economy.forecast(plan).back() if position < 0 else economy.forecast()[position]
 	for stage in plan.stages:
 		route.append(_shop_name(stage.shop))
-		seconds += float(stage.qty) * float(stage.seconds) / maxi(1, _staffed(stage.shop))
 	var unit := "匹" if result.is_fabric_order else "件"
 	return ("%s · %d%s · 品质 %d\n%s\n" +
 		"同款现货 %d 匹，另织 %d 匹，另绣 %d 枚补子\n" +
-		"库料：%s\n补购：%s\n" +
+		"库料：%s\n补购：%s%s\n" +
 		"支出 %d 两（含赶工 %d 两） · 预计收入 %d 两\n" +
-		"%s · 纯工时约 %d 秒（不含排队）") % [
+		"全外购 %d 两 · 库料省 %d 两 · 预计现金毛利 %+d 两\n%s\n%s") % [
 		BatchPlan.MODES[result.mode], plan.qty, unit, roundi(result.quality), result.selection.fabric_tags,
 		plan.ready, plan.weave, plan.sew, _materials_text(plan.take), _materials_text(plan.buy),
-		plan.cost, plan.fee, roundi(result.payout), " → ".join(route), ceili(seconds / _global_speed_mult())]
+		"（含时兴染料加价 %d 两）" % plan.dye_fee if plan.dye_fee > 0 else "",
+		plan.cost, plan.fee, economy.revenue(plan), plan.full_cost, plan.full_cost - plan.cost,
+		economy.revenue(plan) - plan.cost, " → ".join(route), economy.timing(row)]
 
 
+func _locate_material(key: String) -> void:
+	if prologue:
+		prologue.open_desk()
+		desk_modal._eval_lbl.text = "老掌柜已找回官拨料样，请按来样再试。"
+		return
+	desk_modal.hide()
+	if key in ["gold_thread", "cotton"]:
+		drawer_open = true
+		active_drawer_tab = "warehouse"
+		_refresh_drawer_tabs()
+		_toast("仓市可购入" + String(RES_NAMES[key]) + "，也可在排产时补购。")
+		return
+	var bid: String = {
+		"plain_cloth": "loom", "robe_fabric": "loom", "colored_cloth": "dye_workshop",
+		"badge": "embroidery_tailor", "gold_badge": "embroidery_tailor", "gold_brocade": "jacquard_loom",
+		"raw_silk": "silk_wash", "plant_dye": "dye_workshop", "ramie": "ramie_field"
+	}[key]
+	var spec: Dictionary = building_specs_by_id[bid]
+	var tip := String(spec.label) + " · " + String(spec.desc)
+	for cell in occupied:
+		var rec: Dictionary = occupied[cell]
+		if rec.id == bid:
+			cam_target = _cell_to_world(rec.origin, CAMERA_FOCUS_HEIGHT)
+			cam_zoom = 7.0
+			_update_camera()
+			_toast(tip)
+			return
+	active_build_cat = spec.cat
+	demolish_mode = false
+	if _building_unlocked(spec):
+		selected_build_id = bid
+	else:
+		_select_first_available_building()
+		tip = "第 %d 阶解锁 · " % spec.phase + tip
+	_rebuild_dock_cards()
+	_refresh_all_ui()
+	_refresh_hover(true)
+	_toast(tip)
 
 
 func _on_desk_submitted(result: Dictionary) -> void:
+	if prologue:
+		if prologue.step == 6:
+			_archive_delivery(result)
+		prologue.submitted(result)
+		return
 	var order := _live_order(result)
 	if order.is_empty():
 		return
-	var plan := BatchPlan.quote(result, fabric_stock, inv)
-	plan.result = result
+	var plan := economy.quote(result)
 	var issue := _blocker(plan)
 	var actions := []
 	if issue.is_empty():
 		actions.append({"label": "确认扣料并排产", "cb": func(): _start_batch(result)})
+	if plan.weave > 0:
+		var tier := "gold_brocade" if result.selection.fabric_spec.weave == "jin" else "robe_fabric"
+		actions.append({"label": "待织 %d 匹　·　定位织坊" % plan.weave, "cb": _locate_material.bind(tier)})
+	if plan.sew > 0:
+		actions.append({"label": "缺补子 × %d　·　定位裁绣成衣坊" % plan.sew, "cb": _locate_material.bind("badge")})
+	for key in plan.buy:
+		actions.append({"label": "缺%s × %d　·　定位来源" % [RES_NAMES[key], plan.buy[key]], "cb": _locate_material.bind(key)})
 	actions.append({"label": "暂不排产", "cb": func(): pass})
 	var limit := float(ERAS[era_index].duration) - era_elapsed
 	if not result.is_fabric_order:
@@ -2581,16 +2689,22 @@ func _start_batch(result: Dictionary) -> void:
 	var order := _live_order(result)
 	if order.is_empty():
 		return
-	var plan := BatchPlan.quote(result, fabric_stock, inv)
-	plan.result = result
+	var plan := economy.quote(result)
 	if not _blocker(plan).is_empty():
 		return
 	plan.order = order
+	plan.stock_quality = 0
+	for rec in fabric_stock:
+		if rec.spec == result.selection.fabric_spec:
+			plan.stock_quality = rec.quality
+			break
 	for i in range(plan.ready):
 		_consume_fabric_stock(result.selection.fabric_spec, "")
 	for key in plan.take:
 		inv[key] -= plan.take[key]
-	silver -= plan.cost
+	economy.post("排产补料", -int(plan.cost - plan.fee))
+	economy.post("赶工工钱", -int(plan.fee))
+	economy.bought(plan.buy)
 	production_queue.append(plan)
 	_toast("已排产 · " + _job_status(plan), COL_TEAL)
 
@@ -2608,9 +2722,10 @@ func _job_status(job: Dictionary) -> String:
 	return "%s %d/%d" % [_shop_name(shop), floori(job.elapsed / stage.seconds), stage.qty]
 
 
-func _cancel_batch(order: Dictionary) -> void:
+func _cancel_batch(order: Dictionary, fine := 0) -> void:
 	var job := _job_for(order)
 	if not job.is_empty():
+		economy.record(job, -fine, "到期停产")
 		production_queue.erase(job)
 
 
@@ -2628,6 +2743,7 @@ func _work_batch(shop: String, dt: float, speed: float) -> bool:
 			limit = minf(limit, court_remaining)
 		job.elapsed += clampf(limit, 0.0, dt) * speed
 		if job.elapsed >= stage.qty * stage.seconds:
+			job.done += stage.qty * stage.seconds
 			job.stages.pop_front()
 			job.elapsed = 0.0
 			if job.stages.is_empty():
@@ -2648,7 +2764,7 @@ func _deliver_batch(job: Dictionary) -> void:
 		var mult := _exam_court_payout_mult()
 		if unlocked_abilities.has("libu_praise"): mult += 0.20
 		var final_silver := roundf(payout * mult)
-		silver += final_silver
+		economy.post("官府交付", final_silver)
 		garment_stock[0].payout = roundi(final_silver)
 		var exam_gain := float(court_fabric_order.get("exam_gain", 10.0))
 		court_exam = minf(100.0, court_exam + exam_gain)
@@ -2659,21 +2775,26 @@ func _deliver_batch(job: Dictionary) -> void:
 		var mult := _exam_court_payout_mult()
 		if unlocked_abilities.has("libu_praise"): mult += 0.20
 		var final_silver := roundf(payout * mult)
-		silver += final_silver
+		economy.post("官府交付", final_silver)
 		garment_stock[0].payout = roundi(final_silver)
 		var exam_gain := float(court_order.get("exam_gain", 15.0)) + (5.0 if qual >= float(court_order.get("quality_min", 70.0)) + 10.0 else 0.0)
 		court_exam = minf(100.0, court_exam + exam_gain)
 		crafted_gallery.append("【官造成衣】%s（品质 %d）" % [String(court_order["title"]), roundi(qual)])
 		_toast("物勒工名 · 落印交旨！拨银 +%d 两，考成 +%d！" % [roundi(final_silver), roundi(exam_gain)], COL_GOLD)
 	else:
-		silver += payout
+		economy.post("民间销售", payout)
 		civilian_sold_count += 1
 		if era_index == 2 and payout >= 45.0:
 			wanli_luxury_sold += 1
 		crafted_gallery.append("【民礼】%s·%s（售 %d 两）" % [String(sel.get("dye_label", "")), String(sel["form_label"]), roundi(payout)])
 		civilian_orders.erase(job.order)
-		_refresh_civilian_orders()
 		_toast("民间礼服成交！获利银 +%d 两（品质 %d）。" % [roundi(payout), roundi(qual)], COL_TEAL)
+
+	economy.record(job, garment_stock[0].payout, "已交付")
+	garment_stock[0]["profit"] = garment_stock[0].payout - job.cost
+	street.deliver(job)
+	if not result.is_court:
+		_refresh_civilian_orders()
 
 	_check_era_goals()
 	_refresh_all_ui()
@@ -2694,6 +2815,14 @@ func _archive_delivery(result: Dictionary, job: Dictionary = {}) -> void:
 
 
 func _on_desk_rejected(reason: String, penalty_exam: float) -> void:
+	if prologue:
+		if not prologue.rescued:
+			prologue.rescued = true
+			desk_modal._apply_form_defaults()
+			desk_modal._eval_lbl.text = "老掌柜已按来样改好，未扣考成。请再落印。"
+		else:
+			desk_modal._eval_lbl.text = reason + "，可改样重试。"
+		return
 	court_exam = maxf(0.0, court_exam - penalty_exam)
 	_toast("%s（考成 -%d）" % [reason, roundi(penalty_exam)], COL_CINNABAR)
 	_refresh_all_ui()
@@ -2735,11 +2864,16 @@ func _current_era_goal_count() -> int:
 	return cnt
 
 
-func _market_buy(res_key: String, price: float, amount: int = 1) -> void:
+func _market_buy(res_key: String, amount: int = 1) -> void:
+	if prologue:
+		_toast("序章使用官拨原料，出师后可采买。")
+		return
+	var price := economy.price(res_key) * amount
 	if silver < price:
 		_toast("库银不足 %d 两，无法采买！" % roundi(price), COL_CINNABAR)
 		return
-	silver -= price
+	economy.post("市集采买", -price)
+	economy.bought({res_key:amount})
 	if res_key == "grain":
 		grain += float(amount)
 		if grain >= _season_grain_need():
@@ -3165,23 +3299,14 @@ func _build_ui() -> void:
 
 	market_grain_btn = Button.new()
 	market_grain_btn.focus_mode = Control.FOCUS_NONE
-	market_grain_btn.pressed.connect(func() -> void:
-		var price := float(ERAS[era_index]["grain_price"])
-		_market_buy("grain", price * 2.0, 2)
-	)
+	market_grain_btn.pressed.connect(_market_buy.bind("grain",2))
 	m_grid.add_child(market_grain_btn)
-
-	for item in [
-		["cotton", "棉花+2 · 4两", 4.0, 2],
-		["plant_dye", "染料+2 · 6两", 6.0, 2],
-		["silkworm", "蚕茧+2 · 10两", 10.0, 2],
-		["gold_thread", "金线+1 · 4两", 4.0, 1],
-	]:
+	for res_key in ["cotton","plant_dye","silkworm","gold_thread","raw_silk","ramie"]:
 		var mb := Button.new()
-		mb.text = String(item[1])
 		mb.focus_mode = Control.FOCUS_NONE
-		mb.pressed.connect(func() -> void: _market_buy(String(item[0]), float(item[2]), int(item[3])))
+		mb.pressed.connect(_market_buy.bind(res_key, 1 if res_key == "gold_thread" else 2))
 		m_grid.add_child(mb)
+		market_buttons[res_key] = mb
 
 	# --- 抽屉页 2：民单（时令风尚 + 考成赏罚 + 限时多阶层批次） ---
 	tab_civilian = VBoxContainer.new()
@@ -3312,10 +3437,19 @@ func _build_ui() -> void:
 	hint_lbl.add_theme_color_override("font_color", COL_INK_MUTED)
 	hint_panel.add_child(hint_lbl)
 
+	ledger_btn.position = Vector2(14, 170)
+	ledger_btn.focus_mode = Control.FOCUS_NONE
+	ledger_btn.add_theme_font_override("font",font_serif)
+	ledger_btn.add_theme_font_size_override("font_size",16)
+	ledger_btn.add_theme_color_override("font_color",COL_IVORY)
+	ledger_btn.add_theme_stylebox_override("normal",_style_box(COL_TEAL,COL_GOLD,1,5,13,7))
+	ledger_btn.pressed.connect(economy_panel.open)
+	root.add_child(ledger_btn)
 	_build_inventory_modal(root)
 
 	# --- 尚衣绘坊织造台、可视化库房总账阁与事件弹窗层 ---
 	desk_modal = DESK_SCRIPT.new()
+	desk_modal.locate_material.connect(_locate_material)
 	desk_modal.submitted.connect(_on_desk_submitted)
 	desk_modal.rejected_ritual.connect(_on_desk_rejected)
 	ui_layer.add_child(desk_modal)
@@ -3328,6 +3462,8 @@ func _build_ui() -> void:
 	modal_host.visible = false
 	modal_host.mouse_filter = Control.MOUSE_FILTER_STOP
 	ui_layer.add_child(modal_host)
+	ui_layer.add_child(economy_panel)
+	economy_panel.setup(self)
 
 	_refresh_drawer_tabs()
 
@@ -3546,6 +3682,10 @@ func _refresh_all_ui() -> void:
 	silver_val_lbl.add_theme_color_override("font_color", COL_CINNABAR if silver < 0.0 else COL_INK)
 
 	var net := _estimated_season_grain_prod() - _season_grain_need()
+	var risk := "  ·  每季缺粮 %.1f" % -net if net < 0 else ""
+	ledger_btn.text = "经营总览" + risk
+	ledger_btn.tooltip_text = "查看季账、缺粮风险、订单调度与市场行情"
+	ledger_btn.reset_size()
 	var net_str := "+%d" % roundi(net) if net >= 0.0 else "%d" % roundi(net)
 	grain_val_lbl.text = str(roundi(grain))
 	var grain_summary := "仓廪充盈"
@@ -3640,7 +3780,10 @@ func _refresh_all_ui() -> void:
 	grain_detail_lbl.text = "季耗口粮 %d 份 · 磨坊季产 %d 份 · %d秒后季结\n增员：%s  |  品质：%d分 · 出逃：%d人" % [
 		roundi(need), roundi(_estimated_season_grain_prod()), next_sec, grow_hint, roundi(base_quality), total_desertions
 	]
-	market_grain_btn.text = "籴粮+2 · %d两" % roundi(float(era["grain_price"]) * 2.0)
+	market_grain_btn.text = "籴粮+2 · %d两" % (economy.price("grain") * 2)
+	for key in market_buttons:
+		var qty := 1 if key == "gold_thread" else 2
+		market_buttons[key].text = "%s+%d · %d两" % [RES_NAMES[key],qty,economy.price(key)*qty]
 
 	if inventory_modal and inventory_modal.visible:
 		_refresh_inventory()

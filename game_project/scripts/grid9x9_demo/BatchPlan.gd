@@ -53,6 +53,10 @@ static func quote(result: Dictionary, stock: Array, inv: Dictionary) -> Dictiona
 		if shortfall > 0:
 			buy[key] = shortfall
 			cost += shortfall * int(PRICES[key])
+	# 按开单时的色价核算，现有库存、素布和补子用染料不加价。
+	var markup := int(result.order.get("_dye_market",{}).get(spec.dye,0))
+	var dye_fee := mini(lots,int(buy.get("plant_dye",0))) * markup if spec.dye != "plain" else 0
+	cost += dye_fee
 	var stages := []
 	if weave > 0:
 		stages.append({"shop": "jacquard_loom" if brocade else "loom", "qty": weave, "seconds": (3.0 if brocade else 2.0) * HOURS[mode]})
@@ -61,4 +65,4 @@ static func quote(result: Dictionary, stock: Array, inv: Dictionary) -> Dictiona
 	if stages.is_empty():
 		stages.append({"shop": "office", "qty": qty, "seconds": 0.25})
 	return {"qty": qty, "ready": ready, "weave": weave, "sew": sew, "take": take, "buy": buy,
-		"fee": fee, "cost": cost, "stages": stages, "elapsed": 0.0}
+		"fee": fee, "dye_fee": dye_fee, "cost": cost, "stages": stages, "elapsed": 0.0}

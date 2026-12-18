@@ -25,6 +25,7 @@ func _run_tests() -> void:
 		quit(1)
 		return
 	root.add_child(demo)
+	demo.get("prologue").finish()
 	await process_frame
 
 	# ==========================================================================
