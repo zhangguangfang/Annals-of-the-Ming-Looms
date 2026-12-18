@@ -19,7 +19,6 @@ const FALLBACK_SHAPES := [
 	{"id": "official_round_collar", "name": "文武圆领补服", "scope": "official", "silhouette": "round"},
 	{"id": "military_yesa", "name": "武官曳撒", "scope": "military", "silhouette": "yesa"},
 	{"id": "military_padded_coat", "name": "军用战袍胖袄", "scope": "military", "silhouette": "short"},
-	{"id": "womens_daily_attire", "name": "女子日常长袄·马面裙", "scope": "civilian", "wearer_class": "commoner", "silhouette": "skirt", "unlock_phase": 1},
 	{"id": "female_wedding_attire", "name": "女子昏礼吉服", "scope": "wedding", "wearer_class": "civilian_or_mingfu_by_order", "silhouette": "skirt", "unlock_phase": 1, "unlock_era_index": 2},
 	{"id": "female_wedding_cape", "name": "昏礼大袖霞帔", "scope": "wedding", "wearer_class": "civilian_or_mingfu_by_order", "silhouette": "cape", "unlock_phase": 1, "unlock_era_index": 2}
 ]
@@ -177,7 +176,10 @@ func set_order_context(requirements: Dictionary, has_gold_thread: bool = false) 
 		_rebuild_shape_options()
 	if is_instance_valid(customer_select):
 		var customer_id := str(requirements.get("customer", ""))
-		if customer_id in ["mingfu", "富户女眷"]:
+		if customer_id == "scholar":
+			_select_item(customer_select, "士人冠礼/乡试")
+			_select_item(role_select, "民间礼俗")
+		elif customer_id in ["mingfu", "富户女眷"]:
 			_select_item(customer_select, "富户女眷")
 			_select_item(role_select, "民间礼俗")
 	if is_instance_valid(order_select):
@@ -807,7 +809,6 @@ func _shape_values_equivalent(left: String, right: String) -> bool:
 		["costume_daopao", "scholar_dao_robe", "scholar_robe"],
 		["costume_yisao", "military_official_ye_sa", "military_yesa"],
 		["costume_zhanpao", "military_fat_jacket", "military_padded_coat"],
-		["costume_nvzi_changfu", "womens_daily_attire"],
 		["costume_nvzi_lifu", "female_wedding_attire", "female_wedding_cape"]
 	]
 	var left_token := _design_token(left)
@@ -1379,9 +1380,6 @@ func _add_missing_shapes() -> void:
 	for entry in shape_entries:
 		var form_id := str(entry.get("id", ""))
 		ids.append(form_id)
-		if form_id == "womens_daily_attire":
-			entry["unlock_phase"] = 1
-			entry["unlock_era_index"] = 0
 		if form_id in ["civil_official_round_collar_robe", "military_official_ye_sa"]:
 			entry["unlock_phase"] = max(3, int(entry.get("unlock_phase", 3)))
 		elif form_id in ["military_fat_jacket"]:
@@ -1389,16 +1387,6 @@ func _add_missing_shapes() -> void:
 		elif _is_ceremonial_womens_attire(entry):
 			entry["unlock_phase"] = 1
 			entry["unlock_era_index"] = 2
-	if not ids.has("womens_daily_attire"):
-		shape_entries.append({
-			"id": "womens_daily_attire",
-			"name": "女子日常长袄·马面裙",
-			"scope": "civilian",
-			"wearer_class": "commoner",
-			"silhouette": "skirt",
-			"unlock_phase": 1,
-			"unlock_era_index": 0
-		})
 	if not ids.has("female_wedding_cape"):
 		shape_entries.append({
 			"id": "female_wedding_cape",

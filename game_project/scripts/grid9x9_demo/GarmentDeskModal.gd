@@ -6,12 +6,19 @@ signal rejected_ritual(reason: String, penalty_exam: float)
 signal closed
 
 const BROCADE_SHADER := preload("res://scripts/grid9x9_demo/GarmentBrocade.gdshader")
+const FABRIC_SHADER := preload("res://scripts/grid9x9_demo/FabricSwatch.gdshader")
+const FabricSpec := preload("res://scripts/grid9x9_demo/FabricSpec.gd")
+const CivilianMarketEngine := preload("res://scripts/grid9x9_demo/CivilianMarketEngine.gd")
+const CustomerLetter := preload("res://scripts/grid9x9_demo/CustomerLetter.gd")
+const LANDSCAPE := preload("res://assets/costumes/shanshui.png")
+const SILK_SAMPLE := preload("res://scripts/grid9x9_demo/SilkSample.gdshader")
 const COSTUME_ROOT := "res://assets/costumes/"
 
 const FORMS := [
 	{
 		"id": "civil_round_collar",
 		"costume_id": "costume_yuanling_bufu",
+		"category": "robe",
 		"label": "文武圆领补服",
 		"short": "圆领补服",
 		"era_min": 0,
@@ -22,11 +29,12 @@ const FORMS := [
 		"has_xiapei": false,
 		"allow_badge": true,
 		"allow_belt": true,
-		"collar_note": "圆领右衽暗扣，内露素白中衣交领护领，前胸整块无缝明代方补（绝非清代对开）。",
+		"collar_note": "长袍 · 圆领右衽暗扣，内露素白中衣交领护领，前胸整块无缝明代方补。",
 	},
 	{
 		"id": "scholar_dao_robe",
 		"costume_id": "costume_daopao",
+		"category": "robe",
 		"label": "士人交领道袍",
 		"short": "交领道袍",
 		"era_min": 0,
@@ -37,26 +45,12 @@ const FORMS := [
 		"has_xiapei": false,
 		"allow_badge": false,
 		"allow_belt": true,
-		"collar_note": "正统交领右衽（小写 y 形，左襟压右襟），宽大广袖配素雅缘边，端方儒雅。",
-	},
-	{
-		"id": "lady_daily",
-		"costume_id": "costume_nvzi_changfu",
-		"label": "立领长袄·马面裙",
-		"short": "女子常服",
-		"era_min": 0,
-		"default_trim": "songhua",
-		"default_pattern": "small_lotus",
-		"default_belt": "none",
-		"default_headwear": "none",
-		"has_xiapei": false,
-		"allow_badge": false,
-		"allow_belt": false,
-		"collar_note": "明代素白立领配双粒金属子母扣（绝非清代盘扣），大襟右衽琵琶袖，下配百褶马面裙。",
+		"collar_note": "长袍 · 正统交领右衽（小写 y 形），宽大广袖配素雅缘边，端方儒雅。",
 	},
 	{
 		"id": "military_yesa",
 		"costume_id": "costume_yisao",
+		"category": "robe",
 		"label": "武官曳撒",
 		"short": "武官曳撒",
 		"era_min": 1,
@@ -67,11 +61,12 @@ const FORMS := [
 		"has_xiapei": false,
 		"allow_badge": true,
 		"allow_belt": true,
-		"collar_note": "上身交领右衽 y 形，下接细密马面褶裙、膝襕与裙襕；平直明代袖口，无马蹄袖。",
+		"collar_note": "长袍 · 上身交领右衽，下接细密马面褶裙、膝襕与裙襕；平直明代袖口。",
 	},
 	{
 		"id": "military_padded",
 		"costume_id": "costume_zhanpao",
+		"category": "short_jacket",
 		"label": "军用战袍胖袄",
 		"short": "战袍胖袄",
 		"era_min": 1,
@@ -82,11 +77,12 @@ const FORMS := [
 		"has_xiapei": false,
 		"allow_badge": false,
 		"allow_belt": true,
-		"collar_note": "景泰战时短身絮棉菱格绗缝胖袄，交领右衽 y 形，平直袖口，便于骑射御寒。",
+		"collar_note": "短衣 · 景泰战时短身絮棉菱格绗缝胖袄，交领右衽，便于骑射御寒。",
 	},
 	{
 		"id": "lady_wedding",
 		"costume_id": "costume_nvzi_lifu",
+		"category": "skirt_set",
 		"label": "大袖衫·凤冠霞帔",
 		"short": "昏礼大袖",
 		"era_min": 2,
@@ -97,7 +93,143 @@ const FORMS := [
 		"has_xiapei": true,
 		"allow_badge": false,
 		"allow_belt": false,
-		"collar_note": "立领素白内袄（双金子母扣）与马面裙打底，外罩对襟阔大袖衫，加戴点翠凤冠与织金霞帔。",
+		"collar_note": "裙子 · 立领素白内袄与马面裙打底，外罩对襟阔大袖衫，配点翠凤冠霞帔。",
+	},
+	{
+		"costume_id": "costume_duanhe",
+		"category": "short_jacket",
+		"default_trim": "black",
+		"default_pattern": "plain",
+		"default_belt": "none",
+		"default_headwear": "none",
+		"has_xiapei": false,
+		"era_min": 0,
+		"collar_note": "短衣 · 粗布交领，窄袖束腰，衣裤缀补。",
+		"id": "farmer_duanhe",
+		"short": "农户短褐",
+		"label": "农户短褐",
+		"allow_badge": false,
+		"allow_belt": false,
+		"allow_hat": false,
+	},
+	{
+		"costume_id": "costume_aoqun",
+		"category": "skirt_set",
+		"default_trim": "brown",
+		"default_pattern": "plain",
+		"default_belt": "none",
+		"default_headwear": "none",
+		"has_xiapei": false,
+		"era_min": 0,
+		"collar_note": "裙子 · 交领短袄，下配素色百褶裙。",
+		"id": "common_aoqun",
+		"short": "民间袄裙",
+		"label": "民间袄裙",
+		"allow_badge": false,
+		"allow_belt": false,
+		"allow_hat": false,
+	},
+	{
+		"costume_id": "costume_zhishen",
+		"category": "robe",
+		"default_trim": "brown",
+		"default_pattern": "plain",
+		"default_belt": "none",
+		"default_headwear": "none",
+		"has_xiapei": false,
+		"era_min": 0,
+		"collar_note": "长袍 · 交领长身，宽袖束带，绸面素净。",
+		"id": "merchant_zhishen",
+		"short": "商贾直身",
+		"label": "商贾直身",
+		"allow_badge": false,
+		"allow_belt": false,
+		"allow_hat": false,
+	},
+	{
+		"costume_id": "costume_gongjiang",
+		"category": "short_jacket",
+		"default_trim": "brown",
+		"default_pattern": "plain",
+		"default_belt": "none",
+		"default_headwear": "none",
+		"has_xiapei": false,
+		"era_min": 0,
+		"collar_note": "短衣 · 窄袖挽口，腰系护衣围裙。",
+		"id": "artisan_workwear",
+		"short": "作坊匠衣",
+		"label": "作坊匠衣",
+		"allow_badge": false,
+		"allow_belt": false,
+		"allow_hat": false,
+	},
+	{
+		"costume_id": "costume_dongmianao",
+		"category": "short_jacket",
+		"default_trim": "black",
+		"default_pattern": "plain",
+		"default_belt": "none",
+		"default_headwear": "none",
+		"has_xiapei": false,
+		"era_min": 0,
+		"collar_note": "短衣 · 明代民间过冬絮棉交领长袄，滚厚暖绒缘边，配宽厚棉裤。",
+		"id": "winter_cotton_ao",
+		"short": "冬季棉袄",
+		"label": "冬季棉袄",
+		"allow_badge": false,
+		"allow_belt": false,
+		"allow_hat": false,
+	},
+	{
+		"costume_id": "costume_lanshan",
+		"category": "robe",
+		"default_trim": "black",
+		"default_pattern": "cloud",
+		"default_belt": "su_dai",
+		"default_headwear": "pingdingjin",
+		"has_xiapei": false,
+		"era_min": 0,
+		"collar_note": "长袍 · 明代生员举人科举礼服：圆领右衽宽袖，黑缘横襕。",
+		"id": "scholar_lanshan",
+		"short": "举人襕衫",
+		"label": "举人襕衫",
+		"allow_badge": false,
+		"allow_belt": true,
+		"allow_hat": true,
+	},
+	{
+		"costume_id": "costume_bijia_jifu",
+		"category": "skirt_set",
+		"default_trim": "green",
+		"default_pattern": "small_lotus",
+		"default_belt": "none",
+		"default_headwear": "none",
+		"has_xiapei": false,
+		"era_min": 1,
+		"collar_note": "裙子 · 对襟无袖长比甲配金属小对扣，内穿交领长袄与百褶马面裙。",
+		"id": "lady_bijia_jifu",
+		"short": "命妇比甲",
+		"label": "命妇比甲吉服",
+		"allow_badge": false,
+		"allow_belt": false,
+		"allow_hat": false,
+	},
+	{
+		"costume_id": "costume_cifu_feiyu",
+		"category": "robe",
+		"default_trim": "blue",
+		"default_pattern": "sea_cliff",
+		"default_belt": "yu_dai",
+		"default_headwear": "wushamao",
+		"has_xiapei": false,
+		"era_min": 2,
+		"collar_note": "长袍 · 功臣特赐高规格过肩袍：交领右衽配四合如意云肩与通袖膝襕。",
+		"id": "imperial_feiyu_robe",
+		"short": "过肩赐服",
+		"label": "过肩通袖赐服",
+		"allow_badge": false,
+		"allow_belt": true,
+		"allow_hat": true,
 	},
 ]
 
@@ -109,30 +241,30 @@ const FABRICS := [
 ]
 
 const PATTERNS := [
-	{"id": "plain", "label": "素面暗纹", "strength": 0.12, "scale": 4.0},
+	{"id": "plain", "label": "无提花", "strength": 0.0, "scale": 4.0},
 	{"id": "cloud", "label": "四合如意云", "strength": 0.46, "scale": 4.2},
 	{"id": "small_lotus", "label": "缠枝宝相莲", "strength": 0.44, "scale": 4.2},
 	{"id": "branch_flower", "label": "折枝四季花", "strength": 0.46, "scale": 3.8},
 	{"id": "sea_cliff", "label": "海水江崖纹", "strength": 0.48, "scale": 4.4},
 ]
 
+# 严格 7 色：素色、绯、青、绿、玄、深紫（替换藕荷淡紫）、褐色
 const DYES := [
-	{"id": "plain", "label": "本色素白", "note": "庶民/素服本白", "color": Color("ebe3d0")},
-	{"id": "crimson", "label": "茜草绯红", "note": "1–4品正色/昏礼", "color": Color("a6362e")},
-	{"id": "blue", "label": "蓼蓝官青", "note": "5–7品正色/道袍", "color": Color("2e5874")},
-	{"id": "green", "label": "槐蓝官绿", "note": "8–9品正色/裙襕", "color": Color("3a6c4f")},
-	{"id": "songhua", "label": "松花雅绿", "note": "士人/闺阁雅色", "color": Color("98a66a")},
-	{"id": "ouhe", "label": "藕荷淡紫", "note": "江南命妇/常服", "color": Color("c494a2")},
-	{"id": "black", "label": "橡碗玄色", "note": "军袍/仪仗/缘边", "color": Color("2a2d34")},
-	{"id": "chenxiang", "label": "沉香古褐", "note": "儒雅常服/军褐", "color": Color("76563e")},
+	{"id": "plain", "label": "素色", "full": "素色（无色）", "note": "本色素白，未施草木染", "color": Color("ebe3d0")},
+	{"id": "crimson", "label": "绯", "full": "茜草绯红", "note": "1–4品正色 / 昏礼吉服", "color": Color("a6362e")},
+	{"id": "blue", "label": "青", "full": "蓼蓝官青", "note": "5–7品正色 / 士人道袍", "color": Color("2e5874")},
+	{"id": "green", "label": "绿", "full": "槐蓝官绿", "note": "8–9品正色 / 雅致裙襕", "color": Color("3a6c4f")},
+	{"id": "black", "label": "玄", "full": "橡碗玄黑", "note": "军袍仪仗 / 沉稳缘边", "color": Color("2a2d34")},
+	{"id": "deep_purple", "label": "深紫", "full": "紫草深紫", "note": "明代深沉绛紫，端庄贵气", "color": Color("4a2648")},
+	{"id": "brown", "label": "褐色", "full": "沉香古褐", "note": "民间常服 / 农工耐污古褐", "color": Color("76563e")},
 ]
 
 const BADGES := [
 	{"id": "none", "art": "", "label": "无补子", "sub": "民间/士人/军士", "inv_key": ""},
-	{"id": "civil", "art": "wen_kongque", "label": "三品·翠青文禽", "sub": "文官补子", "inv_key": "badge"},
+	{"id": "civil", "art": "wen_kongque", "label": "三品·孔雀", "sub": "文官补子", "inv_key": "badge"},
 	{"id": "civil", "art": "wen_baixian", "label": "五品·素雅白鹇", "sub": "文官补子", "inv_key": "badge"},
 	{"id": "military", "art": "wu_hubao", "label": "三四品·朱红虎豹", "sub": "武官补子", "inv_key": "badge"},
-	{"id": "military", "art": "wu_qilin", "label": "公侯·玄金瑞兽", "sub": "武官补子", "inv_key": "badge"},
+	{"id": "military", "art": "wu_qilin", "label": "公侯·麒麟", "sub": "武官补子", "inv_key": "badge"},
 	{"id": "gold", "art": "wen_he", "label": "一品·织金仙鹤", "sub": "御用大典补子", "inv_key": "gold_badge"},
 ]
 
@@ -163,6 +295,15 @@ const COL_GOLD := Color("9c7c48")
 const COL_BORDER := Color("c7b289")
 const COL_CINNABAR := Color("9b2f24")
 
+const BOOK_SIZE := Vector2(1500, 840)
+# 在所有其他工艺之前，先进行「布料」五维定样（材质→织法→提花→染色→绣花）！
+const TAB_NAMES := ["布料", "版型", "缘色", "纹绣", "冠饰"]
+
+const BADGE_CELLS := {
+	"wen_kongque": Vector2i(0, 0), "wen_baixian": Vector2i(1, 0),
+	"wu_qilin": Vector2i(0, 1), "wu_hubao": Vector2i(1, 1),
+}
+
 var _manifest: Dictionary = {}
 var _tpl_meta_by_id: Dictionary = {}
 var _tex_cache: Dictionary = {}
@@ -172,12 +313,18 @@ var _inventory: Dictionary = {}
 var _quality_score := 65.0
 var _era_index := 0
 var _civilian_bonus := 1.0
+var _is_fabric_order := false
 
-# 当前选中状态
+# === 五维布料选中状态（严格顺序：材质 → 织法 → 提花 → 染色 → 绣花） ===
+var _sel_material_idx := 0
+var _sel_weave_idx := 0
+var _sel_jacquard_idx := 0
+var _sel_main_dye_idx := 0
+var _sel_embroidery_idx := 0
+
+# === 成衣工艺选中状态 ===
+var _sel_form_cat := "all"
 var _sel_form_idx := 0
-var _sel_fabric_idx := 0
-var _sel_pattern_idx := 1
-var _sel_main_dye_idx := 1
 var _sel_trim_dye_idx := 0
 var _sel_badge_idx := 0
 var _sel_belt_idx := 0
@@ -187,37 +334,90 @@ var _sel_gold := false
 var _zoom_mode := false
 var _zoom_focus := Vector2(0.5, 0.34)
 
+# 两段式布料 SubViewport（第一段生成布料纹理，直接供第二段成衣 Shader 采样！）
+var _fabric_vp: SubViewport
+var _fabric_vp_rect: ColorRect
+var _fabric_vp_mat: ShaderMaterial
+
 # UI 节点
-var _main_panel: PanelContainer
+var _book: Control
+var _accent := COL_CARD_ACTIVE
+var _pages: Array[Control] = []
+var _tabs: Array[Button] = []
+var _page := 0
+var _has_accessories := true
+var _resolve: Button
+var _price: Label
+var _quality: Label
+var _heading: Label
+var _client: Label
+var _note: Label
+var _serif := SystemFont.new()
+var _body_font := FontVariation.new()
+
 var _title_lbl: Label
 var _req_lbl: Label
 var _stage_clip: Control
 var _stage_pivot: Control
 var _garment_rect: TextureRect
 var _garment_mat: ShaderMaterial
+var _bolt_rect: ColorRect
+var _bolt_mat: ShaderMaterial
+var _bolt_frame_rect: TextureRect
 var _xiapei_rect: TextureRect
 var _badge_rect: TextureRect
 var _belt_rect: TextureRect
 var _headwear_rect: TextureRect
+var _fabric_preview_box: Button
+var _cloth_sheet := Panel.new()
+var _cloth_mat := ShaderMaterial.new()
+var _cloth_name: Label
+var _cloth_note: Label
 var _seal_panel: PanelContainer
 var _seal_lbl: Label
 var _zoom_btn: Button
 var _caption_title_lbl: Label
 var _caption_note_lbl: Label
 
+# 五维布料控件（第 0 页：布料前置定样）
+var _mat_btns: Array[Button] = []
+var _weave_btns: Array[Button] = []
+var _jacq_btns: Array[Button] = []
+var _fabric_dye_btns: Array[Button] = []
+var _emb_btns: Array[Button] = []
+var _fabric_rule_lbl: Label
+var _fabric_stock_lbl: Label
+var _gold_chk: CheckBox
+
+# 版型与其余工艺控件
+var _form_cat_btns: Array[Button] = []
 var _form_btns: Array[Button] = []
-var _fabric_btns: Array[Button] = []
-var _pattern_btns: Array[Button] = []
+var _form_canvas: Control
+var _form_scroll: ScrollContainer
 var _main_dye_btns: Array[Button] = []
 var _trim_dye_btns: Array[Button] = []
+var _pattern_btns: Array[Button] = []
+var _emb_detail_btns: Array[Button] = []
 var _badge_btns: Array[Button] = []
 var _belt_btns: Array[Button] = []
 var _headwear_btns: Array[Button] = []
 var _xiapei_chk: CheckBox
-var _gold_chk: CheckBox
 var _dye_note_lbl: Label
 var _eval_lbl: Label
 var _submit_btn: Button
+
+var _motion := {}
+var _hoop := preload("res://scripts/grid9x9_demo/EmbroideryHoop.gd").new()
+var _receipt: Control
+var _receipt_art: Control
+var _letter_title: Label
+var _letter_quote: Label
+var _letter_amount: Label
+var _letter_detail: Label
+var _receipt_text: Label
+var _stamp: PanelContainer
+var _stamp_text: Label
+var _pattern_swatches: Array[ShaderMaterial] = []
 
 
 func _ready() -> void:
@@ -225,6 +425,7 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	_load_manifest()
+	_build_fabric_viewport()
 	_build_ui()
 	get_viewport().size_changed.connect(_fit_to_viewport)
 	call_deferred("_fit_to_viewport")
@@ -232,14 +433,10 @@ func _ready() -> void:
 
 func _fit_to_viewport() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var vp := get_viewport_rect().size
-	if vp.x < 100.0 or vp.y < 100.0:
-		vp = Vector2(1280, 760)
-	size = vp
-	if _main_panel != null:
-		var pw := clampf(vp.x - 56.0, 980.0, 1260.0)
-		var ph := clampf(vp.y - 40.0, 640.0, 760.0)
-		_main_panel.custom_minimum_size = Vector2(pw, ph)
+	if _book != null:
+		var ratio := minf(size.x / BOOK_SIZE.x, size.y / BOOK_SIZE.y) * 0.975
+		_book.scale = Vector2.ONE * ratio
+		_book.position = (size - BOOK_SIZE * ratio) / 2.0
 	call_deferred("_layout_stage")
 
 
@@ -254,6 +451,43 @@ func _load_manifest() -> void:
 		for item in _manifest.get("templates", []):
 			if item is Dictionary:
 				_tpl_meta_by_id[String(item.get("costume_id", ""))] = item
+
+
+func _build_fabric_viewport() -> void:
+	# 第一段布料生成器：在 512x512 SubViewport 中实时合成当前五维布料图片
+	_fabric_vp = SubViewport.new()
+	_fabric_vp.size = Vector2i(512, 512)
+	_fabric_vp.transparent_bg = false
+	_fabric_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+	_fabric_vp.disable_3d = true
+	add_child(_fabric_vp)
+
+	_fabric_vp_rect = ColorRect.new()
+	_fabric_vp_rect.position = Vector2.ZERO
+	_fabric_vp_rect.size = Vector2(512, 512)
+	_fabric_vp_mat = ShaderMaterial.new()
+	_fabric_vp_mat.shader = FABRIC_SHADER
+	_fabric_vp_mat.set_shader_parameter("tile", true)
+	_fabric_vp_mat.set_shader_parameter("use_bolt_mask", 0.0)
+	_fabric_vp_mat.set_shader_parameter("dye_fill", 1.0)
+	_fabric_vp_rect.material = _fabric_vp_mat
+	_fabric_vp.add_child(_fabric_vp_rect)
+
+
+func _badge_texture(art: String) -> Texture2D:
+	if not BADGE_CELLS.has(art):
+		return _get_tex("badges/%s.png" % art)
+	var key := "embroidered/" + art
+	if not _tex_cache.has(key):
+		var atlas := _get_tex("badges/embroidered_atlas.png")
+		if atlas == null:
+			return null
+		var sprite := AtlasTexture.new()
+		sprite.atlas = atlas
+		sprite.region = Rect2(Vector2(BADGE_CELLS[art]) * atlas.get_size() * 0.5, atlas.get_size() * 0.5)
+		sprite.filter_clip = true
+		_tex_cache[key] = sprite
+	return _tex_cache[key]
 
 
 func _get_tex(rel_path: String) -> Texture2D:
@@ -286,143 +520,560 @@ func _make_box(bg: Color, border: Color, bw: int = 1, radius: int = 5, pad_h: in
 	return sb
 
 
-func _style_chip_btn(btn: Button, selected: bool, disabled_flag: bool = false) -> void:
-	btn.disabled = disabled_flag
-	if disabled_flag:
-		btn.add_theme_stylebox_override("normal", _make_box(Color("e6dfd0"), Color("cec3ad"), 1, 5, 8, 5))
-		btn.add_theme_stylebox_override("disabled", _make_box(Color("e6dfd0"), Color("cec3ad"), 1, 5, 8, 5))
-		btn.add_theme_color_override("font_color", Color("968e7e"))
-		btn.add_theme_color_override("font_disabled_color", Color("968e7e"))
-	elif selected:
-		btn.add_theme_stylebox_override("normal", _make_box(COL_CARD_ACTIVE, Color("c9a252"), 2, 5, 8, 5))
-		btn.add_theme_stylebox_override("hover", _make_box(Color("285b53"), Color("d8b262"), 2, 5, 8, 5))
-		btn.add_theme_color_override("font_color", Color("faf2df"))
-		btn.add_theme_color_override("font_hover_color", Color("ffffff"))
+func _put(parent: Control, node: Control, x: float, y: float, w: float, h: float) -> void:
+	parent.add_child(node)
+	node.position = Vector2(x, y)
+	node.size = Vector2(w, h)
+
+
+func _label(parent: Control, txt: String, r: Rect2, px: int, col: Color, display := false) -> Label:
+	var l := Label.new()
+	l.text = txt
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l.mouse_filter = MOUSE_FILTER_IGNORE
+	l.add_theme_color_override("font_color", col)
+	l.add_theme_font_size_override("font_size", px)
+	l.add_theme_font_override("font", _serif if display else _body_font)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.clip_text = true
+	_put(parent, l, r.position.x, r.position.y, r.size.x, r.size.y)
+	return l
+
+
+func _button(parent: Control, txt: String, r: Rect2, action: Callable, px := 18) -> Button:
+	var b := Button.new()
+	b.text = txt
+	b.add_theme_font_override("font", _body_font)
+	b.focus_mode = FOCUS_NONE
+	b.mouse_default_cursor_shape = CURSOR_POINTING_HAND
+	b.add_theme_font_size_override("font_size", px)
+	b.pressed.connect(action)
+	_style_chip_btn(b, false)
+	_put(parent, b, r.position.x, r.position.y, r.size.x, r.size.y)
+	return b
+
+
+func _style_chip_btn(b: Button, selected: bool, locked := false) -> void:
+	b.disabled = locked
+	var fg := COL_PAPER if selected else COL_INK
+	var bg := _accent if selected else Color("faf5e8")
+	b.add_theme_stylebox_override("normal", _make_box(bg, _accent if selected else COL_BORDER, 1, 2, 6, 3))
+	b.add_theme_stylebox_override("hover", _make_box(_accent.lightened(0.08), COL_GOLD, 1, 2, 6, 3))
+	b.add_theme_stylebox_override("pressed", _make_box(_accent.darkened(0.12), COL_GOLD, 1, 2, 6, 3))
+	b.add_theme_stylebox_override("disabled", _make_box(Color("e8e1d3"), Color("d4c9b6"), 1, 2, 6, 3))
+	if b.has_meta("sample_h"):
+		for state in ["normal", "pressed", "hover", "disabled"]:
+			b.get_theme_stylebox(state).content_margin_top = b.get_meta("sample_h") + 6
+	b.add_theme_color_override("font_color", fg)
+	b.add_theme_color_override("font_hover_color", COL_PAPER)
+	b.add_theme_color_override("font_pressed_color", COL_PAPER)
+	b.add_theme_color_override("font_disabled_color", Color("8b8378"))
+
+
+func _tab_locked(idx: int) -> bool:
+	if _is_fabric_order and idx in [1, 4]:
+		return true
+	if idx == 4 and not _has_accessories:
+		return true
+	return false
+
+
+func _switch_page(idx: int) -> void:
+	if _tab_locked(idx):
+		idx = 0
+	if _page != idx:
+		_pages[_page].modulate.a = 1.0
+		_pages[_page].position.y = 232
+	if visible and _page != idx:
+		var page := _pages[idx]
+		var t := _animate("page").set_parallel().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		t.tween_property(page, "position:y", 232.0, 0.18).from(242.0)
+		t.tween_property(page, "modulate:a", 1.0, 0.18).from(0.45)
+	if idx != _page:
+		_cloth_sheet.hide()
+		_hoop.stop()
+		if idx == 4 and visible and not _is_fabric_order:
+			_preview_badge()
+	_page = idx
+	for i in range(_pages.size()):
+		_pages[i].visible = i == idx
+		_style_chip_btn(_tabs[i], i == idx, _tab_locked(i))
+	_heading.text = ["一 · 布料定样", "二 · 裁定版型", "三 · 草木点染", "四 · 提花与绣花", "五 · 冠带与补子"][idx]
+
+
+func _animate(key: String) -> Tween:
+	if _motion.has(key):
+		_motion[key].kill()
+	var t := create_tween()
+	_motion[key] = t
+	return t
+
+
+func _sweep(key: String, duration: float) -> void:
+	var parameter := "shader_parameter/" + key
+	if _is_fabric_order:
+		_bolt_mat.set(parameter, 0.0)
+		_animate(key).tween_property(_bolt_mat, parameter, 1.0, duration)
 	else:
-		btn.add_theme_stylebox_override("normal", _make_box(COL_CARD, COL_BORDER, 1, 5, 8, 5))
-		btn.add_theme_stylebox_override("hover", _make_box(Color("e7dac0"), COL_GOLD, 1, 5, 8, 5))
-		btn.add_theme_color_override("font_color", COL_INK)
-		btn.add_theme_color_override("font_hover_color", Color("152320"))
+		_garment_mat.set(parameter, 0.0)
+		_animate(key).tween_property(_garment_mat, parameter, 1.0, duration)
+
+
+func _show_garment() -> void:
+	var t := _animate("wear").set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	t.tween_property(_stage_pivot, "modulate:a", 1.0, 0.26).from(0.42)
+	_sweep("glint", 0.48)
+
+
+func _sample(b: Button, group: String, idx: int, item: Dictionary) -> void:
+	var strip := ColorRect.new()
+	var strip_h := b.size.y - 36
+	_put(b, strip, 5, 5, b.size.x - 10, strip_h)
+	strip.mouse_filter = MOUSE_FILTER_IGNORE
+	var mat := ShaderMaterial.new()
+	strip.material = mat
+	mat.shader = SILK_SAMPLE
+	mat.set_shader_parameter("dimensions", strip.size)
+	match group:
+		"pattern":
+			mat.set_shader_parameter("motif", _get_tex("patterns/%s.png" % item["id"]))
+			mat.set_shader_parameter("print_strength", 0.16 if idx == 0 else 0.86)
+			_pattern_swatches.append(mat)
+		_:
+			mat.set_shader_parameter("tint", item["color"])
+	b.mouse_entered.connect(func(): mat.set_shader_parameter("highlight", 1.0))
+	b.mouse_exited.connect(func(): mat.set_shader_parameter("highlight", 0.0))
+	b.set_meta("sample_h", strip_h)
+	_style_chip_btn(b, false)
+
+
+func _draw_receipt() -> void:
+	var paper := Rect2(264, 183, 972, 474)
+	_receipt.draw_rect(Rect2(0, 0, 1500, 840), Color("101a1baf"))
+	_receipt.draw_rect(Rect2(271, 192, 972, 474), Color("100c0866"))
+	_receipt.draw_rect(paper, Color("faf1db"))
+	_receipt.draw_texture_rect(LANDSCAPE, Rect2(276, 195, 313, 450), false, Color(1, 1, 1, 0.62))
+	_receipt.draw_rect(paper.grow(-8), COL_GOLD, false, 2)
+	_receipt.draw_rect(paper.grow(-12), COL_BORDER, false, 1)
+	_receipt.draw_line(Vector2(589, 196), Vector2(589, 644), COL_GOLD, 2)
+	for y in [283, 462]:
+		_receipt.draw_line(Vector2(628, y), Vector2(1179, y), COL_BORDER)
+	_receipt.draw_arc(Vector2(432, 400), 139, 0, TAU, 144, Color("af873fba"), 1.5, true)
+
+
+func _build_receipt() -> void:
+	_receipt = Control.new()
+	_put(_book, _receipt, 0, 0, 1500, 840)
+	_receipt.hide()
+	_receipt.mouse_default_cursor_shape = CURSOR_POINTING_HAND
+	_receipt.gui_input.connect(func(event):
+		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+			_receipt.accept_event()
+			_finish_receipt()
+	)
+	_receipt.draw.connect(_draw_receipt)
+	_receipt_art = Control.new()
+	_receipt_art.mouse_filter = MOUSE_FILTER_IGNORE
+	_put(_receipt, _receipt_art, 283, 212, 768, 960)
+	_receipt_art.scale = Vector2.ONE * 0.388
+	_receipt_text = _label(_receipt, "", Rect2(282, 585, 300, 44), 22, COL_INK, true)
+	_receipt_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_letter_title = _label(_receipt, "", Rect2(626, 211, 567, 60), 30, COL_INK, true)
+	_letter_quote = _label(_receipt, "", Rect2(629, 289, 548, 163), 23, COL_INK, true)
+	_letter_quote.add_theme_constant_override("line_spacing", 8)
+	_letter_amount = _label(_receipt, "", Rect2(627, 478, 410, 57), 32, COL_CINNABAR, true)
+	_letter_detail = _label(_receipt, "", Rect2(630, 535, 429, 39), 18, COL_SUBINK)
+	_label(_receipt, "轻点收笺", Rect2(629, 590, 200, 36), 17, Color("7e643b"))
+	_stamp = PanelContainer.new()
+	_put(_receipt, _stamp, 1064, 489, 121, 121)
+	_stamp.mouse_filter = MOUSE_FILTER_IGNORE
+	_stamp.pivot_offset = Vector2(60, 60)
+	_stamp.rotation = -0.10
+	_stamp.add_theme_stylebox_override("panel", _make_box(Color("a32f1e"), Color("802218"), 3, 8, 6, 2))
+	_stamp.draw.connect(func():
+		_stamp.draw_rect(Rect2(6, 6, 109, 109), Color("f4c6a6"), false, 1.65)
+	)
+	_stamp_text = Label.new()
+	_stamp_text.mouse_filter = MOUSE_FILTER_IGNORE
+	_stamp_text.add_theme_font_override("font", _serif)
+	_stamp_text.add_theme_font_size_override("font_size", 46)
+	_stamp_text.add_theme_color_override("font_color", Color("ffefd1"))
+	_stamp_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_stamp_text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_stamp.add_child(_stamp_text)
+
+
+func _finish_receipt() -> void:
+	_receipt.hide()
+	hide()
+
+
+func _preference(options: Array, key: String) -> String:
+	var val := String(_order.get("pref_" + key, ""))
+	if key == "dye":
+		val = FabricSpec.normalize_dye_id(val)
+	var idx := _find_index(options, "id", val, -1)
+	return String(options[idx]["label"]) if idx >= 0 else ""
+
+
+func _show_receipt(ev: Dictionary) -> void:
+	var court := bool(ev["is_court"])
+	var is_fab := bool(ev["is_fabric_order"])
+	var sel: Dictionary = ev["sel"]
+	for key in ["dye_fill", "glint"]:
+		if _motion.has(key):
+			_motion[key].kill()
+		_garment_mat.set_shader_parameter(key, 1.0)
+		_bolt_mat.set_shader_parameter(key, 1.0)
+	for old in _receipt_art.get_children():
+		_receipt_art.remove_child(old)
+		old.queue_free()
+	for layer in _stage_pivot.get_children():
+		if (layer is TextureRect or layer is ColorRect) and layer.visible:
+			var copy := layer.duplicate(0) as Control
+			copy.material = layer.material
+			_receipt_art.add_child(copy)
+	_receipt_text.text = _caption_title_lbl.text
+	_letter_title.add_theme_color_override("font_color", _accent)
+	var quality := roundi(ev["effective_quality"])
+	if court and is_fab:
+		_letter_title.text = "礼部验布牒   ·   " + String(_order.get("title", "官府布料敕令")).get_slice("·", 0).strip_edges()
+		_letter_quote.text = "官造匹料【%s】已验讫：材质、织法、提花、染色与绣花俱合敕令，准予入库。" % String(sel["fabric_tags"])
+		_letter_amount.text = "奉旨验布"
+		_letter_detail.text = "布料品质  %d    /    %s" % [quality, String(sel["fabric_label"])]
+	elif court:
+		_letter_title.text = "礼部验牒   ·   " + String(_order.get("title", "朝廷敕令")).get_slice("·", 0).strip_edges()
+		_letter_quote.text = "%s，裁用【%s】。布料、版型与礼制章纹俱合来样，准予入库。" % [sel["form_label"], sel["fabric_tags"]]
+		_letter_amount.text = "奉旨验收"
+		_letter_detail.text = "成衣品质  %d    /    %s" % [quality, sel["badge_label"]]
+	else:
+		var customer := String(_order.get("title", "坊间客人")).get_slice("·", 0).strip_edges()
+		_letter_title.text = customer + "   ·   回笺"
+		_letter_quote.text = CustomerLetter.compose(_order, ev["matches"], {
+			"form": _preference(FORMS, "form"), "dye": _preference(DYES, "dye"),
+			"fabric": _preference(FABRICS, "fabric"), "pattern": _preference(PATTERNS, "pattern")
+		}, ev["breakdown"])
+		_letter_amount.text = "成交  %d 两" % roundi(ev["payout"])
+		_letter_detail.text = "客意契合 ×%.2f    /    成衣品质 %d" % [ev["fit"], quality]
+	_stamp_text.text = "奉旨\n验收" if court else "银货\n两讫"
+	_receipt.show()
+	_stamp.scale = Vector2.ONE * 1.65
+	_stamp.modulate.a = 0
+	var t := _animate("receipt")
+	t.tween_property(_receipt, "modulate:a", 1.0, 0.17).from(0.0)
+	t.tween_property(_stamp, "scale", Vector2.ONE * 0.94, 0.22).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	t.parallel().tween_property(_stamp, "modulate:a", 1.0, 0.14)
+	t.tween_property(_stamp, "scale", Vector2.ONE, 0.08)
+	t.tween_interval(4.7)
+	t.tween_property(_receipt, "modulate:a", 0.0, 0.15)
+	t.tween_callback(_finish_receipt)
+
+
+func _preview_badge() -> void:
+	_hoop.play(_badge_rect, BADGES[_sel_badge_idx]["label"])
+
+
+func _enforce_fabric_constraints() -> void:
+	var spec := FabricSpec.normalize({
+		"material": String(FabricSpec.MATERIALS[_sel_material_idx]["id"]),
+		"weave": String(FabricSpec.WEAVES[_sel_weave_idx]["id"]),
+		"jacquard": String(FabricSpec.JACQUARDS[_sel_jacquard_idx]["id"]),
+		"dye": String(DYES[_sel_main_dye_idx]["id"]),
+		"embroidery": String(FabricSpec.EMBROIDERIES[_sel_embroidery_idx]["id"]),
+	})
+	_sel_material_idx = FabricSpec.find_index(FabricSpec.MATERIALS, spec["material"], 0)
+	_sel_weave_idx = FabricSpec.find_index(FabricSpec.WEAVES, spec["weave"], 0)
+	_sel_jacquard_idx = FabricSpec.find_index(FabricSpec.JACQUARDS, spec["jacquard"], 0)
+	_sel_main_dye_idx = FabricSpec.find_index(DYES, spec["dye"], 0)
+	_sel_embroidery_idx = FabricSpec.find_index(FabricSpec.EMBROIDERIES, spec["embroidery"], 0)
+
+
+func _choose(group: String, idx: int) -> void:
+	var last_main: Color = DYES[_sel_main_dye_idx]["color"]
+	var last_trim: Color = DYES[_sel_trim_dye_idx]["color"]
+	match group:
+		"material":
+			_sel_material_idx = clampi(idx, 0, FabricSpec.MATERIALS.size() - 1)
+			_enforce_fabric_constraints()
+		"weave":
+			var mat_id := String(FabricSpec.MATERIALS[_sel_material_idx]["id"])
+			var wv_id := String(FabricSpec.WEAVES[clampi(idx, 0, FabricSpec.WEAVES.size() - 1)]["id"])
+			if not FabricSpec.is_weave_allowed(mat_id, wv_id):
+				return
+			_sel_weave_idx = clampi(idx, 0, FabricSpec.WEAVES.size() - 1)
+			_enforce_fabric_constraints()
+		"jacquard", "pattern":
+			var mat_id := String(FabricSpec.MATERIALS[_sel_material_idx]["id"])
+			var wv_id := String(FabricSpec.WEAVES[_sel_weave_idx]["id"])
+			var jq_id := String(FabricSpec.JACQUARDS[clampi(idx, 0, FabricSpec.JACQUARDS.size() - 1)]["id"])
+			if not FabricSpec.is_jacquard_allowed(mat_id, wv_id, jq_id):
+				return
+			_sel_jacquard_idx = clampi(idx, 0, FabricSpec.JACQUARDS.size() - 1)
+		"embroidery":
+			_sel_embroidery_idx = clampi(idx, 0, FabricSpec.EMBROIDERIES.size() - 1)
+		"form_cat":
+			_sel_form_cat = String(FabricSpec.FORM_CATEGORIES[clampi(idx, 0, FabricSpec.FORM_CATEGORIES.size() - 1)]["id"])
+			_relayout_form_buttons()
+			_refresh_state()
+			return
+		"form":
+			_select_form(idx)
+			_show_garment()
+			return
+		"badge":
+			_sel_badge_idx = idx
+		"belt":
+			_sel_belt_idx = idx
+		"hat":
+			_sel_headwear_idx = idx
+		"main":
+			_sel_main_dye_idx = clampi(idx, 0, DYES.size() - 1)
+		"trim":
+			_sel_trim_dye_idx = clampi(idx, 0, DYES.size() - 1)
+	_refresh_state()
+	if group == "badge" and not _is_fabric_order:
+		_preview_badge()
+	elif group in ["main", "trim"]:
+		_garment_mat.set_shader_parameter("last_main", last_main)
+		_garment_mat.set_shader_parameter("last_trim", last_trim)
+		_bolt_mat.set_shader_parameter("last_dye_color", last_main)
+		_sweep("dye_fill", 0.42)
+	elif group in ["material", "weave", "jacquard", "pattern", "embroidery"]:
+		_sweep("glint", 0.50)
+
+
+func _relayout_form_buttons() -> void:
+	if _form_canvas == null or _form_btns.is_empty():
+		return
+	var columns := 3
+	var total_w := 446.0
+	var w := (total_w + 10.0) / columns - 10.0
+	var h := 136.0
+	var visible_idx := 0
+	for i in range(FORMS.size()):
+		var f: Dictionary = FORMS[i]
+		var show_it := (_sel_form_cat == "all") or (String(f.get("category", "robe")) == _sel_form_cat)
+		_form_btns[i].visible = show_it
+		if show_it:
+			var col := visible_idx % columns
+			var row := int(floorf(float(visible_idx) / float(columns)))
+			_form_btns[i].position = Vector2(col * (w + 10.0), row * (h + 10.0))
+			_form_btns[i].size = Vector2(w, h)
+			visible_idx += 1
+	var rows := maxi(1, ceili(float(visible_idx) / float(columns)))
+	_form_canvas.custom_minimum_size = Vector2(total_w, float(rows) * (h + 10.0))
+
+
+func _tiles(page: int, group: String, data: Array, columns: int, y: int, h: int, px := 18) -> Array[Button]:
+	var out: Array[Button] = []
+	var host: Control = _pages[page]
+	var total_w := 460.0
+	if group == "form":
+		var sc := ScrollContainer.new()
+		_form_scroll = sc
+		sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		_put(_pages[page], sc, 0, y, 460, 480 - y)
+		var canvas := Control.new()
+		_form_canvas = canvas
+		total_w = 446.0
+		sc.add_child(canvas)
+		host = canvas
+		y = 0
+	var w := (total_w + 10.0) / columns - 10.0
+	for i in range(data.size()):
+		var item: Dictionary = data[i]
+		var txt := String(item["label"])
+		var icon := ""
+		match group:
+			"form":
+				txt = String(item["short"])
+				icon = "templates/%s/preview_default.png" % item["costume_id"]
+			"badge":
+				if i > 0:
+					icon = String(item["art"])
+			"hat":
+				if i > 0:
+					icon = "headwear/%s.png" % item["id"]
+			"emb_detail":
+				if i > 0:
+					icon = String(item["file"])
+		var r := Rect2((i % columns) * (w + 10.0), y + floorf(float(i) / columns) * (h + 10.0), w, h)
+		var b := _button(host, txt, r, _choose.bind("embroidery" if group == "emb_detail" else group, i), px)
+		if icon != "":
+			b.icon = _badge_texture(icon) if group == "badge" else _get_tex(icon)
+			b.add_theme_constant_override("icon_max_width", mini(h - 12, 68))
+			b.add_theme_constant_override("h_separation", 8)
+		if group == "form":
+			b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			b.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
+			b.add_theme_constant_override("v_separation", 2)
+			b.add_theme_constant_override("icon_max_width", 74)
+		if group in ["main", "trim", "pattern"]:
+			b.tooltip_text = String(item.get("full", item["label"]))
+			_sample(b, group, i, item)
+		out.append(b)
+	if group == "form":
+		_relayout_form_buttons()
+	return out
+
+
+func _build_fabric_first_page() -> void:
+	# 第 0 页「一 · 布料定样」：严格按 材质 → 织法 → 提花 → 染色 → 绣花 顺序排列！
+	var p: Control = _pages[0]
+
+	# 1. 材质（棉 / 麻 / 丝）
+	_label(p, "1. 材质", Rect2(0, 0, 86, 32), 17, COL_SUBINK)
+	for i in range(FabricSpec.MATERIALS.size()):
+		var m: Dictionary = FabricSpec.MATERIALS[i]
+		var b := _button(p, String(m["label"]), Rect2(92 + i * 124, 0, 118, 36), _choose.bind("material", i), 17)
+		b.tooltip_text = String(m["desc"])
+		_mat_btns.append(b)
+
+	# 2. 织法（绢 / 罗 / 锦）
+	_label(p, "2. 织法", Rect2(0, 46, 86, 32), 17, COL_SUBINK)
+	for i in range(FabricSpec.WEAVES.size()):
+		var wv: Dictionary = FabricSpec.WEAVES[i]
+		var b := _button(p, String(wv["label"]), Rect2(92 + i * 124, 46, 118, 36), _choose.bind("weave", i), 17)
+		b.tooltip_text = String(wv["desc"])
+		_weave_btns.append(b)
+
+	# 3. 提花（无 / 四合如意云 / 缠枝宝相莲 / 折枝四季花 / 海水江崖纹）
+	_label(p, "3. 提花", Rect2(0, 92, 460, 26), 17, COL_SUBINK)
+	var jq_coords := [
+		Rect2(0, 120, 82, 34),
+		Rect2(90, 120, 180, 34),
+		Rect2(278, 120, 182, 34),
+		Rect2(0, 160, 225, 34),
+		Rect2(235, 160, 225, 34),
+	]
+	for i in range(FabricSpec.JACQUARDS.size()):
+		var jq: Dictionary = FabricSpec.JACQUARDS[i]
+		var b := _button(p, String(jq["label"]), jq_coords[i], _choose.bind("jacquard", i), 15)
+		b.tooltip_text = String(jq["full"])
+		_jacq_btns.append(b)
+
+	# 4. 染色（素色 / 绯 / 青 / 绿 / 玄 / 深紫 / 褐色 — 共 7 色，含色标）
+	_label(p, "4. 染色", Rect2(0, 202, 460, 26), 17, COL_SUBINK)
+	for i in range(DYES.size()):
+		var dy: Dictionary = DYES[i]
+		var col := i % 4
+		var row := i / 4
+		var bw := 108.0 if row == 0 else 146.0
+		var bx := col * (bw + 9.0)
+		var by := 230.0 + row * 40.0
+		var b := _button(p, "  " + String(dy["label"]), Rect2(bx, by, bw, 34), _choose.bind("main", i), 15)
+		b.tooltip_text = "%s：%s" % [String(dy["full"]), String(dy["note"])]
+		# 左侧内嵌色块圆点
+		var dot := ColorRect.new()
+		dot.color = dy["color"]
+		dot.mouse_filter = MOUSE_FILTER_IGNORE
+		_put(b, dot, 8, 9, 14, 16)
+		_fabric_dye_btns.append(b)
+
+	# 5. 绣花（无 / 彩云绣 / 折枝牡丹绣 / 缠枝莲绣 / 仙鹤祥瑞绣）
+	_label(p, "5. 绣花", Rect2(0, 316, 460, 26), 17, COL_SUBINK)
+	var emb_coords := [
+		Rect2(0, 344, 78, 34),
+		Rect2(86, 344, 182, 34),
+		Rect2(276, 344, 184, 34),
+		Rect2(0, 384, 225, 34),
+		Rect2(235, 384, 225, 34),
+	]
+	for i in range(FabricSpec.EMBROIDERIES.size()):
+		var em: Dictionary = FabricSpec.EMBROIDERIES[i]
+		var b := _button(p, String(em["label"]), emb_coords[i], _choose.bind("embroidery", i), 15)
+		b.tooltip_text = String(em["full"])
+		_emb_btns.append(b)
+
+	# 约束与库存提示 + 金线开关
+	_fabric_rule_lbl = _label(p, "", Rect2(0, 424, 460, 24), 14, COL_CINNABAR)
+	_fabric_stock_lbl = _label(p, "", Rect2(0, 448, 255, 34), 15, COL_SUBINK)
+	_gold_chk = CheckBox.new()
+	_gold_chk.add_theme_font_size_override("font_size", 15)
+	_gold_chk.add_theme_color_override("font_color", COL_INK)
+	_gold_chk.add_theme_color_override("font_pressed_color", COL_INK)
+	_gold_chk.add_theme_color_override("font_hover_color", COL_INK)
+	_gold_chk.add_theme_color_override("font_hover_pressed_color", COL_INK)
+	_gold_chk.add_theme_font_override("font", _body_font)
+	_gold_chk.toggled.connect(func(v: bool):
+		_sel_gold = v
+		_sweep("glint", 0.54)
+		_refresh_state()
+	)
+	_put(p, _gold_chk, 258, 448, 202, 34)
 
 
 func _build_ui() -> void:
+	_body_font.base_font = preload("res://assets/fonts/NotoSansSC-VF.ttf")
+	_body_font.variation_opentype = {TextServerManager.get_primary_interface().name_to_tag("weight"): 500}
+	_serif.font_names = PackedStringArray(["KaiTi", "STKaiti", "SimSun", "Noto Serif CJK SC"])
+
 	var backdrop := ColorRect.new()
-	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	backdrop.color = Color(0.08, 0.10, 0.09, 0.64)
+	backdrop.color = Color("101c1be3")
 	add_child(backdrop)
+	backdrop.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 
-	var center := CenterContainer.new()
-	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(center)
+	_book = Control.new()
+	_book.size = BOOK_SIZE
+	add_child(_book)
+	_book.draw.connect(_draw_book)
 
-	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(1200, 730)
-	_main_panel = panel
-	var panel_sb := _make_box(COL_PAPER, COL_GOLD, 2, 10, 18, 14)
-	panel_sb.shadow_color = Color(0.08, 0.07, 0.05, 0.38)
-	panel_sb.shadow_size = 20
-	panel.add_theme_stylebox_override("panel", panel_sb)
-	center.add_child(panel)
-
-	var root_vbox := VBoxContainer.new()
-	root_vbox.add_theme_constant_override("separation", 10)
-	panel.add_child(root_vbox)
-
-	# === 顶部卷首栏 ===
-	var top_bar := HBoxContainer.new()
-	top_bar.add_theme_constant_override("separation", 10)
-	root_vbox.add_child(top_bar)
-
-	var chop := PanelContainer.new()
-	chop.add_theme_stylebox_override("panel", _make_box(COL_CINNABAR, Color("6e1c14"), 1, 4, 8, 3))
-	var chop_lbl := Label.new()
-	chop_lbl.text = "织造画案"
-	chop_lbl.add_theme_font_size_override("font_size", 14)
-	chop_lbl.add_theme_color_override("font_color", Color("faf2e1"))
-	chop.add_child(chop_lbl)
-	top_bar.add_child(chop)
-
-	_title_lbl = Label.new()
-	_title_lbl.text = "【御前织造画案 · 物勒工名】"
-	_title_lbl.add_theme_font_size_override("font_size", 21)
-	_title_lbl.add_theme_color_override("font_color", COL_CINNABAR)
-	_title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	top_bar.add_child(_title_lbl)
-
-	var close_btn := Button.new()
-	close_btn.text = "收卷关闭 [Esc]"
-	close_btn.add_theme_stylebox_override("normal", _make_box(Color("e6dac0"), COL_GOLD, 1, 5, 12, 6))
-	close_btn.add_theme_stylebox_override("hover", _make_box(Color("dccaa7"), COL_CINNABAR, 1, 5, 12, 6))
-	close_btn.add_theme_color_override("font_color", COL_INK)
-	close_btn.pressed.connect(func() -> void:
-		visible = false
+	_title_lbl = _label(_book, "", Rect2(42, 12, 460, 60), 32, COL_PAPER, true)
+	_label(_book, "大 明 织 造 录", Rect2(646, 20, 208, 44), 21, Color("e4c997"), true).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_button(_book, "收卷   Esc", Rect2(1328, 21, 132, 40), func():
+		hide()
 		closed.emit()
-	)
-	top_bar.add_child(close_btn)
+	, 17)
 
-	# 诏令/客单需求卷条
-	var req_box := PanelContainer.new()
-	req_box.add_theme_stylebox_override("panel", _make_box(Color("ede3cb"), Color("c8b082"), 1, 6, 12, 7))
-	root_vbox.add_child(req_box)
-	_req_lbl = Label.new()
-	_req_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_req_lbl.add_theme_font_size_override("font_size", 14)
-	_req_lbl.add_theme_color_override("font_color", Color("3e4b45"))
-	req_box.add_child(_req_lbl)
+	_note = _label(_book, "", Rect2(56, 100, 246, 30), 17, COL_GOLD)
+	_client = _label(_book, "", Rect2(56, 132, 252, 86), 21, COL_INK, true)
+	_client.add_theme_constant_override("line_spacing", 4)
+	_req_lbl = _label(_book, "", Rect2(56, 232, 245, 290), 18, COL_INK)
+	_req_lbl.mouse_filter = MOUSE_FILTER_PASS
+	_req_lbl.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	_req_lbl.add_theme_constant_override("line_spacing", 6)
 
-	# === 中央左右分栏 ===
-	var body := HBoxContainer.new()
-	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	body.add_theme_constant_override("separation", 16)
-	root_vbox.add_child(body)
+	_caption_title_lbl = _label(_book, "", Rect2(56, 540, 246, 42), 23, COL_INK, true)
+	_caption_note_lbl = _label(_book, "", Rect2(56, 584, 246, 132), 15, COL_SUBINK)
+	_caption_note_lbl.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	_caption_note_lbl.add_theme_constant_override("line_spacing", 4)
 
-	# --- 左侧：御览样衣画轴展陈台 ---
-	var left_col := VBoxContainer.new()
-	left_col.custom_minimum_size = Vector2(465, 0)
-	left_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	left_col.size_flags_stretch_ratio = 0.44
-	left_col.add_theme_constant_override("separation", 8)
-	body.add_child(left_col)
-
-	var scroll_frame := PanelContainer.new()
-	scroll_frame.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll_frame.add_theme_stylebox_override("panel", _make_box(Color("f0e6cf"), COL_GOLD, 2, 8, 10, 10))
-	left_col.add_child(scroll_frame)
-
-	var scroll_inner := VBoxContainer.new()
-	scroll_inner.add_theme_constant_override("separation", 6)
-	scroll_frame.add_child(scroll_inner)
-
-	# 顶部紫檀画轴杆
-	var top_rod := ColorRect.new()
-	top_rod.custom_minimum_size = Vector2(0, 7)
-	top_rod.color = Color("5c3d28")
-	scroll_inner.add_child(top_rod)
-
-	# 样衣渲染裁切容器（支持 1.95x 绣工放大镜）
+	# 中央展台画轴
 	_stage_clip = Control.new()
-	_stage_clip.custom_minimum_size = Vector2(430, 470)
-	_stage_clip.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_stage_clip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_put(_book, _stage_clip, 316, 99, 640, 620)
 	_stage_clip.clip_contents = true
-	_stage_clip.mouse_filter = Control.MOUSE_FILTER_PASS
 	_stage_clip.gui_input.connect(_on_stage_gui_input)
 	_stage_clip.resized.connect(_layout_stage)
-	scroll_inner.add_child(_stage_clip)
 
-	# 宣纸微暖底纹背景 + 古雅内框线
-	var stage_bg := Panel.new()
-	stage_bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	stage_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	stage_bg.add_theme_stylebox_override("panel", _make_box(Color("f5edd9"), Color("d4c19a"), 1, 4, 0, 0))
-	_stage_clip.add_child(stage_bg)
-
-	# 768x960 虚拟画布容器（所有图层在统一 768x960 坐标系下精准锚定！）
 	_stage_pivot = Control.new()
 	_stage_pivot.size = Vector2(768, 960)
 	_stage_pivot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_stage_clip.add_child(_stage_pivot)
 
+	# A. 官府「布料需求」展开布匹卷轴层
+	_bolt_rect = ColorRect.new()
+	_bolt_rect.position = Vector2.ZERO
+	_bolt_rect.size = Vector2(768, 960)
+	_bolt_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_bolt_mat = ShaderMaterial.new()
+	_bolt_mat.shader = FABRIC_SHADER
+	_bolt_mat.set_shader_parameter("use_bolt_mask", 1.0)
+	_bolt_mat.set_shader_parameter("bolt_mask_tex", _get_tex("fabrics/bolt_mask.png"))
+	_bolt_rect.material = _bolt_mat
+	_bolt_rect.visible = false
+	_stage_pivot.add_child(_bolt_rect)
+
+	_bolt_frame_rect = TextureRect.new()
+	_bolt_frame_rect.position = Vector2.ZERO
+	_bolt_frame_rect.size = Vector2(768, 960)
+	_bolt_frame_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_bolt_frame_rect.stretch_mode = TextureRect.STRETCH_SCALE
+	_bolt_frame_rect.texture = _get_tex("fabrics/bolt_frame.png")
+	_bolt_frame_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_bolt_frame_rect.visible = false
+	_stage_pivot.add_child(_bolt_frame_rect)
+
+	# B. 「成衣需求」两段式成衣渲染层（直接采样 _fabric_vp 生成的布料图片！）
 	_garment_rect = TextureRect.new()
 	_garment_rect.position = Vector2.ZERO
 	_garment_rect.size = Vector2(768, 960)
@@ -431,6 +1082,9 @@ func _build_ui() -> void:
 	_garment_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_garment_mat = ShaderMaterial.new()
 	_garment_mat.shader = BROCADE_SHADER
+	_garment_mat.set_shader_parameter("fabric_tex", _fabric_vp.get_texture())
+	_garment_mat.set_shader_parameter("use_fabric_tex", 1.0)
+	_garment_mat.set_shader_parameter("fabric_tile_scale", 2.0)
 	_garment_rect.material = _garment_mat
 	_stage_pivot.add_child(_garment_rect)
 
@@ -458,20 +1112,28 @@ func _build_ui() -> void:
 	_headwear_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_stage_pivot.add_child(_headwear_rect)
 
-	# 悬浮按钮：细观绣工 2x 放大镜
+	_fabric_preview_box = _button(_stage_clip, "展开布样", Rect2(10,10,112,130), _open_cloth, 16)
+	_fabric_preview_box.set_meta("sample_h", 96)
+	var swatch := TextureRect.new()
+	swatch.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	swatch.texture = _fabric_vp.get_texture()
+	swatch.mouse_filter = MOUSE_FILTER_IGNORE
+	_put(_fabric_preview_box, swatch, 6, 6, 100, 94)
+
+	# 悬浮按钮：细观织纹 2x 放大镜
 	_zoom_btn = Button.new()
-	_zoom_btn.text = "细观绣工 2×"
+	_zoom_btn.text = "细观织纹 2×"
 	_zoom_btn.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	_zoom_btn.offset_left = -114
+	_zoom_btn.offset_left = -132
 	_zoom_btn.offset_top = 8
 	_zoom_btn.offset_right = -8
-	_zoom_btn.offset_bottom = 36
-	_zoom_btn.add_theme_font_size_override("font_size", 12)
+	_zoom_btn.offset_bottom = 46
+	_zoom_btn.add_theme_font_size_override("font_size", 16)
 	_style_chip_btn(_zoom_btn, false)
 	_zoom_btn.pressed.connect(func() -> void:
 		_zoom_mode = not _zoom_mode
-		_zoom_focus = Vector2(0.5, 0.34)
-		_zoom_btn.text = "恢复全景" if _zoom_mode else "细观绣工 2×"
+		_zoom_focus = Vector2(0.5, 0.38)
+		_zoom_btn.text = "恢复全景" if _zoom_mode else "细观织纹 2×"
 		_style_chip_btn(_zoom_btn, _zoom_mode)
 		_layout_stage()
 	)
@@ -495,304 +1157,168 @@ func _build_ui() -> void:
 	_seal_panel.add_child(_seal_lbl)
 	_stage_clip.add_child(_seal_panel)
 
-	# 底部紫檀画轴杆
-	var bot_rod := ColorRect.new()
-	bot_rod.custom_minimum_size = Vector2(0, 7)
-	bot_rod.color = Color("5c3d28")
-	scroll_inner.add_child(bot_rod)
+	# 右侧 5 页工艺面板（第 0 页就是布料前置选择！）
+	for i in range(TAB_NAMES.size()):
+		_tabs.append(_button(_book, TAB_NAMES[i], Rect2(1006 + i * 94, 108, 84, 46), _switch_page.bind(i), 18))
+		var p := Control.new()
+		_put(_book, p, 1006, 232, 460, 488)
+		_pages.append(p)
+	_heading = _label(_book, "", Rect2(1006, 168, 286, 52), 27, COL_INK, true)
+	_button(_book, "重置样衣", Rect2(1334, 176, 132, 38), _apply_form_defaults, 17)
 
-	# 样衣铭牌与考据说明卡
-	var cap_panel := PanelContainer.new()
-	cap_panel.add_theme_stylebox_override("panel", _make_box(Color("ede2c8"), COL_BORDER, 1, 6, 10, 7))
-	left_col.add_child(cap_panel)
-	var cap_v := VBoxContainer.new()
-	cap_v.add_theme_constant_override("separation", 3)
-	cap_panel.add_child(cap_v)
+	# Page 0: 布料五维前置页（材质 → 织法 → 提花 → 染色 → 绣花）
+	_build_fabric_first_page()
 
-	_caption_title_lbl = Label.new()
-	_caption_title_lbl.add_theme_font_size_override("font_size", 14)
-	_caption_title_lbl.add_theme_color_override("font_color", COL_CINNABAR)
-	_caption_title_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	cap_v.add_child(_caption_title_lbl)
+	# Page 1: 版型页（顶部「全部 / 长袍 / 短衣 / 裙子」大类筛选 + 13 套明代服饰）
+	for ci in range(FabricSpec.FORM_CATEGORIES.size()):
+		var cat: Dictionary = FabricSpec.FORM_CATEGORIES[ci]
+		var cb := _button(_pages[1], String(cat["label"]), Rect2(ci * 116, 0, 108, 34), _choose.bind("form_cat", ci), 16)
+		_form_cat_btns.append(cb)
+	_form_btns = _tiles(1, "form", FORMS, 3, 44, 136, 16)
 
-	_caption_note_lbl = Label.new()
-	_caption_note_lbl.add_theme_font_size_override("font_size", 12)
-	_caption_note_lbl.add_theme_color_override("font_color", COL_SUBINK)
-	_caption_note_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	cap_v.add_child(_caption_note_lbl)
+	# Page 2: 缘色页（7 色衣身染色 + 7 色领缘/下裳配色，与第 0 页染色双向同步）
+	_label(_pages[2], "布料染色（7 色，含紫草深紫）", Rect2(0, 0, 460, 32), 18, COL_SUBINK)
+	_main_dye_btns = _tiles(2, "main", DYES, 4, 36, 76, 16)
+	_label(_pages[2], "成衣领缘与下裳配色", Rect2(0, 214, 460, 32), 18, COL_SUBINK)
+	_trim_dye_btns = _tiles(2, "trim", DYES, 4, 250, 76, 16)
+	_dye_note_lbl = _label(_pages[2], "", Rect2(0, 426, 460, 44), 17, COL_SUBINK)
 
-	# --- 右侧：图鉴式工艺画案 ---
-	var right_col := VBoxContainer.new()
-	right_col.custom_minimum_size = Vector2(650, 0)
-	right_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	right_col.size_flags_stretch_ratio = 0.56
-	right_col.add_theme_constant_override("separation", 7)
-	body.add_child(right_col)
+	# Page 3: 纹绣细览页（提花暗纹大样 + 彩丝绣花大样，与第 0 页双向同步）
+	_label(_pages[3], "织底提花暗纹（麻限无 · 锦必选）", Rect2(0, 0, 460, 28), 17, COL_SUBINK)
+	_pattern_btns = _tiles(3, "pattern", PATTERNS, 3, 32, 82, 15)
+	_label(_pages[3], "覆面彩丝绣花", Rect2(0, 224, 460, 28), 17, COL_SUBINK)
+	_emb_detail_btns = _tiles(3, "emb_detail", FabricSpec.EMBROIDERIES, 2, 256, 62, 15)
 
-	var scroll := ScrollContainer.new()
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	right_col.add_child(scroll)
-
-	var form_box := VBoxContainer.new()
-	form_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	form_box.add_theme_constant_override("separation", 8)
-	scroll.add_child(form_box)
-
-	# 1. 形制 6 宫格
-	_add_section_header(form_box, "一 · 择定明代形制", "恪守《大明会典》交领右衽、立领金属子母扣与整块方补规制")
-	var form_grid := GridContainer.new()
-	form_grid.columns = 3
-	form_grid.add_theme_constant_override("h_separation", 6)
-	form_grid.add_theme_constant_override("v_separation", 6)
-	form_box.add_child(form_grid)
-	for i in range(FORMS.size()):
-		var btn := Button.new()
-		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		btn.custom_minimum_size = Vector2(0, 34)
-		btn.add_theme_font_size_override("font_size", 13)
-		btn.text = String(FORMS[i]["label"])
-		var idx := i
-		btn.pressed.connect(func() -> void: _select_form(idx))
-		form_grid.add_child(btn)
-		_form_btns.append(btn)
-
-	# 2. 成料与暗花提花
-	_add_section_header(form_box, "二 · 选用织料与传统暗花", "高阶袍料与提花暗纹可显丝绸流光并提升成衣品质")
-	var fabric_grid := GridContainer.new()
-	fabric_grid.columns = 2
-	fabric_grid.add_theme_constant_override("h_separation", 6)
-	fabric_grid.add_theme_constant_override("v_separation", 6)
-	form_box.add_child(fabric_grid)
-	for i in range(FABRICS.size()):
-		var btn := Button.new()
-		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		btn.custom_minimum_size = Vector2(0, 32)
-		btn.add_theme_font_size_override("font_size", 13)
-		var idx := i
-		btn.pressed.connect(func() -> void:
-			_sel_fabric_idx = idx
-			_refresh_state()
-		)
-		fabric_grid.add_child(btn)
-		_fabric_btns.append(btn)
-
-	var pat_row := HBoxContainer.new()
-	pat_row.add_theme_constant_override("separation", 5)
-	form_box.add_child(pat_row)
-	for i in range(PATTERNS.size()):
-		var btn := Button.new()
-		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		btn.custom_minimum_size = Vector2(0, 29)
-		btn.add_theme_font_size_override("font_size", 12)
-		btn.text = String(PATTERNS[i]["label"])
-		var idx := i
-		btn.pressed.connect(func() -> void:
-			_sel_pattern_idx = idx
-			_refresh_state()
-		)
-		pat_row.add_child(btn)
-		_pattern_btns.append(btn)
-
-	# 3. 草木正色双区点染（主衣身 + 领缘/下裙）
-	_add_section_header(form_box, "三 · 草木正色双区点染", "上排染主衣身，下排点染领缘 / 马面裙 / 膝襕撞色")
-	_main_dye_btns = _build_dye_swatch_row(form_box, "主身：", true)
-	_trim_dye_btns = _build_dye_swatch_row(form_box, "缘裙：", false)
-	_dye_note_lbl = Label.new()
-	_dye_note_lbl.add_theme_font_size_override("font_size", 12)
-	_dye_note_lbl.add_theme_color_override("font_color", COL_SUBINK)
-	form_box.add_child(_dye_note_lbl)
-
-	# 4. 补子绣工（带真实刺绣缩略图）
-	_add_section_header(form_box, "四 · 胸背方补绣工", "文禽武兽整块无缝方补，庶民严禁僭越官补")
-	var badge_grid := GridContainer.new()
-	badge_grid.columns = 3
-	badge_grid.add_theme_constant_override("h_separation", 6)
-	badge_grid.add_theme_constant_override("v_separation", 6)
-	form_box.add_child(badge_grid)
-	for i in range(BADGES.size()):
-		var bg: Dictionary = BADGES[i]
-		var btn := Button.new()
-		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		btn.custom_minimum_size = Vector2(0, 42)
-		btn.add_theme_font_size_override("font_size", 12)
-		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		btn.expand_icon = true
-		var art := String(bg["art"])
-		if not art.is_empty():
-			var btex := _get_tex("badges/" + art + ".png")
-			if btex != null:
-				btn.icon = btex
-		var idx := i
-		btn.pressed.connect(func() -> void:
-			_sel_badge_idx = idx
-			_refresh_state()
-		)
-		badge_grid.add_child(btn)
-		_badge_btns.append(btn)
-
-	# 5. 品级革带、冠帽与织金线
-	_add_section_header(form_box, "五 · 品级革带 · 冠戴霞帔 · 织金流光", "自由配搭玉带、乌纱、点翠凤冠与织入金线")
-	var belt_row := HBoxContainer.new()
-	belt_row.add_theme_constant_override("separation", 4)
-	form_box.add_child(belt_row)
-	var belt_cap := Label.new()
-	belt_cap.text = "革带："
-	belt_cap.add_theme_font_size_override("font_size", 12)
-	belt_cap.add_theme_color_override("font_color", COL_INK)
-	belt_row.add_child(belt_cap)
-	for i in range(BELTS.size()):
-		var btn := Button.new()
-		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		btn.custom_minimum_size = Vector2(0, 28)
-		btn.add_theme_font_size_override("font_size", 12)
-		btn.text = String(BELTS[i]["label"])
-		var idx := i
-		btn.pressed.connect(func() -> void:
-			_sel_belt_idx = idx
-			_refresh_state()
-		)
-		belt_row.add_child(btn)
-		_belt_btns.append(btn)
-
-	var head_row := HBoxContainer.new()
-	head_row.add_theme_constant_override("separation", 6)
-	form_box.add_child(head_row)
-	var head_cap := Label.new()
-	head_cap.text = "冠帽："
-	head_cap.add_theme_font_size_override("font_size", 12)
-	head_cap.add_theme_color_override("font_color", COL_INK)
-	head_row.add_child(head_cap)
-	for i in range(HEADWEARS.size()):
-		var btn := Button.new()
-		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		btn.custom_minimum_size = Vector2(0, 28)
-		btn.add_theme_font_size_override("font_size", 12)
-		btn.text = String(HEADWEARS[i]["label"])
-		var idx := i
-		btn.pressed.connect(func() -> void:
-			_sel_headwear_idx = idx
-			_refresh_state()
-		)
-		head_row.add_child(btn)
-		_headwear_btns.append(btn)
-
-	var extra_row := HBoxContainer.new()
-	extra_row.add_theme_constant_override("separation", 14)
-	form_box.add_child(extra_row)
-
-	_gold_chk = CheckBox.new()
-	_gold_chk.text = "织入御用金线（触发织金流光 · 大典/昏礼大增彩）"
-	_gold_chk.add_theme_font_size_override("font_size", 13)
-	_gold_chk.add_theme_color_override("font_color", Color("7d4f12"))
-	_gold_chk.toggled.connect(func(v: bool) -> void:
-		_sel_gold = v
-		_refresh_state()
-	)
-	extra_row.add_child(_gold_chk)
-
+	# Page 4: 冠饰页（腰带 / 冠帽 / 霞帔 / 胸前补子）
+	_label(_pages[4], "腰带", Rect2(0, 0, 100, 34), 18, COL_SUBINK)
+	_belt_btns = _tiles(4, "belt", BELTS, 4, 38, 39, 16)
+	_label(_pages[4], "冠帽", Rect2(0, 132, 100, 34), 18, COL_SUBINK)
+	_headwear_btns = _tiles(4, "hat", HEADWEARS, 2, 170, 45, 17)
 	_xiapei_chk = CheckBox.new()
-	_xiapei_chk.text = "披挂大红织金霞帔"
-	_xiapei_chk.add_theme_font_size_override("font_size", 13)
-	_xiapei_chk.add_theme_color_override("font_color", COL_CINNABAR)
-	_xiapei_chk.toggled.connect(func(v: bool) -> void:
+	_xiapei_chk.add_theme_font_override("font", _body_font)
+	_xiapei_chk.text = "佩戴霞帔"
+	_xiapei_chk.add_theme_color_override("font_color", COL_INK)
+	_xiapei_chk.add_theme_color_override("font_pressed_color", COL_INK)
+	_xiapei_chk.add_theme_color_override("font_hover_color", COL_INK)
+	_xiapei_chk.add_theme_color_override("font_hover_pressed_color", COL_INK)
+	_xiapei_chk.toggled.connect(func(v: bool):
 		_sel_xiapei = v
 		_refresh_state()
 	)
-	extra_row.add_child(_xiapei_chk)
+	_put(_pages[4], _xiapei_chk, 245, 126, 215, 42)
+	_label(_pages[4], "胸前补子", Rect2(0, 272, 360, 34), 18, COL_SUBINK)
+	_badge_btns = _tiles(4, "badge", BADGES, 2, 310, 44, 16)
 
-	# === 底部评定批注与朱印交付栏 ===
-	var eval_panel := PanelContainer.new()
-	eval_panel.add_theme_stylebox_override("panel", _make_box(Color("efe6d0"), COL_BORDER, 1, 6, 12, 8))
-	right_col.add_child(eval_panel)
-	_eval_lbl = Label.new()
-	_eval_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_eval_lbl.custom_minimum_size = Vector2(0, 62)
-	_eval_lbl.add_theme_font_size_override("font_size", 13)
-	eval_panel.add_child(_eval_lbl)
-
-	var btn_bar := HBoxContainer.new()
-	btn_bar.alignment = BoxContainer.ALIGNMENT_END
-	btn_bar.add_theme_constant_override("separation", 10)
-	right_col.add_child(btn_bar)
-
-	var reset_btn := Button.new()
-	reset_btn.text = "按典制一键配色"
-	reset_btn.custom_minimum_size = Vector2(140, 40)
-	reset_btn.add_theme_font_size_override("font_size", 13)
-	_style_chip_btn(reset_btn, false)
-	reset_btn.pressed.connect(_apply_form_defaults)
-	btn_bar.add_child(reset_btn)
-
-	_submit_btn = Button.new()
-	_submit_btn.text = "物勒工名 · 落印交付"
-	_submit_btn.custom_minimum_size = Vector2(220, 40)
-	_submit_btn.add_theme_font_size_override("font_size", 15)
-	_submit_btn.add_theme_stylebox_override("normal", _make_box(COL_CINNABAR, Color("6b1812"), 2, 6, 14, 6))
-	_submit_btn.add_theme_stylebox_override("hover", _make_box(Color("b6392c"), Color("e2b969"), 2, 6, 14, 6))
-	_submit_btn.add_theme_stylebox_override("disabled", _make_box(Color("b9b09f"), Color("9d9483"), 1, 6, 14, 6))
-	_submit_btn.add_theme_color_override("font_color", Color("fbf3e2"))
-	_submit_btn.add_theme_color_override("font_disabled_color", Color("eee7d8"))
-	_submit_btn.pressed.connect(_on_submit_pressed)
-	btn_bar.add_child(_submit_btn)
+	# 底部评估与落印栏
+	_quality = _label(_book, "", Rect2(50, 752, 172, 56), 24, COL_INK, true)
+	_price = _label(_book, "", Rect2(246, 752, 222, 56), 25, COL_CINNABAR, true)
+	_eval_lbl = _label(_book, "", Rect2(484, 743, 712, 74), 18, COL_INK)
+	_resolve = _button(_book, "", Rect2(1010, 757, 174, 48), func():
+		_switch_page(4 if _resolve.text == "查看补子" else 0)
+	)
+	_submit_btn = _button(_book, "落印", Rect2(1215, 749, 249, 64), _on_submit_pressed, 25)
+	_submit_btn.add_theme_font_override("font", _serif)
+	_build_cloth_sheet()
+	_put(_stage_clip, _hoop, 0, 0, 640, 620)
+	_build_receipt()
+	_switch_page(0)
 
 
-func _add_section_header(parent: VBoxContainer, title: String, hint: String) -> void:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 8)
-	parent.add_child(row)
-	var lbl := Label.new()
-	lbl.text = title
-	lbl.add_theme_font_size_override("font_size", 14)
-	lbl.add_theme_color_override("font_color", COL_INK)
-	row.add_child(lbl)
-	var h_lbl := Label.new()
-	h_lbl.text = hint
-	h_lbl.add_theme_font_size_override("font_size", 11)
-	h_lbl.add_theme_color_override("font_color", COL_SUBINK)
-	h_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(h_lbl)
+func _draw_book() -> void:
+	var c := _book
+	c.draw_rect(Rect2(Vector2.ZERO, BOOK_SIZE), Color("f5ecd7"))
+	c.draw_rect(Rect2(975, 82, 525, 650), Color("faf6eb"))
+	c.draw_rect(Rect2(0, 0, 1500, 82), _accent)
+	for x in range(12, 1470, 34):
+		for y in [24, 58]:
+			var o := Vector2(x, y)
+			var path := PackedVector2Array([o, o + Vector2(17, -16), o + Vector2(34, 0), o + Vector2(17, 16), o])
+			c.draw_polyline(path, Color("e1c79216"), 1.2, true)
+			c.draw_arc(o + Vector2(17, 0), 5, 0, TAU, 16, Color("e1c79216"), 1.0, true)
+	for region in [Rect2(10, 82, 310, 650), Rect2(975, 82, 516, 650), Rect2(10, 733, 1480, 98)]:
+		c.draw_texture_rect_region(LANDSCAPE, region, Rect2(Vector2(LANDSCAPE.get_size()) * 0.31, Vector2(LANDSCAPE.get_size()) * 0.32), Color(1, 1, 1, 0.13))
+
+	var gold := Color("b5985e")
+	for y in [7, 75, 732, 832]:
+		c.draw_line(Vector2(8, y), Vector2(1492, y), gold, 1)
+	for x in [8, 1492]:
+		c.draw_line(Vector2(x, 7), Vector2(x, 832), gold, 1)
+	for x in [320, 975]:
+		c.draw_line(Vector2(x, 108), Vector2(x, 705), Color("cdb990"), 1)
+	for y in [224, 530]:
+		c.draw_line(Vector2(55, y), Vector2(289, y), gold, 1)
+	c.draw_line(Vector2(222, 760), Vector2(222, 801), gold, 1)
+
+	c.draw_texture_rect(LANDSCAPE, Rect2(320, 82, 655, 650), false, Color(1, 1, 1, 0.87))
+	var center := Vector2(646, 403)
+	c.draw_circle(center, 278, Color("fff9e540"))
+	for radius in [273, 278]:
+		c.draw_arc(center, radius, 0, TAU, 240, Color("ac803b99"), 1.1, true)
+	for x in [320, 971]:
+		c.draw_rect(Rect2(x, 82, 4, 650), Color("916e4099"))
+		c.draw_line(Vector2(x + 2, 82), Vector2(x + 2, 732), Color("efcf86"))
+	for x in [346, 946]:
+		for y in [104, 709]:
+			var angle := Vector2(signf(645 - x), signf(404 - y))
+			var origin := Vector2(x, y)
+			var last := origin + Vector2(34 * angle.x, 0)
+			for corner in [Vector2.ZERO, Vector2(0, 34), Vector2(0, 16), Vector2(16, 16), Vector2(16, 0)]:
+				var point: Vector2 = origin + corner * angle
+				c.draw_line(last, point, Color("956328"), 1.6, true)
+				last = point
+	for x in [585, 915]:
+		var o := Vector2(x, 41)
+		for i in range(8):
+			var d := Vector2.RIGHT.rotated(i * PI / 4)
+			c.draw_arc(o + d * 8, 6, 0, TAU, 24, Color("e4c997"), 1, true)
+		c.draw_circle(o, 3, Color("e4c997"))
 
 
-func _build_dye_swatch_row(parent: VBoxContainer, caption: String, is_main: bool) -> Array[Button]:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 4)
-	parent.add_child(row)
-	var cap := Label.new()
-	cap.text = caption
-	cap.custom_minimum_size = Vector2(44, 0)
-	cap.add_theme_font_size_override("font_size", 12)
-	cap.add_theme_color_override("font_color", COL_INK)
-	row.add_child(cap)
+func _build_cloth_sheet() -> void:
+	# 保留右侧选料操作，布样随当前工艺即时更新。
+	_put(_stage_clip, _cloth_sheet, 12, 12, 616, 596)
+	_cloth_sheet.add_theme_stylebox_override("panel", _make_box(Color("fbf2dc"), COL_GOLD, 2, 2))
+	_cloth_sheet.mouse_default_cursor_shape = CURSOR_POINTING_HAND
+	_cloth_sheet.hide()
+	_cloth_name = _label(_cloth_sheet, "", Rect2(26, 10, 430, 48), 27, COL_INK, true)
+	_button(_cloth_sheet, "收起布样", Rect2(480, 16, 114, 36), _cloth_sheet.hide, 16)
+	var cloth := ColorRect.new()
+	_cloth_mat.shader = FABRIC_SHADER
+	_cloth_mat.set_shader_parameter("closeup", true)
+	cloth.material = _cloth_mat
+	cloth.mouse_filter = MOUSE_FILTER_IGNORE
+	_put(_cloth_sheet, cloth, 22, 66, 572, 448)
+	_cloth_note = _label(_cloth_sheet, "", Rect2(22, 522, 572, 36), 21, COL_INK, true)
+	_cloth_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var hint := _label(_cloth_sheet, "左右移光   ·   轻点收起", Rect2(22, 556, 572, 28), 15, COL_SUBINK)
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_cloth_sheet.gui_input.connect(func(event: InputEvent):
+		if event is InputEventMouseMotion:
+			_set_cloth_light((event.position.x - 22.0) / 572.0)
+		elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+			_cloth_sheet.accept_event()
+			_cloth_sheet.hide()
+	)
 
-	var out: Array[Button] = []
-	for i in range(DYES.size()):
-		var d: Dictionary = DYES[i]
-		var col: Color = d["color"]
-		var btn := Button.new()
-		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		btn.custom_minimum_size = Vector2(0, 30)
-		btn.text = String(d["label"]).substr(2, 2) if String(d["label"]).length() >= 4 else String(d["label"])
-		btn.tooltip_text = "%s（%s）" % [String(d["label"]), String(d["note"])]
-		btn.add_theme_font_size_override("font_size", 12)
-		var luma := col.r * 0.299 + col.g * 0.587 + col.b * 0.114
-		var fg := Color("24201c") if luma > 0.55 else Color("faf3e3")
-		btn.add_theme_color_override("font_color", fg)
-		btn.add_theme_color_override("font_hover_color", fg)
-		var idx := i
-		btn.pressed.connect(func() -> void:
-			if is_main:
-				_sel_main_dye_idx = idx
-			else:
-				_sel_trim_dye_idx = idx
-			_refresh_state()
-		)
-		row.add_child(btn)
-		out.append(btn)
-	return out
+
+func _open_cloth() -> void:
+	_hoop.stop()
+	_cloth_sheet.show()
+	var t := _animate("cloth").set_parallel().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	t.tween_property(_cloth_sheet, "modulate:a", 1.0, 0.18).from(0.0)
+	t.tween_property(_cloth_sheet, "position:y", 12.0, 0.22).from(0.0)
+
+
+func _set_cloth_light(x: float) -> void:
+	var light := clampf(x, 0.0, 1.0)
+	_cloth_mat.set_shader_parameter("light_x", light)
+	_garment_mat.set_shader_parameter("light_x", light)
+	_bolt_mat.set_shader_parameter("light_x", light)
 
 
 func _on_stage_gui_input(event: InputEvent) -> void:
+	if event is InputEventMouseMotion:
+		_set_cloth_light(event.position.x / _stage_clip.size.x)
 	if _zoom_mode and event is InputEventMouseMotion:
 		var mm := event as InputEventMouseMotion
 		if _stage_clip.size.x > 1.0 and _stage_clip.size.y > 1.0:
@@ -827,10 +1353,10 @@ func _find_index(arr: Array, key: String, val: String, fallback: int = 0) -> int
 
 
 func _select_form(idx: int) -> void:
+	_hoop.stop()
 	_sel_form_idx = clampi(idx, 0, FORMS.size() - 1)
 	var f: Dictionary = FORMS[_sel_form_idx]
-	_sel_trim_dye_idx = _find_index(DYES, "id", String(f["default_trim"]), 0)
-	_sel_pattern_idx = _find_index(PATTERNS, "id", String(f["default_pattern"]), 0)
+	_sel_trim_dye_idx = _find_index(DYES, "id", FabricSpec.normalize_dye_id(String(f["default_trim"])), 0)
 	_sel_belt_idx = _find_index(BELTS, "id", String(f["default_belt"]), 0)
 	_sel_headwear_idx = _find_index(HEADWEARS, "id", String(f["default_headwear"]), 0)
 	_sel_xiapei = bool(f["has_xiapei"])
@@ -841,55 +1367,87 @@ func _select_form(idx: int) -> void:
 
 
 func _apply_form_defaults() -> void:
-	var f: Dictionary = FORMS[_sel_form_idx]
-	var cid := String(f["costume_id"])
-	var meta: Dictionary = _tpl_meta_by_id.get(cid, {})
-	if meta.has("default_main"):
-		_sel_main_dye_idx = _find_index(DYES, "id", String(meta["default_main"]), _sel_main_dye_idx)
-	_sel_trim_dye_idx = _find_index(DYES, "id", String(f["default_trim"]), 0)
-	_sel_pattern_idx = _find_index(PATTERNS, "id", String(f["default_pattern"]), 0)
-	_sel_belt_idx = _find_index(BELTS, "id", String(f["default_belt"]), 0)
-	_sel_headwear_idx = _find_index(HEADWEARS, "id", String(f["default_headwear"]), 0)
-	_sel_xiapei = bool(f["has_xiapei"])
-	_xiapei_chk.set_pressed_no_signal(_sel_xiapei)
-	_refresh_state()
+	var page := _page
+	open_for_order(_order, _inventory, _quality_score, _era_index, _civilian_bonus)
+	_switch_page(0 if _tab_locked(page) else page)
 
 
 func open_for_order(order: Dictionary, inventory: Dictionary, quality_score: float, era_index: int, civilian_bonus: float = 1.0) -> void:
+	for t in _motion.values():
+		t.kill()
+	_motion.clear()
+	_hoop.stop()
+	_cloth_sheet.hide()
+	_set_cloth_light(0.42)
+	_receipt.hide()
+	for page in _pages:
+		page.position.y = 232
+		page.modulate.a = 1
+	_garment_mat.set_shader_parameter("dye_fill", 1.0)
+	_bolt_mat.set_shader_parameter("dye_fill", 1.0)
+
 	_order = order.duplicate(true)
 	_inventory = inventory.duplicate(true)
 	_quality_score = quality_score
 	_era_index = era_index
 	_civilian_bonus = civilian_bonus
 	_zoom_mode = false
-	_zoom_btn.text = "细观绣工 2×"
-	_style_chip_btn(_zoom_btn, false)
+	_zoom_btn.text = "细观织纹 2×"
 
 	var is_court := String(_order.get("kind", "civilian")) == "court"
-	_title_lbl.text = "【朱批敕令验看 · 御前织造画案】" if is_court else "【民间礼俗定制 · 御前织造画案】"
-	_req_lbl.text = String(_order.get("desc", ""))
+	_is_fabric_order = String(_order.get("order_type", "garment")) == "fabric"
+	_accent = Color("812f25") if is_court else Color("184d48")
+	_book.queue_redraw()
 
-	# 预选最契合当前订单的形制与配色，方便玩家直接欣赏并微调
+	if is_court and _is_fabric_order:
+		_title_lbl.text = "尚衣绘坊  ·  官造布料"
+		_note.text = "官 府 布 料 敕 令"
+	elif is_court:
+		_title_lbl.text = "尚衣绘坊  ·  官造成衣"
+		_note.text = "官 府 成 衣 敕 令"
+	else:
+		_title_lbl.text = "尚衣绘坊  ·  民造定制"
+		_note.text = "坊 间 来 帖"
+	_note.add_theme_color_override("font_color", _accent)
+
+	var title := String(_order.get("title", "织造委托"))
+	_client.text = title.replace(" · ", "\n")
+	if is_court:
+		_req_lbl.text = String(_order.get("desc", ""))
+	else:
+		var desc_lines: Array[String] = [String(_order.get("desc", ""))]
+		var aud_str := CivilianMarketEngine.format_audience_summary(_order)
+		desc_lines.append("【客群】" + aud_str)
+		if _order.has("remaining"):
+			desc_lines.append("【限期】剩 %d 秒 · 逾期罚 %d 两" % [roundi(float(_order.get("remaining", 90.0))), roundi(float(_order.get("penalty_silver", 10.0)))])
+		var tid := String(_order.get("trend_id", "steady_market"))
+		if tid != "steady_market":
+			var tr := CivilianMarketEngine.get_trend(tid)
+			desc_lines.append("【风尚】" + String(tr["name"]))
+		_req_lbl.text = "\n".join(desc_lines)
+	_req_lbl.tooltip_text = _req_lbl.text
+
+	# 1. 先预填五维布料规格（严格满足 材质→织法→提花→染色→绣花 及其硬性约束！）
+	var fspec := FabricSpec.spec_from_order(_order)
+	_sel_material_idx = FabricSpec.find_index(FabricSpec.MATERIALS, fspec["material"], 0)
+	_sel_weave_idx = FabricSpec.find_index(FabricSpec.WEAVES, fspec["weave"], 0)
+	_sel_jacquard_idx = FabricSpec.find_index(FabricSpec.JACQUARDS, fspec["jacquard"], 0)
+	_sel_main_dye_idx = FabricSpec.find_index(DYES, fspec["dye"], 0)
+	_sel_embroidery_idx = FabricSpec.find_index(FabricSpec.EMBROIDERIES, fspec["embroidery"], 0)
+	_enforce_fabric_constraints()
+
+	# 2. 成衣版型与配饰预选
+	_sel_form_cat = "all"
+	_relayout_form_buttons()
 	var default_form := String(_order.get("req_form", _order.get("pref_form", "scholar_dao_robe")))
 	_sel_form_idx = _find_index(FORMS, "id", default_form, 0)
+	if _form_scroll and not _is_fabric_order:
+		_form_scroll.call_deferred("ensure_control_visible", _form_btns[_sel_form_idx])
 	var f: Dictionary = FORMS[_sel_form_idx]
 
-	var default_dye := String(_order.get("req_dye", _order.get("pref_dye", "blue")))
-	_sel_main_dye_idx = _find_index(DYES, "id", default_dye, 1)
-	var default_trim := String(_order.get("pref_trim", String(f["default_trim"])))
+	var default_trim := FabricSpec.normalize_dye_id(String(_order.get("pref_trim", String(f["default_trim"]))))
 	_sel_trim_dye_idx = _find_index(DYES, "id", default_trim, 0)
-	var default_pat := String(_order.get("pref_pattern", String(f["default_pattern"])))
-	_sel_pattern_idx = _find_index(PATTERNS, "id", default_pat, 0)
 
-	# 预选库存有的最贴近成料
-	var pref_fab := String(_order.get("pref_fabric", ""))
-	if is_court:
-		var req_f: Array = _order.get("req_fabrics", [])
-		if not req_f.is_empty():
-			pref_fab = String(req_f[0])
-	_sel_fabric_idx = _find_index(FABRICS, "id", pref_fab, 0)
-
-	# 补子、腰带、冠帽预选
 	var req_b := String(_order.get("req_badge", "none"))
 	_sel_badge_idx = 0
 	if req_b == "civil":
@@ -908,55 +1466,106 @@ func open_for_order(order: Dictionary, inventory: Dictionary, quality_score: flo
 
 	_xiapei_chk.set_pressed_no_signal(_sel_xiapei)
 	_gold_chk.set_pressed_no_signal(_sel_gold)
-	_gold_chk.text = "织入御用金线（库存 %d 轴 · 流光加分）" % int(_inventory.get("gold_thread", 0))
+	_gold_chk.text = "加织金线（库 %d）" % int(_inventory.get("gold_thread", 0))
 
+	# 打开时始终先落在第 0 页「布料定样」（在所有其他工艺之前！）
+	_switch_page(0)
+	_style_chip_btn(_zoom_btn, false)
 	visible = true
+	_show_garment()
 	_fit_to_viewport()
 	_refresh_state()
 	call_deferred("_layout_stage")
 
 
+func _current_fabric_spec() -> Dictionary:
+	return FabricSpec.normalize({
+		"material": String(FabricSpec.MATERIALS[clampi(_sel_material_idx, 0, FabricSpec.MATERIALS.size() - 1)]["id"]),
+		"weave": String(FabricSpec.WEAVES[clampi(_sel_weave_idx, 0, FabricSpec.WEAVES.size() - 1)]["id"]),
+		"jacquard": String(FabricSpec.JACQUARDS[clampi(_sel_jacquard_idx, 0, FabricSpec.JACQUARDS.size() - 1)]["id"]),
+		"dye": String(DYES[clampi(_sel_main_dye_idx, 0, DYES.size() - 1)]["id"]),
+		"embroidery": String(FabricSpec.EMBROIDERIES[clampi(_sel_embroidery_idx, 0, FabricSpec.EMBROIDERIES.size() - 1)]["id"]),
+	})
+
+
 func _current_selection() -> Dictionary:
+	var fspec := _current_fabric_spec()
+	var inv_fab := FabricSpec.to_inventory_fabric_id(fspec)
+	var pat_id := "plain" if String(fspec["jacquard"]) == "none" else String(fspec["jacquard"])
 	var f: Dictionary = FORMS[clampi(_sel_form_idx, 0, FORMS.size() - 1)]
-	var fb: Dictionary = FABRICS[clampi(_sel_fabric_idx, 0, FABRICS.size() - 1)]
-	var pat: Dictionary = PATTERNS[clampi(_sel_pattern_idx, 0, PATTERNS.size() - 1)]
 	var md: Dictionary = DYES[clampi(_sel_main_dye_idx, 0, DYES.size() - 1)]
 	var td: Dictionary = DYES[clampi(_sel_trim_dye_idx, 0, DYES.size() - 1)]
 	var bg: Dictionary = BADGES[clampi(_sel_badge_idx, 0, BADGES.size() - 1)]
 	var bt: Dictionary = BELTS[clampi(_sel_belt_idx, 0, BELTS.size() - 1)]
 	var hw: Dictionary = HEADWEARS[clampi(_sel_headwear_idx, 0, HEADWEARS.size() - 1)]
+	var pat_item := FabricSpec.find_item(PATTERNS, pat_id)
+
 	return {
-		"form": String(f["id"]),
-		"costume_id": String(f["costume_id"]),
-		"form_label": String(f["label"]),
-		"fabric": String(fb["id"]),
-		"fabric_label": String(fb["label"]),
-		"fabric_base": float(fb["base_value"]),
-		"pattern": String(pat["id"]),
-		"pattern_label": String(pat["label"]),
+		"order_type": "fabric" if _is_fabric_order else "garment",
+		"fabric_spec": fspec,
+		"fabric_tags": FabricSpec.format_tags(fspec),
+		"material": String(fspec["material"]),
+		"weave": String(fspec["weave"]),
+		"jacquard": String(fspec["jacquard"]),
+		"embroidery": String(fspec["embroidery"]),
+		"form": "" if _is_fabric_order else String(f["id"]),
+		"form_category": "" if _is_fabric_order else String(f.get("category", "robe")),
+		"costume_id": "" if _is_fabric_order else String(f["costume_id"]),
+		"form_label": "官造匹料" if _is_fabric_order else String(f["label"]),
+		"fabric": inv_fab,
+		"fabric_label": FabricSpec.inventory_fabric_label(inv_fab),
+		"fabric_base": FabricSpec.base_value(fspec),
+		"pattern": pat_id,
+		"pattern_label": String(pat_item["label"]),
 		"dye": String(md["id"]),
-		"dye_label": String(md["label"]),
+		"dye_label": String(md["full"]),
 		"dye_color": md["color"],
 		"trim_dye": String(td["id"]),
-		"trim_label": String(td["label"]),
+		"trim_label": String(td["full"]),
 		"trim_color": td["color"],
-		"badge": String(bg["id"]),
-		"badge_art": String(bg["art"]),
-		"badge_label": String(bg["label"]),
-		"badge_inv_key": String(bg["inv_key"]),
-		"belt": String(bt["id"]),
-		"belt_label": String(bt["label"]),
-		"headwear": String(hw["id"]),
-		"headwear_label": String(hw["label"]),
-		"xiapei": _sel_xiapei and bool(f["has_xiapei"]),
+		"badge": "none" if _is_fabric_order else String(bg["id"]),
+		"badge_art": "" if _is_fabric_order else String(bg["art"]),
+		"badge_label": "无补子" if _is_fabric_order else String(bg["label"]),
+		"badge_inv_key": "" if _is_fabric_order else String(bg["inv_key"]),
+		"belt": "none" if _is_fabric_order else String(bt["id"]),
+		"belt_label": "无带" if _is_fabric_order else String(bt["label"]),
+		"headwear": "none" if _is_fabric_order else String(hw["id"]),
+		"headwear_label": "无冠" if _is_fabric_order else String(hw["label"]),
+		"xiapei": (not _is_fabric_order) and _sel_xiapei and bool(f["has_xiapei"]),
 		"gold": _sel_gold,
 	}
 
 
+func _check_fabric_spec_requirements(sel: Dictionary, req_spec: Dictionary) -> Array[String]:
+	var errs: Array[String] = []
+	var cur: Dictionary = sel["fabric_spec"]
+	if req_spec.has("material") and String(cur["material"]) != String(req_spec["material"]):
+		errs.append("材质不符：官府要求「%s」" % String(FabricSpec.find_item(FabricSpec.MATERIALS, String(req_spec["material"]))["label"]))
+	if req_spec.has("weave") and String(cur["weave"]) != String(req_spec["weave"]):
+		errs.append("织法不符：官府要求「%s」" % String(FabricSpec.find_item(FabricSpec.WEAVES, String(req_spec["weave"]))["label"]))
+	if req_spec.has("jacquard") and String(cur["jacquard"]) != String(req_spec["jacquard"]):
+		errs.append("提花不符：官府要求「%s」" % String(FabricSpec.find_item(FabricSpec.JACQUARDS, String(req_spec["jacquard"]))["label"]))
+	if req_spec.has("dye") and String(cur["dye"]) != FabricSpec.normalize_dye_id(String(req_spec["dye"])):
+		errs.append("染色不符：官府要求「%s」" % String(FabricSpec.find_item(DYES, FabricSpec.normalize_dye_id(String(req_spec["dye"])))["full"]))
+	if req_spec.has("embroidery") and String(cur["embroidery"]) != String(req_spec["embroidery"]):
+		errs.append("绣花不符：官府要求「%s」" % String(FabricSpec.find_item(FabricSpec.EMBROIDERIES, String(req_spec["embroidery"]))["label"]))
+	return errs
+
+
 func _evaluate() -> Dictionary:
 	var sel := _current_selection()
+	var fspec: Dictionary = sel["fabric_spec"]
 	var is_court := String(_order.get("kind", "civilian")) == "court"
-	var fabric_qty := int(_inventory.get(String(sel["fabric"]), 0))
+
+	var fabric_key := String(sel["fabric"])
+	var fabric_qty := int(_inventory.get(fabric_key, 0))
+	# 若棉麻平纹素布缺货但库存有彩布，允许以彩布代用不卡手
+	if fabric_qty < 1 and fabric_key == "plain_cloth" and int(_inventory.get("colored_cloth", 0)) > 0:
+		fabric_key = "colored_cloth"
+		fabric_qty = int(_inventory.get(fabric_key, 0))
+		sel["fabric"] = fabric_key
+		sel["fabric_label"] = FabricSpec.inventory_fabric_label(fabric_key)
+
 	var badge_key := String(sel["badge_inv_key"])
 	var badge_qty := 999 if badge_key.is_empty() else int(_inventory.get(badge_key, 0))
 	var gold_qty := int(_inventory.get("gold_thread", 0))
@@ -969,42 +1578,59 @@ func _evaluate() -> Dictionary:
 	if bool(sel["gold"]) and gold_qty < 1:
 		missing.append("缺少金线")
 
-	var eff_quality := _quality_score
-	if String(sel["fabric"]) == "gold_brocade":
-		eff_quality = minf(100.0, eff_quality + 15.0)
-	elif String(sel["fabric"]) == "robe_fabric":
-		eff_quality = minf(100.0, eff_quality + 6.0)
-	if bool(sel["gold"]):
-		eff_quality = minf(100.0, eff_quality + 8.0)
-	if String(sel["pattern"]) != "plain":
-		eff_quality = minf(100.0, eff_quality + 3.0)
+	var eff_quality := minf(100.0, _quality_score + FabricSpec.quality_bonus(fspec) + (8.0 if bool(sel["gold"]) else 0.0))
 
 	var err_main := false
 	var err_trim := false
 
+	var spec_valid := FabricSpec.validate(fspec)
+
 	if is_court:
 		var errs: Array[String] = []
-		if String(sel["form"]) != String(_order.get("req_form", "")):
-			errs.append("形制不合《大明会典》敕令规制")
+		if not bool(spec_valid["ok"]):
+			errs.append(String(spec_valid["reason"]))
 			err_main = true
-		var req_fabrics: Array = _order.get("req_fabrics", [])
-		if not req_fabrics.is_empty() and not (String(sel["fabric"]) in req_fabrics):
-			errs.append("织料等级未达朝廷岁造要求")
-			err_main = true
-		if not String(_order.get("req_dye", "")).is_empty() and String(sel["dye"]) != String(_order.get("req_dye", "")):
-			errs.append("品级正色不符（1-4品绯、5-7品青、8-9品绿）")
-			err_main = true
-		if String(sel["badge"]) != String(_order.get("req_badge", "none")):
-			errs.append("文禽/武兽/织金补子错配或缺失")
-			err_trim = true
-		if bool(_order.get("req_gold", false)) and not bool(sel["gold"]) and String(sel["fabric"]) != "gold_brocade":
-			errs.append("万历大典御用必须织入金线")
-			err_main = true
-		var q_min := float(_order.get("quality_min", 70.0))
+
+		if _order.has("req_fabric_spec") and _order["req_fabric_spec"] is Dictionary:
+			var f_errs := _check_fabric_spec_requirements(sel, _order["req_fabric_spec"])
+			for fe in f_errs:
+				errs.append(fe)
+				err_main = true
+
+		if not _is_fabric_order:
+			var req_cat := String(_order.get("req_form_category", ""))
+			if not req_cat.is_empty() and String(sel["form_category"]) != req_cat:
+				errs.append("版型大类不符：官府要求「%s」" % FabricSpec.form_category_label(req_cat))
+				err_main = true
+			if not String(_order.get("req_form", "")).is_empty() and String(sel["form"]) != String(_order.get("req_form", "")):
+				errs.append("形制不合《大明会典》敕令规制")
+				err_main = true
+			var req_fabrics: Array = _order.get("req_fabrics", [])
+			if not req_fabrics.is_empty() and not (String(sel["fabric"]) in req_fabrics):
+				errs.append("织料等级未达朝廷岁造要求")
+				err_main = true
+			if not String(_order.get("req_dye", "")).is_empty() and String(sel["dye"]) != FabricSpec.normalize_dye_id(String(_order.get("req_dye", ""))):
+				errs.append("品级正色不符（1-4品绯、5-7品青、8-9品绿）")
+				err_main = true
+			if _order.get("id") == "court_yongle" and sel["badge_art"] != "wen_kongque":
+				errs.append("三品文官须用孔雀补")
+				err_trim = true
+			elif _order.get("id") == "court_jingtai" and sel["badge_art"] != "wu_hubao":
+				errs.append("本单须用虎豹补")
+				err_trim = true
+			elif String(sel["badge"]) != String(_order.get("req_badge", "none")):
+				errs.append("文禽/武兽/织金补子错配或缺失")
+				err_trim = true
+			if bool(_order.get("req_gold", false)) and not bool(sel["gold"]) and String(sel["fabric"]) != "gold_brocade":
+				errs.append("万历大典御用必须织入金线")
+				err_main = true
+
+		var q_min := float(_order.get("quality_min", 65.0))
 		if eff_quality < q_min:
 			errs.append("成布品质 %d 低于门槛 %d（建水车赋能练丝/染坊可提品）" % [roundi(eff_quality), roundi(q_min)])
 		return {
 			"is_court": true,
+			"is_fabric_order": _is_fabric_order,
 			"sel": sel,
 			"missing": missing,
 			"ritual_errors": errs,
@@ -1014,174 +1640,263 @@ func _evaluate() -> Dictionary:
 			"payout": float(_order.get("payout", 45.0)),
 		}
 	else:
-		var ritual_block := ""
-		var rank := String(_order.get("customer_rank", "commoner"))
-		if rank == "commoner" and String(sel["badge"]) != "none":
-			ritual_block = "《大明会典》载：庶民百姓禁用文武官补，于礼不合！请取消补子。"
+		var norm_order := _order.duplicate(true)
+		if norm_order.has("pref_dye"):
+			norm_order["pref_dye"] = FabricSpec.normalize_dye_id(String(norm_order["pref_dye"]))
+		var match_flags := CustomerLetter.matches(norm_order, sel)
+		var trend_id := String(_order.get("trend_id", "steady_market"))
+		var exam_civ_mult := float(_order.get("exam_civil_mult", 1.0))
+		var mkt := CivilianMarketEngine.evaluate_civilian_batch(
+			norm_order, sel, eff_quality, _era_index, _civilian_bonus, trend_id, exam_civ_mult
+		)
+		var ritual_block := String(mkt["ritual_block"])
+		if not ritual_block.is_empty():
 			err_main = true
-		elif rank == "lady" and String(sel["badge"]) != "none":
-			ritual_block = "《大明会典》载：民间女子常服与昏礼吉服不可僭越配戴文武官补，请改选无补子。"
-			err_main = true
-
-		var fit := 0.85
-		if String(sel["form"]) == String(_order.get("pref_form", "")):
-			fit += 0.35
-		if String(sel["dye"]) == String(_order.get("pref_dye", "")):
-			fit += 0.25
-		if String(sel["fabric"]) == String(_order.get("pref_fabric", "")):
-			fit += 0.15
-		if String(sel["pattern"]) != "plain":
-			fit += 0.08
-		if bool(sel["gold"]) and rank == "lady":
-			fit += 0.20
-		if bool(sel["xiapei"]) and String(sel["form"]) == "lady_wedding":
-			fit += 0.12
-		fit = clampf(fit, 0.72, 1.75)
-		var q_mult := clampf(0.8 + (eff_quality - 50.0) * 0.013, 0.8, 1.48)
-		var era_mult := 1.0 + float(_era_index) * 0.12
-		var price := roundf(float(sel["fabric_base"]) * fit * q_mult * era_mult * _civilian_bonus)
 		return {
 			"is_court": false,
+			"is_fabric_order": false,
 			"sel": sel,
 			"missing": missing,
 			"ritual_block": ritual_block,
 			"error_main": err_main,
 			"error_trim": err_trim,
 			"effective_quality": eff_quality,
-			"fit": fit,
-			"q_mult": q_mult,
-			"payout": price,
+			"fit": float(mkt["fit"]),
+			"matches": match_flags,
+			"q_mult": float(mkt["q_mult"]),
+			"payout": float(mkt["payout"]),
+			"breakdown": mkt["breakdown"],
+			"breakdown_text": String(mkt["breakdown_text"]),
+			"total_people": int(mkt["total_people"]),
 		}
 
 
+func _sync_fabric_shader(mat: ShaderMaterial, fspec: Dictionary, is_gold: bool, err_flag: bool) -> void:
+	var m_info := FabricSpec.find_item(FabricSpec.MATERIALS, fspec["material"])
+	var w_info := FabricSpec.find_item(FabricSpec.WEAVES, fspec["weave"])
+	var j_info := FabricSpec.find_item(FabricSpec.JACQUARDS, fspec["jacquard"])
+	var d_info := FabricSpec.find_item(DYES, fspec["dye"])
+	var e_info := FabricSpec.find_item(FabricSpec.EMBROIDERIES, fspec["embroidery"])
+
+	var weave_tex := _get_tex(FabricSpec.weave_texture_rel_path(fspec))
+	var jq_tex := _get_tex("patterns/%s.png" % String(j_info["pattern_id"]))
+	var emb_rel := String(e_info["file"])
+	var emb_tex := _get_tex(emb_rel) if not emb_rel.is_empty() else _get_tex("patterns/plain.png")
+
+	var tiled := mat == _fabric_vp_mat
+	mat.set_shader_parameter("ramie", float(fspec["material"] == "ramie"))
+	mat.set_shader_parameter("silk", float(fspec["material"] == "silk"))
+	mat.set_shader_parameter("openwork", float(w_info["openwork"]))
+	mat.set_shader_parameter("weave_tex", weave_tex)
+	mat.set_shader_parameter("jacquard_tex", jq_tex)
+	mat.set_shader_parameter("embroidery_tex", emb_tex)
+	mat.set_shader_parameter("dye_color", d_info["color"])
+	mat.set_shader_parameter("weave_repeat", 1.0 if mat == _cloth_mat else 2.0)
+	mat.set_shader_parameter("material_contrast", float(m_info["contrast"]))
+	mat.set_shader_parameter("sheen_strength", clampf(float(m_info["sheen"]) + float(w_info["sheen_add"]), 0.05, 0.95))
+	mat.set_shader_parameter("openwork_strength", float(w_info["openwork"]))
+	var gold_str := float(w_info["gold"])
+	if is_gold:
+		gold_str = maxf(gold_str, 0.90)
+	mat.set_shader_parameter("gold_strength", gold_str)
+	mat.set_shader_parameter("jacquard_scale", 2.0 if tiled else float(j_info["scale"]) * 0.52)
+	mat.set_shader_parameter("jacquard_strength", float(j_info["strength"]))
+	mat.set_shader_parameter("embroidery_scale", 2.0 if tiled else float(e_info["scale"]) * 0.62)
+	mat.set_shader_parameter("embroidery_strength", float(e_info["strength"]))
+	mat.set_shader_parameter("error_highlight", 1.0 if err_flag else 0.0)
+
+
 func _refresh_state() -> void:
+	_enforce_fabric_constraints()
 	var ev := _evaluate()
 	var sel: Dictionary = ev["sel"]
+	var fspec: Dictionary = sel["fabric_spec"]
+	var mat_id := String(fspec["material"])
+	var wv_id := String(fspec["weave"])
 	var f: Dictionary = FORMS[_sel_form_idx]
-	var fb: Dictionary = FABRICS[_sel_fabric_idx]
-	var pat: Dictionary = PATTERNS[_sel_pattern_idx]
 	var md: Dictionary = DYES[_sel_main_dye_idx]
 	var td: Dictionary = DYES[_sel_trim_dye_idx]
+	var j_info := FabricSpec.find_item(FabricSpec.JACQUARDS, fspec["jacquard"])
 
-	# 1. 更新按钮高亮与可用态
+	# 1. 更新第 0 页「布料五维前置」按钮状态与硬性约束禁用态
+	for i in range(FabricSpec.MATERIALS.size()):
+		_style_chip_btn(_mat_btns[i], i == _sel_material_idx)
+
+	for i in range(FabricSpec.WEAVES.size()):
+		var wid := String(FabricSpec.WEAVES[i]["id"])
+		var allowed := FabricSpec.is_weave_allowed(mat_id, wid)
+		_weave_btns[i].tooltip_text = String(FabricSpec.WEAVES[i]["desc"]) if allowed else "规则限制：材质为「麻」时，织法只能为「绢」"
+		_style_chip_btn(_weave_btns[i], i == _sel_weave_idx, not allowed)
+
+	for i in range(FabricSpec.JACQUARDS.size()):
+		var jid := String(FabricSpec.JACQUARDS[i]["id"])
+		var allowed := FabricSpec.is_jacquard_allowed(mat_id, wv_id, jid)
+		var tip := String(FabricSpec.JACQUARDS[i]["full"])
+		if not allowed:
+			tip = "规则限制：材质为「麻」时提花只能为「无」" if mat_id == "ramie" else "规则限制：织法为「锦」时提花不能为「无」"
+		_jacq_btns[i].tooltip_text = tip
+		_style_chip_btn(_jacq_btns[i], i == _sel_jacquard_idx, not allowed)
+		_pattern_btns[i].tooltip_text = tip
+		_style_chip_btn(_pattern_btns[i], i == _sel_jacquard_idx, not allowed)
+		var swatch := _pattern_swatches[i]
+		swatch.set_shader_parameter("tint", md["color"])
+		swatch.set_shader_parameter("gold", 1.0 if (_sel_gold or wv_id == "jin") else 0.0)
+		swatch.set_shader_parameter("lustre", float(FabricSpec.find_item(FabricSpec.MATERIALS, mat_id)["sheen"]))
+
+	for i in range(DYES.size()):
+		_style_chip_btn(_fabric_dye_btns[i], i == _sel_main_dye_idx)
+		_style_chip_btn(_main_dye_btns[i], i == _sel_main_dye_idx)
+		_style_chip_btn(_trim_dye_btns[i], i == _sel_trim_dye_idx, _is_fabric_order)
+
+	for i in range(FabricSpec.EMBROIDERIES.size()):
+		_style_chip_btn(_emb_btns[i], i == _sel_embroidery_idx)
+		_style_chip_btn(_emb_detail_btns[i], i == _sel_embroidery_idx)
+
+	if mat_id == "ramie":
+		_fabric_rule_lbl.text = "织造规制：选「麻」时，织法锁定「绢」、提花锁定「无」"
+	elif wv_id == "jin":
+		_fabric_rule_lbl.text = "织造规制：选「锦」时，提花不可为「无」（已自动配纹）"
+	else:
+		_fabric_rule_lbl.text = "顺序标签：" + String(sel["fabric_tags"])
+
+	var inv_key := String(sel["fabric"])
+	_fabric_stock_lbl.text = "消耗料档：%s（库 %d 匹）" % [String(sel["fabric_label"]), int(_inventory.get(inv_key, 0))]
+
+	# 2. 更新版型大类与 13 套版型按钮
+	for ci in range(FabricSpec.FORM_CATEGORIES.size()):
+		var cid := String(FabricSpec.FORM_CATEGORIES[ci]["id"])
+		_style_chip_btn(_form_cat_btns[ci], cid == _sel_form_cat, _is_fabric_order)
+
 	for i in range(FORMS.size()):
 		var fi: Dictionary = FORMS[i]
 		var unlocked := int(fi["era_min"]) <= _era_index or String(_order.get("req_form", "")) == String(fi["id"]) or String(_order.get("pref_form", "")) == String(fi["id"])
-		var suffix := "" if unlocked else "（未解锁）"
-		_form_btns[i].text = String(fi["label"]) + suffix
-		_style_chip_btn(_form_btns[i], i == _sel_form_idx, not unlocked)
+		var suffix := "" if unlocked else " · 锁"
+		_form_btns[i].tooltip_text = "%s（%s）" % [String(fi["label"]), FabricSpec.form_category_label(String(fi.get("category", "robe")))] if unlocked else ["永乐", "景泰", "万历"][int(fi["era_min"])] + "时开放"
+		_form_btns[i].text = String(fi["short"]) + suffix
+		_style_chip_btn(_form_btns[i], i == _sel_form_idx, _is_fabric_order or (not unlocked))
 
-	for i in range(FABRICS.size()):
-		var fbi: Dictionary = FABRICS[i]
-		var qty := int(_inventory.get(String(fbi["id"]), 0))
-		_fabric_btns[i].text = "%s（库 %d）" % [String(fbi["label"]), qty]
-		_style_chip_btn(_fabric_btns[i], i == _sel_fabric_idx)
+	_dye_note_lbl.text = "布料：%s   /   领缘：%s" % [md["full"], td["full"]]
 
-	for i in range(PATTERNS.size()):
-		_style_chip_btn(_pattern_btns[i], i == _sel_pattern_idx)
+	_has_accessories = (not _is_fabric_order) and (bool(f.get("allow_hat", true)) or bool(f["allow_badge"]) or bool(f["allow_belt"]) or bool(f["has_xiapei"]))
+	_tabs[1].tooltip_text = "官府布料敕令无需裁定成衣版型" if _is_fabric_order else ""
+	_tabs[4].tooltip_text = "官府布料敕令无需冠带补子" if _is_fabric_order else ("" if _has_accessories else "此衣式不另配冠带")
+	for ti in range(_tabs.size()):
+		_style_chip_btn(_tabs[ti], _page == ti, _tab_locked(ti))
 
-	for i in range(DYES.size()):
-		var col: Color = DYES[i]["color"]
-		var main_sel := i == _sel_main_dye_idx
-		var trim_sel := i == _sel_trim_dye_idx
-		_main_dye_btns[i].add_theme_stylebox_override("normal", _make_box(col, Color("f6d478") if main_sel else Color("6e5d44"), 3 if main_sel else 1, 5, 4, 4))
-		_main_dye_btns[i].add_theme_stylebox_override("hover", _make_box(col.lightened(0.08), Color("f6d478"), 2, 5, 4, 4))
-		_trim_dye_btns[i].add_theme_stylebox_override("normal", _make_box(col, Color("f6d478") if trim_sel else Color("6e5d44"), 3 if trim_sel else 1, 5, 4, 4))
-		_trim_dye_btns[i].add_theme_stylebox_override("hover", _make_box(col.lightened(0.08), Color("f6d478"), 2, 5, 4, 4))
-
-	_dye_note_lbl.text = "主衣身：%s（%s）  |  领缘/下裙：%s（%s）" % [String(md["label"]), String(md["note"]), String(td["label"]), String(td["note"])]
-
-	var allow_badge := bool(f["allow_badge"])
+	var allow_badge := (not _is_fabric_order) and bool(f["allow_badge"])
 	for i in range(BADGES.size()):
 		var bgi: Dictionary = BADGES[i]
 		var key := String(bgi["inv_key"])
 		var extra := "" if key.is_empty() else " ·库%d" % int(_inventory.get(key, 0))
-		_badge_btns[i].text = String(bgi["label"]) + extra
+		_badge_btns[i].text = String(bgi["label"]).get_slice("·", 1) + extra if i > 0 else "无补子"
+		_badge_btns[i].tooltip_text = bgi["label"]
 		var dis := (not allow_badge) and i > 0
 		_style_chip_btn(_badge_btns[i], i == _sel_badge_idx, dis)
 
-	var allow_belt := bool(f["allow_belt"])
+	var allow_belt := (not _is_fabric_order) and bool(f["allow_belt"])
 	for i in range(BELTS.size()):
-		var dis := (not allow_belt) and i > 0
-		_style_chip_btn(_belt_btns[i], i == _sel_belt_idx, dis)
+		_style_chip_btn(_belt_btns[i], i == _sel_belt_idx, (not allow_belt) and i > 0)
 
 	for i in range(HEADWEARS.size()):
-		_style_chip_btn(_headwear_btns[i], i == _sel_headwear_idx)
+		_style_chip_btn(_headwear_btns[i], i == _sel_headwear_idx, _is_fabric_order or (i > 0 and not f.get("allow_hat", true)))
 
-	_xiapei_chk.visible = bool(f["has_xiapei"])
+	_xiapei_chk.visible = (not _is_fabric_order) and bool(f["has_xiapei"])
 
-	# 2. 更新左侧御览样衣画轴与实时 Shader
-	_update_garment_stage(sel, f, fb, pat, bool(ev["error_main"]), bool(ev["error_trim"]))
+	# 3. 第一段实时生成布料图片（SubViewport），并同步到布料匹卷 & 第二段成衣渲染！
+	_sync_fabric_shader(_fabric_vp_mat, fspec, _sel_gold, false)
+	_fabric_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+	_sync_fabric_shader(_cloth_mat, fspec, _sel_gold, false)
+	_style_chip_btn(_fabric_preview_box, false)
+	var fibre := FabricSpec.find_item(FabricSpec.MATERIALS, mat_id)
+	var weave := FabricSpec.find_item(FabricSpec.WEAVES, wv_id)
+	_cloth_name.text = "%s  ·  %s  ·  %s" % [fibre["full"], weave["full"], md["label"]]
+	var hand := {"cotton":"棉纱细密，柔和少光", "ramie":"竹节疏密相间，布面挺括", "silk":"丝光随褶，明暗相生"}
+	var structure := {"juan":"经纬相间", "luo":"绞经成眼，隔纱见底", "jin":"重纬显花，纹理丰厚"}
+	_cloth_note.text = hand[mat_id] + "    ·    " + structure[wv_id]
+	_sync_fabric_shader(_bolt_mat, fspec, _sel_gold, bool(ev["error_main"]))
+	_update_stage(sel, f, j_info, bool(ev["error_main"]), bool(ev["error_trim"]))
 
-	# 3. 更新铭牌与考据说明
-	var parts: Array[String] = [String(sel["dye_label"])]
-	if String(sel["pattern"]) != "plain":
-		parts.append(String(sel["pattern_label"]))
-	if bool(sel["gold"]) or String(sel["fabric"]) == "gold_brocade":
-		parts.append("织金妆花")
-	var title_str := "%s · %s" % ["".join(parts), String(sel["form_label"])]
-	if String(sel["badge"]) != "none":
-		title_str += " · " + String(sel["badge_label"])
-	if String(sel["belt"]) != "none" and allow_belt:
-		title_str += " · " + String(sel["belt_label"])
-	if bool(sel["xiapei"]):
-		title_str += " · 织金霞帔"
-	_caption_title_lbl.text = title_str
-	_caption_note_lbl.text = "【考据规制】" + String(f["collar_note"])
-
-	# 4. 更新评定批注与朱印状态
-	var lines: Array[String] = []
-	lines.append("预计成衣品质：%d 分  |  工艺：%s + %s" % [roundi(float(ev["effective_quality"])), String(sel["fabric_label"]), String(sel["pattern_label"])])
-	var missing: Array = ev["missing"]
-	if not missing.is_empty():
-		lines.append("【库料不足】" + "、".join(missing))
-
-	var ritual_ok := true
-	if bool(ev["is_court"]):
-		var errs: Array = ev["ritual_errors"]
-		if errs.is_empty():
-			lines.append("【礼部预核通过】合乎《大明会典》规制！落印可得补助银 %d 两，并大幅提升考成。" % roundi(float(ev["payout"])))
-			_eval_lbl.add_theme_color_override("font_color", Color("1f5d3e"))
-		else:
-			ritual_ok = false
-			lines.append("【朱批驳回风险】" + "；".join(errs))
-			lines.append("（若强行违制提交，将被礼部驳回并扣除考成 -5！）")
-			_eval_lbl.add_theme_color_override("font_color", COL_CINNABAR)
-		_submit_btn.disabled = not missing.is_empty()
-		_submit_btn.text = "物勒工名 · 落印交旨"
-		_seal_lbl.text = "御造\n合礼" if ritual_ok else "违制\n待修"
+	# 4. 左侧说明、要求清单与底栏状态
+	if _is_fabric_order:
+		_caption_title_lbl.text = "官造匹料实样"
+		_caption_note_lbl.text = FabricSpec.format_multiline(fspec)
+		_caption_title_lbl.tooltip_text = String(sel["fabric_tags"])
 	else:
-		var block := String(ev.get("ritual_block", ""))
-		if not block.is_empty():
-			ritual_ok = false
-			lines.append("【礼法教谕 · 禁止交付】" + block)
-			_eval_lbl.add_theme_color_override("font_color", COL_CINNABAR)
-			_submit_btn.disabled = true
-			_seal_lbl.text = "于礼\n不合"
+		_caption_title_lbl.text = "%s（%s）" % [String(f["short"]), FabricSpec.form_category_label(String(f.get("category", "robe")))]
+		_caption_note_lbl.text = "%s\n领缘：%s" % [FabricSpec.format_multiline(fspec), td["full"]]
+		_caption_title_lbl.mouse_filter = MOUSE_FILTER_PASS
+		_caption_title_lbl.tooltip_text = f["collar_note"]
+
+	_quality.text = "品质  %d" % roundi(ev["effective_quality"])
+	var court := bool(ev["is_court"])
+	_price.text = "%s  %d 两" % ["拨银" if court else "估价", roundi(ev["payout"])]
+
+	var missing: Array = ev["missing"]
+	var errors: Array = ev.get("ritual_errors", [])
+	var issue := String(ev.get("ritual_block", ""))
+	if not errors.is_empty():
+		issue = String(errors[0]) + "，强交扣 5 考成"
+	if not missing.is_empty():
+		issue = "、".join(missing).replace("所选成料", sel["fabric_label"]).replace("对应补子", sel["badge_label"])
+	_resolve.visible = not missing.is_empty()
+	_resolve.text = "查看补子" if missing.has("缺少对应补子") and not missing.has("缺少所选成料") else "查看布料"
+	_eval_lbl.size.x = 508 if _resolve.visible else 712
+
+	if court:
+		var qty_n := int(_order.get("batch_qty", 12))
+		if _is_fabric_order:
+			var req_spec: Dictionary = _order.get("req_fabric_spec", fspec)
+			_req_lbl.text = "【官府定量 · %d 匹】\n%s\n品质　至少 %d 分" % [qty_n, FabricSpec.format_multiline(req_spec), int(_order.get("quality_min", 65))]
 		else:
-			lines.append("礼俗契合 ×%.2f | 品质倍率 ×%.2f  →  预计成交银两：%d 两" % [float(ev["fit"]), float(ev["q_mult"]), roundi(float(ev["payout"]))])
-			_eval_lbl.add_theme_color_override("font_color", Color("7a4f14"))
-			_submit_btn.disabled = not missing.is_empty()
-			_seal_lbl.text = "物勒\n工名"
-		_submit_btn.text = "裁绣落印 · 成交收银"
+			var req_spec: Dictionary = FabricSpec.spec_from_order(_order)
+			var badge: String = {"civil": "孔雀补", "military": "虎豹补", "gold": "织金仙鹤补"}.get(_order.get("req_badge", ""), "无")
+			var shape_item: Dictionary = FORMS[_find_index(FORMS, "id", String(_order.get("req_form", "")))]
+			var cat_lbl := FabricSpec.form_category_label(String(shape_item.get("category", "robe")))
+			_req_lbl.text = "【官府定量 · %d 领】\n%s\n版型　%s · %s\n补子　%s  |  品质 ≥ %d" % [
+				qty_n,
+				FabricSpec.format_multiline(req_spec),
+				cat_lbl,
+				String(shape_item["short"]),
+				badge,
+				int(_order.get("quality_min", 70)),
+			]
+	var civ_ok_msg := String(ev.get("breakdown_text", ""))
+	if civ_ok_msg.is_empty():
+		civ_ok_msg = "布料与版型齐备，可交付客人"
+	_eval_lbl.text = issue if issue != "" else ("核验合礼，可落印交旨" if court else civ_ok_msg)
+	_eval_lbl.tooltip_text = _eval_lbl.text
+	_eval_lbl.add_theme_color_override("font_color", COL_CINNABAR if issue != "" else COL_CARD_ACTIVE)
+	_submit_btn.text = ("仍要交旨" if not errors.is_empty() else "落印交旨") if court else "落印成交"
+	_style_chip_btn(_submit_btn, true, not missing.is_empty() or (not court and issue != ""))
+	_seal_lbl.text = ("待修\n布样" if _is_fabric_order else "待修\n衣样") if issue != "" else ("御造\n合礼" if court else "物勒\n工名")
 
-	_seal_panel.add_theme_stylebox_override("panel", _make_box(
-		Color(0.64, 0.16, 0.13, 0.92) if ritual_ok else Color(0.45, 0.42, 0.38, 0.78),
-		Color("f2d79c") if ritual_ok else Color("bfb7a6"),
-		2, 4, 6, 4
-	))
-	_eval_lbl.text = "\n".join(lines)
 
+func _update_stage(sel: Dictionary, f: Dictionary, j_info: Dictionary, err_main: bool, err_trim: bool) -> void:
+	if _is_fabric_order:
+		_bolt_rect.visible = true
+		_bolt_frame_rect.visible = true
+		_garment_rect.visible = false
+		_xiapei_rect.visible = false
+		_badge_rect.visible = false
+		_belt_rect.visible = false
+		_headwear_rect.visible = false
+		return
 
-func _update_garment_stage(sel: Dictionary, f: Dictionary, fb: Dictionary, pat: Dictionary, err_main: bool, err_trim: bool) -> void:
+	_bolt_rect.visible = false
+	_bolt_frame_rect.visible = false
+	_garment_rect.visible = true
+
 	var cid := String(sel["costume_id"])
 	var meta: Dictionary = _tpl_meta_by_id.get(cid, {})
+	var fspec: Dictionary = sel["fabric_spec"]
+	var m_info := FabricSpec.find_item(FabricSpec.MATERIALS, fspec["material"])
+	var w_info := FabricSpec.find_item(FabricSpec.WEAVES, fspec["weave"])
 
 	var base_tex := _get_tex("templates/%s/base_gray.png" % cid)
 	var mask_tex := _get_tex("templates/%s/mask_rgb.png" % cid)
 	var ink_tex := _get_tex("templates/%s/ink_lineart.png" % cid)
 	var sheen_tex := _get_tex("templates/%s/sheen_ao.png" % cid)
-	var pat_tex := _get_tex("patterns/%s.png" % String(sel["pattern"]))
+	var pat_tex := _get_tex("patterns/%s.png" % String(j_info["pattern_id"]))
 
 	_garment_rect.texture = base_tex
 	_garment_mat.set_shader_parameter("base_gray_tex", base_tex)
@@ -1189,13 +1904,21 @@ func _update_garment_stage(sel: Dictionary, f: Dictionary, fb: Dictionary, pat: 
 	_garment_mat.set_shader_parameter("ink_lineart_tex", ink_tex)
 	_garment_mat.set_shader_parameter("sheen_ao_tex", sheen_tex)
 	_garment_mat.set_shader_parameter("pattern_tex", pat_tex)
+	# 第二段核心：直接传入第一段 SubViewport 生成的五维布料图片纹理！
+	_garment_mat.set_shader_parameter("fabric_tex", _fabric_vp.get_texture())
+	_garment_mat.set_shader_parameter("use_fabric_tex", 1.0)
+	_garment_mat.set_shader_parameter("fabric_tile_scale", 2.0)
+
 	_garment_mat.set_shader_parameter("main_color", sel["dye_color"])
 	_garment_mat.set_shader_parameter("trim_color", sel["trim_color"])
-	_garment_mat.set_shader_parameter("pattern_scale", float(pat["scale"]))
-	_garment_mat.set_shader_parameter("pattern_strength", float(pat["strength"]))
-	_garment_mat.set_shader_parameter("weave_contrast", float(fb["contrast"]))
-	_garment_mat.set_shader_parameter("silk_sheen_strength", float(fb["sheen"]))
-	var gold_str := float(fb["gold"])
+	_garment_mat.set_shader_parameter("pattern_scale", float(j_info["scale"]))
+	_garment_mat.set_shader_parameter("pattern_strength", float(j_info["strength"]))
+	_garment_mat.set_shader_parameter("ramie", float(fspec["material"] == "ramie"))
+	_garment_mat.set_shader_parameter("silk", float(fspec["material"] == "silk"))
+	_garment_mat.set_shader_parameter("openwork", float(w_info["openwork"]))
+	_garment_mat.set_shader_parameter("weave_contrast", float(m_info["contrast"]))
+	_garment_mat.set_shader_parameter("silk_sheen_strength", clampf(float(m_info["sheen"]) + float(w_info["sheen_add"]), 0.08, 0.85))
+	var gold_str := float(w_info["gold"])
 	if bool(sel["gold"]):
 		gold_str = maxf(gold_str, 0.92)
 	_garment_mat.set_shader_parameter("gold_thread_strength", gold_str)
@@ -1217,7 +1940,7 @@ func _update_garment_stage(sel: Dictionary, f: Dictionary, fb: Dictionary, pat: 
 	if not badge_art.is_empty() and bool(f["allow_badge"]) and meta.get("badge_center") != null:
 		var bc: Array = meta["badge_center"]
 		var bs := float(meta.get("badge_size", 116))
-		_badge_rect.texture = _get_tex("badges/%s.png" % badge_art)
+		_badge_rect.texture = _badge_texture(badge_art)
 		_badge_rect.position = Vector2(float(bc[0]) - bs * 0.5, float(bc[1]) - bs * 0.5)
 		_badge_rect.size = Vector2(bs, bs)
 		_badge_rect.visible = _badge_rect.texture != null
@@ -1262,6 +1985,8 @@ func _update_garment_stage(sel: Dictionary, f: Dictionary, fb: Dictionary, pat: 
 
 
 func _on_submit_pressed() -> void:
+	if not visible or _receipt.visible:
+		return
 	var ev := _evaluate()
 	var missing: Array = ev["missing"]
 	if not missing.is_empty():
@@ -1274,11 +1999,14 @@ func _on_submit_pressed() -> void:
 	else:
 		if not String(ev.get("ritual_block", "")).is_empty():
 			return
-	visible = false
+	_hoop.stop()
+	_cloth_sheet.hide()
+	_show_receipt(ev)
 	submitted.emit({
 		"order": _order,
 		"selection": ev["sel"],
 		"payout": float(ev["payout"]),
 		"quality": float(ev["effective_quality"]),
 		"is_court": bool(ev["is_court"]),
+		"is_fabric_order": bool(ev["is_fabric_order"]),
 	})

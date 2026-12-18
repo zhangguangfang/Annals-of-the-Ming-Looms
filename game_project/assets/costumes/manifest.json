@@ -141,35 +141,6 @@
       "collar_note": "景泰战时短身絮棉菱格绗缝胖袄，交领右衽 y 形，平直利落袖口，便于骑射御寒。"
     },
     {
-      "costume_id": "costume_nvzi_changfu",
-      "form_id": "lady_daily",
-      "name": "女子立领长袄·马面裙",
-      "era_min": 0,
-      "bbox": [
-        162,
-        138,
-        443,
-        788
-      ],
-      "headwear_center": [
-        384,
-        122
-      ],
-      "badge_center": null,
-      "badge_size": 0,
-      "belt_center": null,
-      "belt_width": 0,
-      "xiapei_rect": null,
-      "default_main": "ouhe",
-      "default_trim": "songhua",
-      "default_pattern": "small_lotus",
-      "default_badge": "none",
-      "default_belt": "none",
-      "default_headwear": "none",
-      "has_xiapei": false,
-      "collar_note": "明代素白硬立领配两粒金属子母扣（绝非清代盘扣），大襟右衽琵琶袖，下配百褶马面裙。"
-    },
-    {
       "costume_id": "costume_nvzi_lifu",
       "form_id": "lady_wedding",
       "name": "立领大袖衫·凤冠霞帔",
@@ -202,6 +173,244 @@
       "default_headwear": "fengguan",
       "has_xiapei": true,
       "collar_note": "内穿明代立领素白内袄（双金子母扣）与马面裙，外罩对襟阔大袖衫，加戴点翠凤冠与织金霞帔。"
+    },
+    {
+      "badge_center": null,
+      "badge_size": 0,
+      "bbox": [
+        168,
+        142,
+        428,
+        682
+      ],
+      "belt_center": null,
+      "belt_width": 0,
+      "collar_note": "粗布交领，窄袖束腰，衣裤缀补。",
+      "costume_id": "costume_duanhe",
+      "default_badge": "none",
+      "default_belt": "none",
+      "default_headwear": "none",
+      "default_main": "chenxiang",
+      "default_pattern": "plain",
+      "default_trim": "black",
+      "era_min": 0,
+      "form_id": "farmer_duanhe",
+      "has_xiapei": false,
+      "headwear_center": [
+        384,
+        122
+      ],
+      "name": "农户短褐",
+      "xiapei_rect": null
+    },
+    {
+      "badge_center": null,
+      "badge_size": 0,
+      "bbox": [
+        142,
+        142,
+        453,
+        681
+      ],
+      "belt_center": null,
+      "belt_width": 0,
+      "collar_note": "交领短袄，下配素色褶裙。",
+      "costume_id": "costume_aoqun",
+      "default_badge": "none",
+      "default_belt": "none",
+      "default_headwear": "none",
+      "default_main": "songhua",
+      "default_pattern": "plain",
+      "default_trim": "chenxiang",
+      "era_min": 0,
+      "form_id": "common_aoqun",
+      "has_xiapei": false,
+      "headwear_center": [
+        384,
+        122
+      ],
+      "name": "民间袄裙",
+      "xiapei_rect": null
+    },
+    {
+      "badge_center": null,
+      "badge_size": 0,
+      "bbox": [
+        138,
+        144,
+        503,
+        690
+      ],
+      "belt_center": null,
+      "belt_width": 0,
+      "collar_note": "交领长身，宽袖束带，绸面素净。",
+      "costume_id": "costume_zhishen",
+      "default_badge": "none",
+      "default_belt": "none",
+      "default_headwear": "none",
+      "default_main": "blue",
+      "default_pattern": "plain",
+      "default_trim": "chenxiang",
+      "era_min": 0,
+      "form_id": "merchant_zhishen",
+      "has_xiapei": false,
+      "headwear_center": [
+        384,
+        122
+      ],
+      "name": "商贾直身",
+      "xiapei_rect": null
+    },
+    {
+      "badge_center": null,
+      "badge_size": 0,
+      "bbox": [
+        179,
+        144,
+        387,
+        684
+      ],
+      "belt_center": null,
+      "belt_width": 0,
+      "collar_note": "窄袖挽口，腰系护衣围裙。",
+      "costume_id": "costume_gongjiang",
+      "default_badge": "none",
+      "default_belt": "none",
+      "default_headwear": "none",
+      "default_main": "black",
+      "default_pattern": "plain",
+      "default_trim": "chenxiang",
+      "era_min": 0,
+      "form_id": "artisan_workwear",
+      "has_xiapei": false,
+      "headwear_center": [
+        384,
+        122
+      ],
+      "name": "作坊匠衣",
+      "xiapei_rect": null
+    },
+    {
+      "costume_id": "costume_dongmianao",
+      "form_id": "winter_cotton_ao",
+      "name": "冬季棉袄",
+      "era_min": 0,
+      "bbox": [
+        110,
+        134,
+        548,
+        788
+      ],
+      "headwear_center": [
+        384,
+        122
+      ],
+      "badge_center": null,
+      "badge_size": 0,
+      "belt_center": null,
+      "belt_width": 0,
+      "xiapei_rect": null,
+      "default_main": "chenxiang",
+      "default_trim": "black",
+      "default_pattern": "plain",
+      "default_badge": "none",
+      "default_belt": "none",
+      "default_headwear": "none",
+      "has_xiapei": false,
+      "collar_note": "明代民间过冬絮棉交领长袄，滚厚暖绒缘边，配宽厚棉裤，保暖实穿。"
+    },
+    {
+      "costume_id": "costume_lanshan",
+      "form_id": "scholar_lanshan",
+      "name": "举人襕衫",
+      "era_min": 0,
+      "bbox": [
+        96,
+        138,
+        575,
+        788
+      ],
+      "headwear_center": [
+        384,
+        122
+      ],
+      "badge_center": null,
+      "badge_size": 0,
+      "belt_center": [
+        384,
+        515
+      ],
+      "belt_width": 258,
+      "xiapei_rect": null,
+      "default_main": "blue",
+      "default_trim": "black",
+      "default_pattern": "cloud",
+      "default_badge": "none",
+      "default_belt": "su_dai",
+      "default_headwear": "pingdingjin",
+      "has_xiapei": false,
+      "collar_note": "明代国子监生员与举人科举礼服：圆领右衽宽袖，领袖底摆镶黑缘，膝下横接平褶「横襕」。"
+    },
+    {
+      "costume_id": "costume_cifu_feiyu",
+      "form_id": "imperial_feiyu_robe",
+      "name": "过肩通袖赐服",
+      "era_min": 2,
+      "bbox": [
+        96,
+        138,
+        575,
+        788
+      ],
+      "headwear_center": [
+        384,
+        122
+      ],
+      "badge_center": null,
+      "badge_size": 0,
+      "belt_center": [
+        384,
+        488
+      ],
+      "belt_width": 236,
+      "xiapei_rect": null,
+      "default_main": "crimson",
+      "default_trim": "blue",
+      "default_pattern": "sea_cliff",
+      "default_badge": "none",
+      "default_belt": "yu_dai",
+      "default_headwear": "wushamao",
+      "has_xiapei": false,
+      "collar_note": "明代朝廷功臣特赐高规格过肩袍：交领右衽配四合如意云肩、通袖襕与织金膝襕（严避明黄与五爪龙）。"
+    },
+    {
+      "costume_id": "costume_bijia_jifu",
+      "form_id": "lady_bijia_jifu",
+      "name": "命妇比甲吉服",
+      "era_min": 1,
+      "bbox": [
+        99,
+        138,
+        570,
+        788
+      ],
+      "headwear_center": [
+        384,
+        122
+      ],
+      "badge_center": null,
+      "badge_size": 0,
+      "belt_center": null,
+      "belt_width": 0,
+      "xiapei_rect": null,
+      "default_main": "crimson",
+      "default_trim": "songhua",
+      "default_pattern": "small_lotus",
+      "default_badge": "none",
+      "default_belt": "none",
+      "default_headwear": "none",
+      "has_xiapei": false,
+      "collar_note": "明代名门女子节庆盛装：对襟无袖长比甲配金属小对扣，内穿交领右衽宽袖长袄与百褶马面裙。"
     }
   ]
 }

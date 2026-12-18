@@ -1,0 +1,27 @@
+﻿<!doctype html><html lang="zh"><meta charset="utf-8"><title>尚衣绘坊 · 五衣试览</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#302d27;color:#372e25;font:17px/1.8 SimSun,serif;--a:#95382c}main{background:radial-gradient(ellipse at center,#faf3e4,#e9d9b9);max-width:1580px;margin:auto;padding:22px 3%;min-height:100vh}header,nav,footer{display:flex;align-items:center;gap:16px}header,footer{justify-content:space-between;border-bottom:3px double #a3854f;padding:10px 0}b{letter-spacing:.22em;font: bold 32px KaiTi,serif}small{letter-spacing:.16em;color:#795f40}button{font:inherit;cursor:pointer;border:1px solid #bca476;color:var(--a);background:transparent;padding:6px 18px}button:hover,button.on{background:var(--a);color:ivory}section{display:grid;grid-template-columns:23% 50% 23%;gap:2%;align-items:center;padding:22px 0}article{border-block:1px solid #b59b6e;padding:18px 4%;min-height:355px}h2{font: bold 26px KaiTi,serif;color:var(--a);margin:16px 0}p{min-height:132px}figure{position:relative;margin:0;height:clamp(410px,63vh,790px);overflow:hidden;text-align:center;border:1px solid #c9ad7b;outline:1px solid #c9ad7b;outline-offset:4px;background:#f6eddb}figure img{width:100%;height:100%;object-fit:contain;transition:transform .3s;cursor:zoom-in}figure.zoom img{transform:scale(1.9);transform-origin:50% 34%;cursor:zoom-out}i{position:absolute;top:5%;right:5%;writing-mode:vertical-rl;font:23px KaiTi;letter-spacing:.2em;pointer-events:none}em{display:block;font:14px SimSun;border:2px solid #9c3829;color:#9c3829;letter-spacing:2px;padding:5px;margin-top:12px}aside{border-bottom:1px solid #c5ac80;padding:12px 0}footer nav{flex-wrap:wrap}footer button{font-size:16px;padding:6px 12px}@media(max-width:920px){section{grid-template-columns:1fr 1fr}figure{grid-column:1/-1;grid-row:1}article,p{min-height:0}header,footer{flex-wrap:wrap}}
+</style>
+<main><header><b>尚 衣 绘 坊</b><nav id="modes"><button onclick="show(0)">官造敕令</button><button onclick="show(2)">民间来帖</button></nav><small>衣冠图谱　·　五衣试览</small></header>
+<section><article id="order"></article><figure onclick="this.classList.toggle('zoom')"><img id="robe"><i id="title"></i></figure><article id="review"></article></section>
+<footer><nav id="shelf"></nav><small>点衣放大　·　再点复原</small></footer></main>
+<script>
+const items=[
+['yuanling_bufu','圆领补服','三品文官 · 制常服','奉礼部牒，制文官常服一袭。用绯色，胸背缀孔雀方补。','查验胸前补子，辨认禽鸟与品秩。','品色　绯','章纹　孔雀方补','形制　圆领右衽'],
+['yisao','武官曳撒','京营武官 · 备仪仗','依来样制曳撒，取玄地绯缘。腰间束带，褶裥须齐整。','细看衣身与下裳交接处的褶纹。','主色　玄','缘饰　绯边','细部　束带与膝襕'],
+['daopao','交领道袍','江南书生 · 湖上诗会','明日湖上赴诗会。远看愿像一泓清水，走近时，才看得见小小的莲花。','试想把莲纹藏进下摆，留出大片素净衣身。','喜好　清雅含蓄','用料　轻软垂顺','议价　暗纹细致可加价'],
+['zhanpao','战袍胖袄','军户家眷 · 寄衣赴边','北地风硬，劳您把衣裳絮得厚实些。袖口要利落，别耽误他挽缰。','先看袖口与绗缝，再看衣缘。','喜好　耐脏利落','用料　厚实保暖','议价　花饰不添价'],
+['nvzi_lifu','大袖霞帔','新妇 · 合卺之喜','家中已备下一幅绿裙。盼上衣用喜庆的红，远远望去，也看得清霞帔上的纹饰。','让金饰沿霞帔走，衣袖留出呼吸。','喜好　红绿相映','用料　垂坠有光','议价　纹饰呼应可加价']
+], $=id=>document.getElementById(id)
+function show(n){
+const [id,name,who,brief,hint,...rows]=items[n],official=n<2
+document.querySelector('main').style.setProperty('--a',official?'#95382c':'#285950')
+$('robe').src='../game_project/assets/costumes/templates/costume_'+id+'/preview_default.png'
+$('robe').alt=name;$('robe').parentNode.classList.remove('zoom')
+$('title').innerHTML=name+'<em>试样</em>'
+$('order').innerHTML='<small>'+(official?'礼部 · 样牒':'坊间 · 来帖')+'</small><h2>'+who+'</h2><p>'+brief+'</p><small>观衣提示</small><div>'+hint+'</div>'
+$('review').innerHTML='<small>第　'+ '壹贰叁肆伍'[n]+'　幅</small><h2>'+(official?'依制核验':'客意与身价')+'</h2>'+rows.map(r=>'<aside>'+r+'</aside>').join('')+'<small>原衣预览 · 未作判定</small>'
+$('shelf').innerHTML=items.map((v,j)=>'<button class="'+(j==n?'on':'')+'" onclick="show('+j+')">'+v[1]+'</button>').join('')
+Array.from($('modes').children).forEach((b,j)=>b.classList.toggle('on',j===Number(!official)))
+}show(0)
+</script></html>

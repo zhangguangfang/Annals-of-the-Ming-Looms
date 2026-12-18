@@ -6,7 +6,6 @@
     {"id": "costume_daopao", "name": "士人交领道袍", "era_min": 1},
     {"id": "costume_yisao", "name": "武官曳撒", "era_min": 2},
     {"id": "costume_zhanpao", "name": "军用战袍胖袄", "era_min": 2},
-    {"id": "costume_nvzi_changfu", "name": "立领长袄+马面裙（常服版）", "era_min": 1},
     {"id": "costume_nvzi_lifu", "name": "大袖衫+霞帔（礼服版）", "era_min": 3}
   ],
   "colors": [
@@ -81,21 +80,21 @@
       "production": {"building": "tailor_shop", "seconds": 8}
     },
     {
-      "id": "ord_civil_nvzi_01",
+      "id": "ord_civil_scholar_01",
       "type": "civilian",
       "era_min": 1,
-      "title": "富户女眷 · 春日新服",
-      "brief": "城南富户夫人备春日新装：立领长袄配马面裙，颜色要藕荷或松花，料子求素绸，纹样小小缠枝莲便好，太艳太素都不合春日的心意。",
-      "customer": "mingfu",
-      "costume_id": "costume_nvzi_changfu",
+      "title": "江南书生 · 春游道袍",
+      "brief": "湖上诗会，求一袭松花色素绸道袍，略施缠枝莲暗纹。",
+      "customer": "scholar",
+      "costume_id": "costume_daopao",
       "checks": [],
       "quality_min": 0,
       "options": {
-        "colors": ["ouhe", "songhua", "xuan"],
+        "colors": ["songhua", "xuan"],
         "fabrics": ["su_chou", "cotton_plain", "an_hua_ling"],
         "patterns": ["small_lotus", "plain"]
       },
-      "preferences": {"colors": ["ouhe", "songhua"], "fabric": "su_chou", "pattern": "small_lotus"},
+      "preferences": {"colors": ["songhua"], "fabric": "su_chou", "pattern": "small_lotus"},
       "pricing": {
         "base_price_liang": 6.0,
         "fit_match": {"costume": 1.25, "color": 1.15, "fabric": 1.10},

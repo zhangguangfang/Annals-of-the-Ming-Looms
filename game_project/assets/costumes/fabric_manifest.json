@@ -1,0 +1,310 @@
+{
+  "schema_version": "2.2",
+  "generated_at": "2026-12-18 23:24:59",
+  "dimension_order": [
+    "material",
+    "weave",
+    "jacquard",
+    "dye",
+    "embroidery"
+  ],
+  "dimension_labels": [
+    "材质",
+    "织法",
+    "提花",
+    "染色",
+    "绣花"
+  ],
+  "constraints": [
+    {
+      "if": {
+        "material": "ramie"
+      },
+      "must": {
+        "weave": [
+          "juan"
+        ],
+        "jacquard": [
+          "none"
+        ]
+      },
+      "note": "材质为麻时，织法只能为绢，提花只能为无"
+    },
+    {
+      "if": {
+        "weave": "jin"
+      },
+      "forbid": {
+        "jacquard": [
+          "none"
+        ]
+      },
+      "note": "织法为锦时，提花不能为无"
+    }
+  ],
+  "materials": [
+    {
+      "id": "cotton",
+      "label": "棉",
+      "desc": "柔软哑光，细密棉纤肌理，亲肤耐穿",
+      "sheen_base": 0.14,
+      "contrast": 1.06,
+      "value": 12
+    },
+    {
+      "id": "ramie",
+      "label": "麻",
+      "desc": "粗犷竹节苎麻，清凉挺括（仅限平纹绢织、无提花）",
+      "sheen_base": 0.08,
+      "contrast": 1.22,
+      "value": 11
+    },
+    {
+      "id": "silk",
+      "label": "丝",
+      "desc": "湖丝熟练，柔润流光，官服礼服上品",
+      "sheen_base": 0.54,
+      "contrast": 0.98,
+      "value": 24
+    }
+  ],
+  "weaves": [
+    {
+      "id": "juan",
+      "label": "绢",
+      "desc": "细密平纹交织，素雅匀净",
+      "sheen_add": 0.04,
+      "openwork": 0.0,
+      "gold": 0.0,
+      "value_mult": 1.0
+    },
+    {
+      "id": "luo",
+      "label": "罗",
+      "desc": "明代绞经镂空纱罗，轻盈透气现孔眼",
+      "sheen_add": 0.1,
+      "openwork": 0.85,
+      "gold": 0.04,
+      "value_mult": 1.28
+    },
+    {
+      "id": "jin",
+      "label": "锦",
+      "desc": "重纬织锦提花，华贵厚重（必须配提花纹样）",
+      "sheen_add": 0.22,
+      "openwork": 0.0,
+      "gold": 0.58,
+      "value_mult": 1.65
+    }
+  ],
+  "jacquards": [
+    {
+      "id": "none",
+      "label": "无",
+      "pattern_file": "patterns/plain.png",
+      "strength": 0.0,
+      "scale": 4.0
+    },
+    {
+      "id": "cloud",
+      "label": "四合如意云",
+      "pattern_file": "patterns/cloud.png",
+      "strength": 0.46,
+      "scale": 4.2
+    },
+    {
+      "id": "small_lotus",
+      "label": "缠枝宝相莲",
+      "pattern_file": "patterns/small_lotus.png",
+      "strength": 0.44,
+      "scale": 4.2
+    },
+    {
+      "id": "branch_flower",
+      "label": "折枝四季花",
+      "pattern_file": "patterns/branch_flower.png",
+      "strength": 0.46,
+      "scale": 3.8
+    },
+    {
+      "id": "sea_cliff",
+      "label": "海水江崖纹",
+      "pattern_file": "patterns/sea_cliff.png",
+      "strength": 0.5,
+      "scale": 4.4
+    }
+  ],
+  "dyes": [
+    {
+      "id": "plain",
+      "label": "素色",
+      "full_label": "素色（无色）",
+      "hex": "#EBE3D0",
+      "rgb": [
+        235,
+        227,
+        208
+      ],
+      "note": "本色素白，未施草木染"
+    },
+    {
+      "id": "crimson",
+      "label": "绯",
+      "full_label": "茜草绯红",
+      "hex": "#A6362E",
+      "rgb": [
+        166,
+        54,
+        46
+      ],
+      "note": "1–4品官服正色 / 昏礼吉服"
+    },
+    {
+      "id": "blue",
+      "label": "青",
+      "full_label": "蓼蓝官青",
+      "hex": "#2E5874",
+      "rgb": [
+        46,
+        88,
+        116
+      ],
+      "note": "5–7品官服正色 / 士人道袍"
+    },
+    {
+      "id": "green",
+      "label": "绿",
+      "full_label": "槐蓝官绿",
+      "hex": "#3A6C4F",
+      "rgb": [
+        58,
+        108,
+        79
+      ],
+      "note": "8–9品官服正色 / 雅致裙襕"
+    },
+    {
+      "id": "black",
+      "label": "玄",
+      "full_label": "橡碗玄黑",
+      "hex": "#2A2D34",
+      "rgb": [
+        42,
+        45,
+        52
+      ],
+      "note": "军礼战袍 / 沉稳缘边"
+    },
+    {
+      "id": "deep_purple",
+      "label": "深紫",
+      "full_label": "紫草深紫",
+      "hex": "#4A2648",
+      "rgb": [
+        74,
+        38,
+        72
+      ],
+      "note": "明代深沉紫草绛紫，端庄贵气"
+    },
+    {
+      "id": "brown",
+      "label": "褐色",
+      "full_label": "沉香古褐",
+      "hex": "#76563E",
+      "rgb": [
+        118,
+        86,
+        62
+      ],
+      "note": "民间常服 / 农工耐污古褐"
+    }
+  ],
+  "embroideries": [
+    {
+      "id": "none",
+      "label": "无",
+      "file": "",
+      "strength": 0.0,
+      "scale": 3.4
+    },
+    {
+      "id": "embroidered_cloud",
+      "label": "彩云绣",
+      "file": "embroideries/embroidered_cloud.png",
+      "strength": 0.92,
+      "scale": 3.4
+    },
+    {
+      "id": "embroidered_peony",
+      "label": "折枝牡丹绣",
+      "file": "embroideries/embroidered_peony.png",
+      "strength": 0.94,
+      "scale": 3.2
+    },
+    {
+      "id": "embroidered_lotus",
+      "label": "缠枝莲绣",
+      "file": "embroideries/embroidered_lotus.png",
+      "strength": 0.92,
+      "scale": 3.4
+    },
+    {
+      "id": "embroidered_crane",
+      "label": "仙鹤祥瑞绣",
+      "file": "embroideries/embroidered_crane.png",
+      "strength": 0.96,
+      "scale": 3.0
+    }
+  ],
+  "form_categories": [
+    {
+      "id": "robe",
+      "label": "长袍",
+      "forms": [
+        "civil_round_collar",
+        "scholar_dao_robe",
+        "scholar_lanshan",
+        "merchant_zhishen",
+        "military_yesa",
+        "imperial_feiyu_robe"
+      ]
+    },
+    {
+      "id": "short_jacket",
+      "label": "短衣",
+      "forms": [
+        "farmer_duanhe",
+        "artisan_workwear",
+        "military_padded",
+        "winter_cotton_ao"
+      ]
+    },
+    {
+      "id": "skirt_set",
+      "label": "裙子",
+      "forms": [
+        "common_aoqun",
+        "lady_bijia_jifu",
+        "lady_wedding"
+      ]
+    }
+  ],
+  "material_weave_textures": {
+    "cotton_juan": "fabrics/cotton_juan.png",
+    "cotton_luo": "fabrics/cotton_luo.png",
+    "cotton_jin": "fabrics/cotton_jin.png",
+    "ramie_juan": "fabrics/ramie_juan.png",
+    "silk_juan": "fabrics/silk_juan.png",
+    "silk_luo": "fabrics/silk_luo.png",
+    "silk_jin": "fabrics/silk_jin.png"
+  },
+  "bolt_assets": {
+    "mask": "fabrics/bolt_mask.png",
+    "frame": "fabrics/bolt_frame.png"
+  },
+  "previews": {
+    "matrix": "previews/fabric_tag_matrix.png",
+    "two_stage_pipeline": "previews/fabric_to_garment_pipeline.png"
+  }
+}

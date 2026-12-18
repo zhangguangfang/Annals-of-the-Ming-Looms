@@ -153,7 +153,7 @@ func _load_data() -> void:
 		match String(sample.get("id", "")):
 			"ord_practice_daopao_01": practice_order = sample.duplicate(true)
 			"ord_official_first_01": first_official_sample = sample.duplicate(true)
-			"ord_civil_nvzi_01": first_civilian_sample = sample.duplicate(true)
+			"ord_civil_scholar_01": first_civilian_sample = sample.duplicate(true)
 	var grid: Dictionary = spec.get("grid", {})
 	grid_size = int(grid.get("size", GRID_N))
 	cell_size = float(grid.get("cell_m", CELL_M))
@@ -530,10 +530,10 @@ func _set_era(index: int, show_event: bool = true) -> void:
 
 func _runtime_civilian_order(sample: Dictionary) -> Dictionary:
 	if sample.is_empty():
-		return {"name": "女子常服 · 春日新服", "form": "womens_daily_attire", "payout": 6.0, "identity": "wedding"}
+		return {"name": "江南书生 · 春游道袍", "form": "scholar_dao_robe", "payout": 6.0, "identity": "commoner"}
 	var runtime := sample.duplicate(true)
-	runtime["name"] = String(sample.get("title", "女子常服 · 春日新服"))
-	runtime["form"] = _map_sample_costume(String(sample.get("costume_id", "costume_nvzi_changfu")))
+	runtime["name"] = String(sample.get("title", "江南书生 · 春游道袍"))
+	runtime["form"] = _map_sample_costume(String(sample.get("costume_id", "costume_daopao")))
 	runtime["payout"] = float(sample.get("pricing", {}).get("base_price_liang", 6.0))
 	runtime["identity"] = "commoner"
 	runtime["sample_order"] = true
@@ -563,7 +563,6 @@ func _map_sample_costume(costume_id: String) -> String:
 	match costume_id:
 		"costume_daopao": return "scholar_dao_robe"
 		"costume_yuanling_bufu": return "civil_official_round_collar_robe"
-		"costume_nvzi_changfu": return "womens_daily_attire"
 		"costume_yisao": return "military_official_ye_sa"
 		"costume_zhanpao": return "military_fat_jacket"
 		"costume_nvzi_lifu": return "female_wedding_attire"
@@ -1723,7 +1722,7 @@ func _build_right_panel() -> void:
 	selection_text.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	practice_order_button = _button(box, "练习单 · 试制道袍", func(): _open_practice_order())
 	official_order_button = _button(box, "接受朱批岁造敕令", func(): _open_office_panel())
-	civilian_order_button = _button(box, "承接女子常服民单", func(): _open_civilian_design())
+	civilian_order_button = _button(box, "承接书生道袍民单", func(): _open_civilian_design())
 	_label(box, "操作", 15, Color("d1bb89"))
 	_label(box, "左键落建造 · 右键拆除\n中键拖动镜头 · 滚轮缩放\nR 旋转建筑 · Ctrl+Shift+1/2/3 跳幕", 12, Color("c7c8b9"))
 
@@ -1894,7 +1893,7 @@ func _update_hud() -> void:
 		official_order_button.text = "打开官单设计台" if official_accepted else "接受朱批岁造敕令"
 	if is_instance_valid(civilian_order_button):
 		civilian_order_button.disabled = sample_civilian_complete
-		civilian_order_button.text = "女子常服 · 已完工" if sample_civilian_complete else ("继续民单画样" if civilian_order_accepted else "承接女子常服民单")
+		civilian_order_button.text = "书生道袍 · 已完工" if sample_civilian_complete else ("继续民单画样" if civilian_order_accepted else "承接书生道袍民单")
 	for type_id in build_buttons:
 		var info: Dictionary = building_types[type_id]
 		var level := int(info.get("unlock_phase", 1))

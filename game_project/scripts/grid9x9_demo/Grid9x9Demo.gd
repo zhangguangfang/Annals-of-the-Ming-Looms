@@ -10,6 +10,10 @@ const SCROLL_TEX := preload("res://Fuyue_City/Art/Model/Yunjian_scroll.png")
 const GRASS_SHADER := preload("res://scripts/grid9x9_demo/MingGrass.gdshader")
 const RIVER_SHADER := preload("res://scripts/grid9x9_demo/MingRiver.gdshader")
 const DESK_SCRIPT := preload("res://scripts/grid9x9_demo/GarmentDeskModal.gd")
+const CivilianMarketEngine := preload("res://scripts/grid9x9_demo/CivilianMarketEngine.gd")
+const WAREHOUSE_SCRIPT := preload("res://scripts/grid9x9_demo/WarehouseModal.gd")
+const FABRIC_SHADER := preload("res://scripts/grid9x9_demo/FabricSwatch.gdshader")
+const FabricSpec := preload("res://scripts/grid9x9_demo/FabricSpec.gd")
 
 const GRID_N := 9
 const CELL_M := 7.0
@@ -44,13 +48,22 @@ const ERAS := [
 		"ambient": Color("d5e2eb"), "ambient_e": 0.50,
 		"sun_color": Color("ffe7cd"), "sun_energy": 0.60, "bounce_e": 0.16,
 		"grain_price": 3.0,
+		"court_fabric_order": {
+			"kind": "court", "order_type": "fabric", "id": "court_fabric_yongle",
+			"title": "永乐岁造 · 官青云纹丝绢",
+			"desc": "【官府布料敕令】按「材质→织法→提花→染色→绣花」织造：丝 · 绢 · 四合如意云 · 青 · 无，品质 ≥ 65！",
+			"req_fabric_spec": {"material": "silk", "weave": "juan", "jacquard": "cloud", "dye": "blue", "embroidery": "none"},
+			"batch_qty": 12, "quality_min": 65.0, "payout": 45.0, "exam_gain": 8.0,
+		},
 		"court_order": {
-			"kind": "court", "id": "court_yongle",
+			"kind": "court", "order_type": "garment", "id": "court_yongle",
 			"title": "永乐朝会 · 三品文官绯红孔雀圆领补服",
-			"desc": "【朝廷硬性敕令】永乐迁都北平大朝会：须制「文武圆领补服」、用「官用袍料」、染「茜草绯红」、配「文禽补子」、成布品质 ≥ 70！",
+			"desc": "【官府成衣敕令】布料：丝·绢·四合如意云·绯·无；版型：长袍·文武圆领补服；配孔雀补，品质 ≥ 70！",
+			"req_fabric_spec": {"material": "silk", "weave": "juan", "jacquard": "cloud", "dye": "crimson", "embroidery": "none"},
+			"req_form_category": "robe",
 			"req_form": "civil_round_collar", "req_fabrics": ["robe_fabric", "gold_brocade"],
 			"req_dye": "crimson", "req_badge": "civil", "req_gold": false, "quality_min": 70.0,
-			"duration": 270.0, "payout": 50.0, "exam_gain": 15.0,
+			"batch_qty": 12, "duration": 270.0, "payout": 95.0, "exam_gain": 15.0,
 			"fail_title": "【礼部申饬 · 永乐岁造误期】",
 			"fail_silver": 25.0, "fail_exam": 20.0, "fail_debuff_seasons": 1, "fail_conscript": false,
 		},
@@ -66,13 +79,22 @@ const ERAS := [
 		"ambient": Color("d7cbb8"), "ambient_e": 0.46,
 		"sun_color": Color("ffd5a6"), "sun_energy": 0.56, "bounce_e": 0.14,
 		"grain_price": 5.0,
+		"court_fabric_order": {
+			"kind": "court", "order_type": "fabric", "id": "court_fabric_jingtai",
+			"title": "景泰军需 · 古褐平纹麻布",
+			"desc": "【官府布料敕令】京营急需耐污军用麻布！须按规制：麻 · 绢 · 无提花 · 褐色 · 无绣花（麻仅限绢织无提花），品质 ≥ 60！",
+			"req_fabric_spec": {"material": "ramie", "weave": "juan", "jacquard": "none", "dye": "brown", "embroidery": "none"},
+			"batch_qty": 18, "quality_min": 60.0, "payout": 55.0, "exam_gain": 10.0,
+		},
 		"court_order": {
-			"kind": "court", "id": "court_jingtai",
+			"kind": "court", "order_type": "garment", "id": "court_jingtai",
 			"title": "京师保卫 · 武官玄绯虎豹曳撒（军礼急造）",
-			"desc": "【战时军礼敕令】土木堡急报！须速制「武官曳撒」、用「官用袍料」、染「橡碗玄色」、配「武兽补子」、品质 ≥ 75！（战时市集粮价涨至 5 两/份）",
+			"desc": "【官府成衣敕令】布料：丝·罗·海水江崖纹·玄·无；版型：长袍·武官曳撒；配虎豹补，品质 ≥ 75！",
+			"req_fabric_spec": {"material": "silk", "weave": "luo", "jacquard": "sea_cliff", "dye": "black", "embroidery": "none"},
+			"req_form_category": "robe",
 			"req_form": "military_yesa", "req_fabrics": ["robe_fabric", "gold_brocade"],
 			"req_dye": "black", "req_badge": "military", "req_gold": false, "quality_min": 75.0,
-			"duration": 240.0, "payout": 60.0, "exam_gain": 15.0,
+			"batch_qty": 16, "duration": 240.0, "payout": 115.0, "exam_gain": 15.0,
 			"fail_title": "【京营误期 · 御史弹劾】",
 			"fail_silver": 35.0, "fail_exam": 30.0, "fail_debuff_seasons": 1, "fail_conscript": true,
 		},
@@ -88,13 +110,22 @@ const ERAS := [
 		"ambient": Color("ded0b4"), "ambient_e": 0.48,
 		"sun_color": Color("ffdfa4"), "sun_energy": 0.62, "bounce_e": 0.17,
 		"grain_price": 4.0,
+		"court_fabric_order": {
+			"kind": "court", "order_type": "fabric", "id": "court_fabric_wanli",
+			"title": "万历内府 · 深紫江崖彩云锦",
+			"desc": "【官府布料敕令】内府岁造紫草深紫御锦！须按规制：丝 · 锦 · 海水江崖纹 · 深紫 · 彩云绣（锦必配提花），品质 ≥ 78！",
+			"req_fabric_spec": {"material": "silk", "weave": "jin", "jacquard": "sea_cliff", "dye": "deep_purple", "embroidery": "embroidered_cloud"},
+			"batch_qty": 15, "quality_min": 78.0, "payout": 75.0, "exam_gain": 12.0,
+		},
 		"court_order": {
-			"kind": "court", "id": "court_wanli",
+			"kind": "court", "order_type": "garment", "id": "court_wanli",
 			"title": "万历大典 · 一品仙鹤织金妆花朝服",
-			"desc": "【张居正考成大典】须制「文武圆领补服」、用花楼双人织就「织金妆花袍料」、染「茜草绯红」、配「御用一品织金仙鹤补子」、织入金线、品质 ≥ 80！",
+			"desc": "【官府成衣敕令】布料：丝·锦·四合如意云·绯·仙鹤祥瑞绣；版型：长袍·圆领补服；织入金线配仙鹤补，品质 ≥ 80！",
+			"req_fabric_spec": {"material": "silk", "weave": "jin", "jacquard": "cloud", "dye": "crimson", "embroidery": "embroidered_crane"},
+			"req_form_category": "robe",
 			"req_form": "civil_round_collar", "req_fabrics": ["gold_brocade"],
 			"req_dye": "crimson", "req_badge": "gold", "req_gold": true, "quality_min": 80.0,
-			"duration": 300.0, "payout": 85.0, "exam_gain": 20.0,
+			"batch_qty": 10, "duration": 300.0, "payout": 165.0, "exam_gain": 20.0,
 			"fail_title": "【考成法严惩 · 停职察看】",
 			"fail_silver": 50.0, "fail_exam": 35.0, "fail_debuff_seasons": 1, "fail_conscript": false,
 		},
@@ -120,11 +151,23 @@ const BUILDINGS := [
 ]
 
 const CIVILIAN_TEMPLATES := [
-	{"title": "坊间百姓 · 四季素衣", "desc": "寻常百姓家定做素净常服，喜素棉麻布与本色素白。", "customer_rank": "commoner", "pref_form": "scholar_dao_robe", "pref_fabric": "plain_cloth", "pref_dye": "plain", "pref_trim": "black", "pref_pattern": "plain", "era_min": 0},
-	{"title": "国子监生员 · 冠礼道袍", "desc": "士人加冠礼用道袍，偏爱草木彩布与蓼蓝官青，端方儒雅。", "customer_rank": "commoner", "pref_form": "scholar_dao_robe", "pref_fabric": "colored_cloth", "pref_dye": "blue", "pref_trim": "black", "pref_pattern": "cloud", "era_min": 0},
-	{"title": "江南闺秀 · 立领马面常服", "desc": "良家女子春游雅服，喜藕荷淡紫长袄配松花绿马面裙与缠枝莲暗纹。", "customer_rank": "lady", "pref_form": "lady_daily", "pref_fabric": "colored_cloth", "pref_dye": "ouhe", "pref_trim": "songhua", "pref_pattern": "small_lotus", "era_min": 0},
-	{"title": "京营家眷 · 御寒胖袄", "desc": "秋寒将至，军户订制厚实胖袄，偏爱玄色或绯红彩布。", "customer_rank": "commoner", "pref_form": "military_padded", "pref_fabric": "colored_cloth", "pref_dye": "black", "pref_trim": "crimson", "pref_pattern": "plain", "era_min": 1},
-	{"title": "书香门第 · 昏礼霞帔", "desc": "良家亲迎嘉礼！喜绯红袍料或织金妆花、大袖衫配点翠凤冠霞帔，加金线溢价极高。", "customer_rank": "lady", "pref_form": "lady_wedding", "pref_fabric": "robe_fabric", "pref_dye": "crimson", "pref_trim": "green", "pref_pattern": "branch_flower", "era_min": 2},
+	{"title": "市井合单 · 书商农共裁", "desc": "掌柜看着办吧！十位书生、九位商贾并三户庄稼汉凑一炉同裁，太贵农家压价、太素商贾书生又嫌寒酸，全凭掌柜权衡！", "customer_rank": "commoner", "clarity": "vague", "audience": [{"group": "scholar", "count": 10}, {"group": "merchant", "count": 9}, {"group": "farmer", "count": 3}], "duration": 110.0, "penalty_silver": 14.0, "pref_form": "merchant_zhishen", "pref_fabric": "colored_cloth", "pref_dye": "blue", "pref_trim": "brown", "pref_pattern": "cloud", "era_min": 0},
+	{"title": "秦淮诗社 · 暮紫秋烟", "desc": "「湖上秋烟生暮紫，半江松色入轻衫。」众友只留此一联，任掌柜依诗意裁布定色。", "customer_rank": "commoner", "clarity": "poetic", "audience": [{"group": "scholar", "count": 8}, {"group": "lady", "count": 5}], "duration": 100.0, "penalty_silver": 12.0, "pref_form": "scholar_dao_robe", "pref_fabric": "colored_cloth", "pref_dye": "deep_purple", "pref_trim": "green", "pref_pattern": "cloud", "era_min": 0},
+	{"title": "坊间百姓 · 四季素衣", "desc": "寻常百姓家定做素净常服，喜素棉麻布与本色素白。", "customer_rank": "commoner", "clarity": "clear", "audience": [{"group": "farmer", "count": 4}, {"group": "artisan", "count": 2}], "duration": 95.0, "penalty_silver": 8.0, "pref_form": "scholar_dao_robe", "pref_fabric": "plain_cloth", "pref_dye": "plain", "pref_trim": "black", "pref_pattern": "plain", "era_min": 0},
+	{"title": "国子监生员 · 冠礼道袍", "desc": "士人加冠礼用道袍，偏爱草木彩布与蓼蓝官青，端方儒雅。", "customer_rank": "commoner", "clarity": "clear", "audience": [{"group": "scholar", "count": 6}], "duration": 100.0, "penalty_silver": 10.0, "pref_form": "scholar_dao_robe", "pref_fabric": "colored_cloth", "pref_dye": "blue", "pref_trim": "black", "pref_pattern": "cloud", "era_min": 0},
+	{"title": "江南书生 · 春游道袍", "desc": "明日赴湖上诗会，想裁一袭绿意道袍，素白缘边，衣上隐约见些小莲花便好。", "customer_rank": "commoner", "clarity": "poetic", "audience": [{"group": "scholar", "count": 7}], "duration": 95.0, "penalty_silver": 10.0, "pref_form": "scholar_dao_robe", "pref_fabric": "colored_cloth", "pref_dye": "green", "pref_trim": "plain", "pref_pattern": "small_lotus", "era_min": 0},
+	{"title": "漕运码头 · 商匠同批", "desc": "河埠头行商携工匠脚夫一道来添置秋衣，商贾图体面、匠农图耐穿，掌柜看着搭配！", "customer_rank": "commoner", "clarity": "vague", "audience": [{"group": "merchant", "count": 8}, {"group": "artisan", "count": 6}, {"group": "farmer", "count": 4}], "duration": 105.0, "penalty_silver": 13.0, "pref_form": "merchant_zhishen", "pref_fabric": "colored_cloth", "pref_dye": "blue", "pref_trim": "brown", "pref_pattern": "plain", "era_min": 0},
+	{"title": "农户张伯 · 春耕短褐", "desc": "春耕下地，袖口得收得住。来件茶褐色的粗布短衣，沾了泥也不显眼。", "customer_rank": "commoner", "clarity": "clear", "audience": [{"group": "farmer", "count": 8}], "duration": 90.0, "penalty_silver": 8.0, "pref_form": "farmer_duanhe", "pref_fabric": "plain_cloth", "pref_dye": "brown", "pref_trim": "black", "pref_pattern": "plain", "era_min": 0},
+	{"title": "采桑女 · 暮春新衣", "desc": "想裁一身青绿素雅袄裙，衣缘用些茶褐色，素净就好。", "customer_rank": "commoner", "clarity": "clear", "audience": [{"group": "lady", "count": 3}, {"group": "farmer", "count": 4}], "duration": 95.0, "penalty_silver": 9.0, "pref_form": "common_aoqun", "pref_fabric": "colored_cloth", "pref_dye": "green", "pref_trim": "brown", "pref_pattern": "plain", "era_min": 0},
+	{"title": "绸庄东家 · 开市迎客", "desc": "新铺开张，想穿件沉稳的青色直身。有些光泽，别太招摇。", "customer_rank": "commoner", "clarity": "clear", "audience": [{"group": "merchant", "count": 6}], "duration": 100.0, "penalty_silver": 12.0, "pref_form": "merchant_zhishen", "pref_fabric": "colored_cloth", "pref_dye": "blue", "pref_trim": "brown", "pref_pattern": "plain", "era_min": 0},
+	{"title": "木匠陈师傅 · 作坊添衣", "desc": "刨木时最怕袖子挂住工具。要件玄色窄袖匠衣，棉麻布就成。", "customer_rank": "commoner", "clarity": "clear", "audience": [{"group": "artisan", "count": 7}], "duration": 90.0, "penalty_silver": 8.0, "pref_form": "artisan_workwear", "pref_fabric": "plain_cloth", "pref_dye": "black", "pref_trim": "brown", "pref_pattern": "plain", "era_min": 0},
+	{"title": "里巷老丈 · 过冬棉袄", "desc": "北风起得早，家里老人想裁件厚实古褐絮棉冬袄，配玄黑棉裤才经寒。", "customer_rank": "commoner", "clarity": "clear", "audience": [{"group": "farmer", "count": 6}, {"group": "artisan", "count": 3}], "duration": 90.0, "penalty_silver": 9.0, "pref_form": "winter_cotton_ao", "pref_fabric": "plain_cloth", "pref_dye": "brown", "pref_trim": "black", "pref_pattern": "plain", "era_min": 0},
+	{"title": "乡试举子 · 放榜襕衫", "desc": "秋闱放榜在即，急需一袭蓼蓝官青大袖襕衫，黑缘横襕须端正，隐织如意云纹。", "customer_rank": "commoner", "clarity": "clear", "audience": [{"group": "scholar", "count": 8}], "duration": 100.0, "penalty_silver": 11.0, "pref_form": "scholar_lanshan", "pref_fabric": "colored_cloth", "pref_dye": "blue", "pref_trim": "black", "pref_pattern": "cloud", "era_min": 0},
+	{"title": "京营家眷 · 御寒胖袄", "desc": "秋寒将至，军户订制厚实胖袄，偏爱玄色或绯红彩布。", "customer_rank": "commoner", "clarity": "clear", "audience": [{"group": "military_kin", "count": 8}, {"group": "farmer", "count": 4}], "duration": 85.0, "penalty_silver": 12.0, "pref_form": "military_padded", "pref_fabric": "colored_cloth", "pref_dye": "black", "pref_trim": "crimson", "pref_pattern": "plain", "era_min": 1},
+	{"title": "翰林家眷 · 寿宴比甲", "desc": "府中老太君大寿，想制一件茜绯或深紫缠枝莲长比甲，配雅绿马面裙与长袄。", "customer_rank": "lady", "clarity": "clear", "audience": [{"group": "lady", "count": 6}, {"group": "scholar", "count": 2}], "duration": 105.0, "penalty_silver": 14.0, "pref_form": "lady_bijia_jifu", "pref_fabric": "robe_fabric", "pref_dye": "crimson", "pref_trim": "green", "pref_pattern": "small_lotus", "era_min": 1},
+	{"title": "金陵雅宴 · 紫霞莲影", "desc": "「绛紫云霞映莲影，金缕轻风入画屏。」名门家眷与徽商大贾共订节庆盛装，重丝光与绣艺。", "customer_rank": "lady", "clarity": "poetic", "audience": [{"group": "lady", "count": 6}, {"group": "merchant", "count": 7}], "duration": 110.0, "penalty_silver": 16.0, "pref_form": "lady_bijia_jifu", "pref_fabric": "robe_fabric", "pref_dye": "deep_purple", "pref_trim": "green", "pref_pattern": "small_lotus", "era_min": 1},
+	{"title": "书香门第 · 昏礼霞帔", "desc": "良家亲迎嘉礼！喜绯红袍料或织金妆花、大袖衫配点翠凤冠霞帔，加金线溢价极高。", "customer_rank": "lady", "clarity": "clear", "audience": [{"group": "lady", "count": 5}], "duration": 115.0, "penalty_silver": 16.0, "pref_form": "lady_wedding", "pref_fabric": "robe_fabric", "pref_dye": "crimson", "pref_trim": "green", "pref_pattern": "branch_flower", "era_min": 2},
+	{"title": "功臣府邸 · 赐宴过肩袍", "desc": "万历恩赐大宴，须织造绯红官青撞色过肩通袖礼袍，海水江崖织金妆花，气度非凡。", "customer_rank": "commoner", "clarity": "clear", "audience": [{"group": "merchant", "count": 5}, {"group": "scholar", "count": 4}], "duration": 115.0, "penalty_silver": 18.0, "pref_form": "imperial_feiyu_robe", "pref_fabric": "gold_brocade", "pref_dye": "crimson", "pref_trim": "blue", "pref_pattern": "sea_cliff", "era_min": 2},
 ]
 
 const RES_NAMES := {
@@ -154,6 +197,11 @@ var inv: Dictionary = {
 	"plain_cloth": 1, "colored_cloth": 0, "raw_silk": 0, "robe_fabric": 0,
 	"gold_brocade": 0, "badge": 0, "gold_badge": 0,
 }
+# 细分五维布匹库存（每条：{spec, qty, quality, tier}）与已制成衣柜
+var fabric_stock: Array[Dictionary] = []
+var garment_stock: Array[Dictionary] = []
+var warehouse_subtab := "raw" # raw | fabrics | ornaments
+var _ui_tex_cache: Dictionary = {}
 
 var era_index := 0
 var era_elapsed := 0.0
@@ -178,12 +226,18 @@ var market_penalty_seasons := 0
 
 # 订单与时代目标
 var court_order: Dictionary = {}
+var court_fabric_order: Dictionary = {}
+var court_fabric_done := false
 var court_remaining := 270.0
 var court_done := false
 var court_failed := false
 var court_urgent_played := false
 var civilian_orders: Array[Dictionary] = []
 var civilian_sold_count := 0
+var civilian_overdue_count := 0
+var active_trend_id := "steady_market"
+var trend_seasons_left := 2
+var triggered_events: Dictionary = {}
 var wanli_luxury_sold := 0
 var crafted_gallery: Array[String] = []
 var unlocked_abilities: Dictionary = {}
@@ -243,6 +297,7 @@ var era_jump_btns: Array[Button] = []
 var court_panel: PanelContainer
 var court_title_lbl: Label
 var court_bar: ProgressBar
+var court_fabric_btn: Button
 var court_action_btn: Button
 var cat_btns: Dictionary = {}
 var dock_cards_row: HBoxContainer
@@ -256,6 +311,8 @@ var tab_civilian: VBoxContainer
 var tab_goals: VBoxContainer
 var grain_detail_lbl: Label
 var inv_grid: GridContainer
+var inv_subtab_btns: Dictionary = {}
+var inv_visual_box: VBoxContainer
 var market_grain_btn: Button
 var civilian_box: VBoxContainer
 var goal_lbl: Label
@@ -265,6 +322,7 @@ var toast_lbl: Label
 var toast_timer := 0.0
 var modal_host: Control
 var desk_modal: Control
+var warehouse_modal: Control
 
 
 func _ready() -> void:
@@ -275,6 +333,7 @@ func _ready() -> void:
 	_setup_lighting()
 	_setup_camera()
 	_load_3d_kit()
+	_init_subdivided_warehouse()
 	_build_9x9_terrain()
 	_place_weaving_office()
 	_create_hover_cursor()
@@ -852,6 +911,7 @@ func _process(delta: float) -> void:
 
 	_process_production(dt)
 	_process_court_timer(dt)
+	_process_civilian_timers(dt)
 	_check_phase_progression()
 	_check_era_goals()
 
@@ -925,6 +985,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
 			desk_modal.visible = false
 		return
+	if warehouse_modal and warehouse_modal.visible:
+		if event is InputEventKey and event.pressed and not event.echo and (event.keycode == KEY_ESCAPE or event.keycode == KEY_I):
+			warehouse_modal.visible = false
+		return
 
 	if event is InputEventKey and event.pressed and not event.echo:
 		var ke := event as InputEventKey
@@ -945,6 +1009,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				is_ortho = not is_ortho
 				_update_camera()
 				_refresh_all_ui()
+			KEY_I:
+				_open_warehouse_modal("all")
 			KEY_R:
 				cam_target = Vector3(0.0, 0.5, 1.5)
 				cam_yaw = deg_to_rad(45.0)
@@ -1308,8 +1374,40 @@ func _update_building_label(cell: Vector2i, rec: Dictionary) -> void:
 		lbl.modulate = Color("faf2dc")
 
 
+func _exam_speed_mult() -> float:
+	if court_exam >= 80.0:
+		return 1.15 # 上等考成：朝廷褒奖、匠心振奋，产速 +15%
+	elif court_exam < 50.0:
+		return 0.85 # 严督考成：御史掣肘、工期紧迫，产速 -15%
+	return 1.0
+
+
+func _exam_court_payout_mult() -> float:
+	if court_exam >= 80.0:
+		return 1.20
+	elif court_exam < 50.0:
+		return 0.90
+	return 1.0
+
+
+func _exam_civil_payout_mult() -> float:
+	if court_exam >= 80.0:
+		return 1.10 # 官局美誉传扬坊间，民单溢价 +10%
+	elif court_exam < 50.0:
+		return 0.88 # 官声受损，坊间压价 -12%
+	return 1.0
+
+
+func _exam_buff_desc() -> String:
+	if court_exam >= 80.0:
+		return "上等嘉许：产速+15% · 官银+20% · 民价+10%"
+	elif court_exam < 50.0:
+		return "严督掣肘：产速-15% · 官限-15% · 民价-12%"
+	return "称职督造：产速/拨银正常基准"
+
+
 func _global_speed_mult() -> float:
-	var mult := 1.0
+	var mult := _exam_speed_mult()
 	if silver < 0.0: mult *= 0.70
 	if grain_status == "tight": mult *= 0.85
 	elif grain_status == "famine": mult *= 0.70
@@ -1376,31 +1474,36 @@ func _produce_cycle(b_id: String, rec: Dictionary, _cell: Vector2i, has_water: b
 			if int(inv["plain_cloth"]) >= 1 and int(inv["plant_dye"]) >= 1:
 				inv["plain_cloth"] -= 1
 				inv["plant_dye"] -= 1
-				inv["colored_cloth"] += 1
+				_consume_fabric_stock({}, "plain_cloth")
+				var dye_cycle: String = ["blue", "green", "brown", "crimson", "deep_purple"][season_count % 5]
+				var jq_cycle: String = ["none", "cloud", "small_lotus"][season_count % 3]
+				_add_fabric_stock({"material": "cotton", "weave": "luo", "jacquard": jq_cycle, "dye": dye_cycle, "embroidery": "none"}, 1, roundi(base_quality + (15.0 if has_water else 0.0)), "colored_cloth")
 				if has_water:
 					base_quality = maxf(base_quality, 75.0)
 		"loom":
 			if current_phase >= 3 and int(inv["raw_silk"]) >= 1 and int(inv["plant_dye"]) >= 1:
 				inv["raw_silk"] -= 1
 				inv["plant_dye"] -= 1
-				inv["robe_fabric"] += 1
+				var silk_spec := {"material": "silk", "weave": "luo" if era_index == 1 else "juan", "jacquard": "sea_cliff" if era_index == 1 else "cloud", "dye": "black" if era_index == 1 else ("crimson" if season_count % 2 == 0 else "blue"), "embroidery": "none"}
+				_add_fabric_stock(silk_spec, 1, roundi(base_quality + 6.0), "robe_fabric")
 			elif int(inv["cotton"]) >= 1:
 				inv["cotton"] -= 1
-				inv["plain_cloth"] += 1
+				_add_fabric_stock({"material": "cotton", "weave": "juan", "jacquard": "none", "dye": "plain", "embroidery": "none"}, 1, roundi(base_quality), "plain_cloth")
 			elif int(inv["ramie"]) >= 1:
 				inv["ramie"] -= 1
-				inv["plain_cloth"] += 1
+				_add_fabric_stock({"material": "ramie", "weave": "juan", "jacquard": "none", "dye": "brown" if era_index == 1 else "plain", "embroidery": "none"}, 1, roundi(base_quality), "plain_cloth")
 		"jacquard_loom":
 			if int(inv["raw_silk"]) >= 2 and int(inv["plant_dye"]) >= 1:
 				inv["raw_silk"] -= 2
 				inv["plant_dye"] -= 1
-				if int(inv["gold_thread"]) >= 1:
-					inv["gold_thread"] -= 1
-					inv["gold_brocade"] += 1
-				else:
-					inv["robe_fabric"] += 1
 				var bonus := 10.0 + (15.0 if unlocked_abilities.has("kaocheng_craft") else 0.0)
 				base_quality = minf(100.0, maxf(base_quality, 75.0 + bonus))
+				if int(inv["gold_thread"]) >= 1:
+					inv["gold_thread"] -= 1
+					var jin_spec := {"material": "silk", "weave": "jin", "jacquard": "sea_cliff" if season_count % 2 == 0 else "cloud", "dye": "deep_purple" if season_count % 2 == 0 else "crimson", "embroidery": "embroidered_cloud" if season_count % 2 == 0 else "embroidered_crane"}
+					_add_fabric_stock(jin_spec, 1, roundi(base_quality), "gold_brocade")
+				else:
+					_add_fabric_stock({"material": "silk", "weave": "luo", "jacquard": "branch_flower", "dye": "deep_purple", "embroidery": "embroidered_peony"}, 1, roundi(base_quality), "robe_fabric")
 		"embroidery_tailor":
 			if current_phase >= 3 and int(inv["raw_silk"]) >= 1 and int(inv["plant_dye"]) >= 1:
 				inv["raw_silk"] -= 1
@@ -1498,12 +1601,197 @@ func _settle_season() -> void:
 				_finish_game("【考成失期 · 罢官去职】\n粮荒激变匠户导致御史连番弹劾，考成归零，革职查办！")
 				return
 
+	# 时令风尚随季节流转演变
+	if trend_seasons_left > 0:
+		trend_seasons_left -= 1
+	if trend_seasons_left <= 0:
+		_rotate_market_trend()
+
 	if era_index == 1 and not jingtai_refugee_triggered and era_elapsed >= 55.0:
 		jingtai_refugee_triggered = true
 		_trigger_jingtai_refugee_event()
+	elif not modal_host.visible and season_count >= 2:
+		_maybe_trigger_historical_event()
 
 	_recalc_building_staffing()
 	_refresh_civilian_orders()
+
+
+func _rotate_market_trend() -> void:
+	var pool: Array[String] = ["jiangnan_poetry", "bitter_winter", "canal_merchants"]
+	if era_index == 1:
+		pool = ["wartime_thrift", "bitter_winter", "canal_merchants"]
+	elif era_index == 2:
+		pool = ["canal_merchants", "jiangnan_poetry", "bitter_winter"]
+	var next_id := pool[(season_count + era_index) % pool.size()]
+	active_trend_id = next_id
+	trend_seasons_left = 2
+	var tr := CivilianMarketEngine.get_trend(active_trend_id)
+	_toast("【风尚更易】%s：%s" % [String(tr["name"]), String(tr["desc"])], COL_GOLD)
+
+
+func _maybe_trigger_historical_event() -> void:
+	# 按时间与幕次触发意外事件/历史决议与紧急订单（单局每件最多触发一次）
+	if era_index == 0 and season_count >= 2 and not triggered_events.has("snow_urgent"):
+		triggered_events["snow_urgent"] = true
+		_trigger_snow_urgent_event()
+	elif era_index == 0 and season_count >= 4 and not triggered_events.has("purple_dye_shortage"):
+		triggered_events["purple_dye_shortage"] = true
+		_trigger_purple_dye_event()
+	elif era_index == 1 and season_count >= 3 and not triggered_events.has("huishang_mixed_urgent"):
+		triggered_events["huishang_mixed_urgent"] = true
+		_trigger_huishang_urgent_event()
+	elif season_count >= 3 and not triggered_events.has("libu_inspection"):
+		triggered_events["libu_inspection"] = true
+		_trigger_libu_inspection_event()
+
+
+func _inject_urgent_civilian_order(order_dict: Dictionary) -> void:
+	var ord := order_dict.duplicate(true)
+	ord["kind"] = "civilian"
+	ord["urgent"] = true
+	ord["remaining"] = float(ord.get("duration", 80.0))
+	ord["order_seed"] = int(season_count * 97 + civilian_sold_count * 13 + era_index * 31)
+	civilian_orders.push_front(ord)
+	_refresh_all_ui()
+
+
+func _trigger_snow_urgent_event() -> void:
+	active_trend_id = "bitter_winter"
+	trend_seasons_left = 2
+	_show_event_modal(
+		"【天象骤变 · 飞雪急制冬衣】",
+		"京畿忽降早雪，寒风刺骨！里巷老户与戍边军属急凑 20 领冬衣急单，愿付高价但催交极紧：\n\n" +
+		"• 客群：12 农夫 · 8 军户（切忌拿昂贵丝绸充数）\n" +
+		"• 当前风尚转为「北风骤寒 · 急需冬衣」（棉袄/胖袄 +35%）",
+		[
+			{
+				"label": "接下紧急冬衣批单（限时 78 秒，逾期罚 20 两）",
+				"cb": func() -> void:
+					_inject_urgent_civilian_order({
+						"title": "【急单】飞雪救急 · 军民冬袄",
+						"desc": "大雪封道！十二户农家与八户军属急需厚实过冬棉袄或胖袄，切莫用奢华丝绸导致买不起价！",
+						"customer_rank": "commoner",
+						"clarity": "clear",
+						"audience": [{"group": "farmer", "count": 12}, {"group": "military_kin", "count": 8}],
+						"duration": 78.0,
+						"penalty_silver": 20.0,
+						"pref_form": "winter_cotton_ao",
+						"pref_fabric": "plain_cloth",
+						"pref_dye": "brown",
+						"pref_trim": "black",
+						"pref_pattern": "plain",
+						"era_min": 0,
+					})
+					_toast("已承接【飞雪救急】冬衣急单，请速至右侧【民单】裁制交付！", COL_CINNABAR)
+			},
+			{
+				"label": "量力婉拒（免违约风险，但考成 -4）",
+				"cb": func() -> void:
+					court_exam = maxf(0.0, court_exam - 4.0)
+					_toast("已婉拒飞雪急单，考成 -4。", COL_GOLD)
+			},
+		],
+		COL_TEAL
+	)
+
+
+func _trigger_purple_dye_event() -> void:
+	_show_event_modal(
+		"【江南紫草歉收 · 染坊风尚抉择】",
+		"今年江南紫草减产，市面紫草深紫染料紧俏；恰逢秦淮诗会开幕，文人与名门争相求购深紫雅服：",
+		[
+			{
+				"label": "重金从徽商抢购紫草（-16 两 → 尚紫崇云风尚 2 季，书生/闺秀溢价 +25%）",
+				"disabled": silver < 16.0,
+				"cb": func() -> void:
+					silver -= 16.0
+					active_trend_id = "jiangnan_poetry"
+					trend_seasons_left = 2
+					inv["plant_dye"] = int(inv["plant_dye"]) + 2
+					_toast("抢购紫草成功！获染料 +2，坊间盛行「尚紫崇云」风尚！", COL_GOLD)
+			},
+			{
+				"label": "顺势简朴保本（不花银两，维持岁时平和）",
+				"cb": func() -> void:
+					active_trend_id = "steady_market"
+					trend_seasons_left = 1
+					_toast("稳健保本，坊间风尚趋于平实。", COL_INK)
+			},
+		],
+		COL_GOLD
+	)
+
+
+func _trigger_huishang_urgent_event() -> void:
+	active_trend_id = "canal_merchants"
+	trend_seasons_left = 2
+	_show_event_modal(
+		"【漕运大通 · 徽商书生联合急单】",
+		"南北漕船刚抵码头，十位赴考书生、九位徽州大贾与三名随行农夫凑了一批混合急单，点名让本局看着办：",
+		[
+			{
+				"label": "承接混合急单（10书生·9商贾·3农夫，限时 85 秒，逾期罚 18 两）",
+				"cb": func() -> void:
+					_inject_urgent_civilian_order({
+						"title": "【急单】漕运合单 · 书商农团裁",
+						"desc": "船期只候半日！十位书生、九位徽商并三名随船农夫同订一批衣装，掌柜须权衡各阶层出价与料档！",
+						"customer_rank": "commoner",
+						"clarity": "vague",
+						"audience": [{"group": "scholar", "count": 10}, {"group": "merchant", "count": 9}, {"group": "farmer", "count": 3}],
+						"duration": 85.0,
+						"penalty_silver": 18.0,
+						"pref_form": "merchant_zhishen",
+						"pref_fabric": "colored_cloth",
+						"pref_dye": "deep_purple",
+						"pref_trim": "brown",
+						"pref_pattern": "cloud",
+						"era_min": 0,
+					})
+					_toast("已接下漕运混合急单！请综合考量书生、商贾与农夫偏好！", COL_GOLD)
+			},
+			{
+				"label": "专注常规经营（婉拒急单）",
+				"cb": func() -> void:
+					_toast("已婉拒码头急单，按部就班经营。", COL_INK)
+			},
+		],
+		COL_GOLD
+	)
+
+
+func _trigger_libu_inspection_event() -> void:
+	if court_exam >= 75.0:
+		_show_event_modal(
+			"【礼部微服巡察 · 御赐嘉许】",
+			"礼部侍郎微服访查京师织造，见本局考成高居 %d 分，衣冠严守《大明会典》，特奏请嘉奖：\n\n• 恩赏库银 +35 两\n• 考成 +6" % roundi(court_exam),
+			[{"label": "叩谢天恩", "cb": func() -> void:
+				silver += 35.0
+				court_exam = minf(100.0, court_exam + 6.0)
+				_toast("礼部嘉许！获赏银 +35 两，考成 +6！", COL_TEAL)
+			}],
+			COL_TEAL
+		)
+	elif court_exam < 55.0:
+		_show_event_modal(
+			"【礼部微服巡察 · 申饬罚俸】",
+			"御史暗访织造局，察觉本局考成偏低（%d 分），督造松懈，当即罚俸以儆效尤：\n\n• 罚没库银 -15 两" % roundi(court_exam),
+			[{"label": "领罚整肃", "cb": func() -> void:
+				silver -= 15.0
+				_toast("礼部申饬，罚银 -15 两，请尽快完成官造提振考成！", COL_CINNABAR)
+			}],
+			COL_CINNABAR
+		)
+	else:
+		_show_event_modal(
+			"【礼部例行巡查 · 劝勉勤勉】",
+			"巡察御史检视织造账册与样衣，评曰循例称职（考成 %d 分），勉励本局严守礼制、保质增产。" % roundi(court_exam),
+			[{"label": "谨记训勉（品质 +4）", "cb": func() -> void:
+				base_quality = minf(100.0, base_quality + 4.0)
+				_toast("礼部例查勉励，成布基础品质 +4！", COL_GOLD)
+			}],
+			COL_GOLD
+		)
 
 
 func _spawn_walker(incoming: bool, caption: String) -> void:
@@ -1562,10 +1850,15 @@ func _enter_era(idx: int, show_popup: bool) -> void:
 		paper_floor_mat.set_shader_parameter("midnight", float(era["midnight"]))
 
 	court_order = (era["court_order"] as Dictionary).duplicate(true)
-	court_remaining = float(court_order["duration"]) * (0.9 if court_exam < 50.0 else 1.0)
+	court_fabric_order = (era["court_fabric_order"] as Dictionary).duplicate(true)
+	court_fabric_done = false
+	var time_mult := 1.10 if court_exam >= 80.0 else (0.85 if court_exam < 50.0 else 1.0)
+	court_remaining = float(court_order["duration"]) * time_mult
 	court_done = false
 	court_failed = false
 	court_urgent_played = false
+	active_trend_id = "jiangnan_poetry" if era_index == 0 else ("wartime_thrift" if era_index == 1 else "canal_merchants")
+	trend_seasons_left = 2
 	_refresh_civilian_orders()
 	_rebuild_dock_cards()
 
@@ -1656,6 +1949,32 @@ func _on_refugee_refuse() -> void:
 	_refresh_all_ui()
 
 
+func _process_civilian_timers(dt: float) -> void:
+	if civilian_orders.is_empty():
+		return
+	var expired_indices: Array[int] = []
+	for i in range(civilian_orders.size()):
+		var ord: Dictionary = civilian_orders[i]
+		var rem := float(ord.get("remaining", float(ord.get("duration", 95.0)))) - dt
+		ord["remaining"] = rem
+		if rem <= 20.0 and not bool(ord.get("_urgent_notified", false)):
+			ord["_urgent_notified"] = true
+			_toast("【民单临期】「%s」仅剩不足 20 秒，逾期将赔付违约银！" % String(ord["title"]), Color("9c5d18"))
+		if rem <= 0.0:
+			expired_indices.append(i)
+	if not expired_indices.is_empty():
+		expired_indices.reverse()
+		for idx in expired_indices:
+			var lost_ord: Dictionary = civilian_orders[idx]
+			var fine := float(lost_ord.get("penalty_silver", 10.0))
+			silver -= fine
+			civilian_overdue_count += 1
+			court_exam = maxf(0.0, court_exam - 2.0)
+			civilian_orders.remove_at(idx)
+			_toast("【民单逾期违约】「%s」误期！赔付违约金 -%d 两，考成 -2。" % [String(lost_ord["title"]), roundi(fine)], COL_CINNABAR)
+		_refresh_civilian_orders()
+
+
 func _refresh_civilian_orders() -> void:
 	var slots := 2
 	for cell in occupied:
@@ -1668,12 +1987,31 @@ func _refresh_civilian_orders() -> void:
 	for tpl in CIVILIAN_TEMPLATES:
 		if int(tpl["era_min"]) <= era_index:
 			eligible.append(tpl)
-	while civilian_orders.size() > slots:
+	while civilian_orders.size() > slots and not bool(civilian_orders[civilian_orders.size() - 1].get("urgent", false)):
 		civilian_orders.pop_back()
-	while civilian_orders.size() < slots:
-		var pick: Dictionary = eligible[(civilian_sold_count + civilian_orders.size() + season_count) % eligible.size()].duplicate(true)
+	var attempts := 0
+	while civilian_orders.size() < slots and attempts < 24:
+		attempts += 1
+		var pick: Dictionary = eligible[(civilian_sold_count + civilian_overdue_count + civilian_orders.size() + season_count + attempts - 1) % eligible.size()].duplicate(true)
+		var dup := false
+		for existing in civilian_orders:
+			if String(existing.get("title", "")) == String(pick.get("title", "")):
+				dup = true
+				break
+		if dup and eligible.size() > slots:
+			continue
 		pick["kind"] = "civilian"
+		pick["remaining"] = float(pick.get("duration", 95.0))
+		pick["order_seed"] = int(season_count * 73 + civilian_sold_count * 19 + civilian_orders.size() * 7 + era_index * 101)
 		civilian_orders.append(pick)
+
+
+func _open_court_fabric_desk() -> void:
+	if court_fabric_done:
+		_toast("本幕官府布料敕令已圆满验布入库！", COL_TEAL)
+		return
+	var bonus_q := 8.0 if unlocked_abilities.has("military_farm") else 0.0
+	desk_modal.call("open_for_order", court_fabric_order, inv, minf(100.0, base_quality + bonus_q), era_index, 1.0)
 
 
 func _open_court_desk() -> void:
@@ -1694,6 +2032,8 @@ func _open_civilian_desk(order_idx: int) -> void:
 	var bonus_q := 8.0 if unlocked_abilities.has("military_farm") else 0.0
 	var ord := civilian_orders[order_idx].duplicate(true)
 	ord["_slot_idx"] = order_idx
+	ord["trend_id"] = active_trend_id
+	ord["exam_civil_mult"] = _exam_civil_payout_mult()
 	desk_modal.call("open_for_order", ord, inv, minf(100.0, base_quality + bonus_q), era_index, civ_bonus)
 
 
@@ -1701,6 +2041,7 @@ func _on_desk_submitted(result: Dictionary) -> void:
 	var sel: Dictionary = result["selection"]
 	var fabric_key := String(sel["fabric"])
 	inv[fabric_key] = maxi(0, int(inv.get(fabric_key, 0)) - 1)
+	_consume_fabric_stock(sel.get("fabric_spec", {}), fabric_key)
 	var badge_key := String(sel["badge_inv_key"])
 	if not badge_key.is_empty():
 		inv[badge_key] = maxi(0, int(inv.get(badge_key, 0)) - 1)
@@ -1709,16 +2050,34 @@ func _on_desk_submitted(result: Dictionary) -> void:
 
 	var payout := float(result["payout"])
 	var qual := float(result["quality"])
-	if bool(result["is_court"]):
+	garment_stock.push_front({
+		"order_type": String(sel.get("order_type", "garment")),
+		"title": String((result.get("order", {}) as Dictionary).get("title", sel.get("form_label", "成品"))),
+		"costume_id": String(sel.get("costume_id", "costume_daopao")),
+		"fabric_spec": (sel.get("fabric_spec", FabricSpec.default_spec()) as Dictionary).duplicate(true),
+		"fabric_tags": String(sel.get("fabric_tags", "")),
+		"quality": roundi(qual),
+		"payout": roundi(payout),
+	})
+	if bool(result["is_court"]) and bool(result.get("is_fabric_order", false)):
+		court_fabric_done = true
+		var mult := _exam_court_payout_mult()
+		if unlocked_abilities.has("libu_praise"): mult += 0.20
+		var final_silver := roundf(payout * mult)
+		silver += final_silver
+		var exam_gain := float(court_fabric_order.get("exam_gain", 10.0))
+		court_exam = minf(100.0, court_exam + exam_gain)
+		crafted_gallery.append("【官造布料】%s（%s，品质 %d）" % [String(court_fabric_order["title"]), String(sel.get("fabric_tags", "")), roundi(qual)])
+		_toast("官府验布落印！拨银 +%d 两，考成 +%d！" % [roundi(final_silver), roundi(exam_gain)], COL_GOLD)
+	elif bool(result["is_court"]):
 		court_done = true
-		var mult := 1.0
-		if court_exam >= 80.0: mult += 0.15
+		var mult := _exam_court_payout_mult()
 		if unlocked_abilities.has("libu_praise"): mult += 0.20
 		var final_silver := roundf(payout * mult)
 		silver += final_silver
 		var exam_gain := float(court_order.get("exam_gain", 15.0)) + (5.0 if qual >= float(court_order.get("quality_min", 70.0)) + 10.0 else 0.0)
 		court_exam = minf(100.0, court_exam + exam_gain)
-		crafted_gallery.append("【官造】%s（品质 %d）" % [String(court_order["title"]), roundi(qual)])
+		crafted_gallery.append("【官造成衣】%s（品质 %d）" % [String(court_order["title"]), roundi(qual)])
 		_toast("物勒工名 · 落印交旨！拨银 +%d 两，考成 +%d！" % [roundi(final_silver), roundi(exam_gain)], COL_GOLD)
 	else:
 		silver += payout
@@ -2058,13 +2417,23 @@ func _build_ui() -> void:
 	court_bar.add_theme_stylebox_override("fill", _style_box(COL_CINNABAR, COL_CINNABAR, 0, 4, 0, 0))
 	c_mid.add_child(court_bar)
 
+	court_fabric_btn = Button.new()
+	court_fabric_btn.text = "布料敕令"
+	court_fabric_btn.focus_mode = Control.FOCUS_NONE
+	court_fabric_btn.custom_minimum_size = Vector2(88, 32)
+	court_fabric_btn.add_theme_color_override("font_color", COL_IVORY)
+	court_fabric_btn.add_theme_stylebox_override("normal", _style_box(COL_TEAL, Color("163933"), 1, 5, 8, 5))
+	court_fabric_btn.add_theme_stylebox_override("hover", _style_box(COL_TEAL_LIGHT, Color("163933"), 1, 5, 8, 5))
+	court_fabric_btn.pressed.connect(_open_court_fabric_desk)
+	c_row.add_child(court_fabric_btn)
+
 	court_action_btn = Button.new()
-	court_action_btn.text = "落印交旨"
+	court_action_btn.text = "成衣交旨"
 	court_action_btn.focus_mode = Control.FOCUS_NONE
-	court_action_btn.custom_minimum_size = Vector2(96, 32)
+	court_action_btn.custom_minimum_size = Vector2(88, 32)
 	court_action_btn.add_theme_color_override("font_color", COL_IVORY)
-	court_action_btn.add_theme_stylebox_override("normal", _style_box(COL_CINNABAR, Color("7a241a"), 1, 5, 10, 5))
-	court_action_btn.add_theme_stylebox_override("hover", _style_box(Color("b83e2f"), Color("7a241a"), 1, 5, 10, 5))
+	court_action_btn.add_theme_stylebox_override("normal", _style_box(COL_CINNABAR, Color("7a241a"), 1, 5, 8, 5))
+	court_action_btn.add_theme_stylebox_override("hover", _style_box(Color("b83e2f"), Color("7a241a"), 1, 5, 8, 5))
 	court_action_btn.pressed.connect(_open_court_desk)
 	c_row.add_child(court_action_btn)
 
@@ -2128,17 +2497,53 @@ func _build_ui() -> void:
 	grain_detail_lbl.add_theme_color_override("font_color", COL_INK_MUTED)
 	tab_warehouse.add_child(grain_detail_lbl)
 
+	var inv_head := HBoxContainer.new()
+	inv_head.add_theme_constant_override("separation", 6)
+	tab_warehouse.add_child(inv_head)
+
 	var inv_title := Label.new()
-	inv_title.text = "库存物资"
+	inv_title.text = "细分库房"
+	inv_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	inv_title.add_theme_font_override("font", font_serif)
 	inv_title.add_theme_font_size_override("font_size", 14)
-	tab_warehouse.add_child(inv_title)
+	inv_head.add_child(inv_title)
+
+	var full_wh_btn := Button.new()
+	full_wh_btn.text = "库房全览 [I]"
+	full_wh_btn.focus_mode = Control.FOCUS_NONE
+	full_wh_btn.add_theme_font_size_override("font_size", 11)
+	full_wh_btn.add_theme_color_override("font_color", COL_IVORY)
+	full_wh_btn.add_theme_stylebox_override("normal", _style_box(COL_TEAL, Color("163933"), 1, 4, 7, 2))
+	full_wh_btn.add_theme_stylebox_override("hover", _style_box(COL_TEAL_LIGHT, Color("163933"), 1, 4, 7, 2))
+	full_wh_btn.pressed.connect(func() -> void: _open_warehouse_modal("all"))
+	inv_head.add_child(full_wh_btn)
+
+	var sub_row := HBoxContainer.new()
+	sub_row.add_theme_constant_override("separation", 4)
+	tab_warehouse.add_child(sub_row)
+	for sp in [["raw", "原料"], ["fabrics", "布匹"], ["ornaments", "补饰"]]:
+		var sid := String(sp[0])
+		var sb := Button.new()
+		sb.text = String(sp[1])
+		sb.focus_mode = Control.FOCUS_NONE
+		sb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		sb.add_theme_font_size_override("font_size", 12)
+		sb.pressed.connect(func() -> void:
+			warehouse_subtab = sid
+			_refresh_all_ui()
+		)
+		sub_row.add_child(sb)
+		inv_subtab_btns[sid] = sb
 
 	inv_grid = GridContainer.new()
-	inv_grid.columns = 3
+	inv_grid.columns = 2
 	inv_grid.add_theme_constant_override("h_separation", 6)
-	inv_grid.add_theme_constant_override("v_separation", 4)
+	inv_grid.add_theme_constant_override("v_separation", 5)
 	tab_warehouse.add_child(inv_grid)
+
+	inv_visual_box = VBoxContainer.new()
+	inv_visual_box.add_theme_constant_override("separation", 5)
+	tab_warehouse.add_child(inv_visual_box)
 
 	var mkt_title := Label.new()
 	mkt_title.text = "市集应急采买"
@@ -2299,16 +2704,19 @@ func _build_ui() -> void:
 	hint_panel.add_theme_stylebox_override("panel", _style_box(Color("f7f1e3cc"), Color("c7b796"), 1, 6, 8, 3))
 	root.add_child(hint_panel)
 	var hint_lbl := Label.new()
-	hint_lbl.text = "左键建/点农圃换种 · 右键拆/拖平移 · Q/E转 · P切2.5D/3D · Ctrl+Shift+F断粮"
+	hint_lbl.text = "左键建/点农圃换种 · 右键拆/拖平移 · Q/E转 · P切2.5D/3D · I开库房 · Ctrl+Shift+F断粮"
 	hint_lbl.add_theme_font_size_override("font_size", 11)
 	hint_lbl.add_theme_color_override("font_color", COL_INK_MUTED)
 	hint_panel.add_child(hint_lbl)
 
-	# --- 设计台与事件弹窗层 ---
+	# --- 设计台、库房总账阁与事件弹窗层 ---
 	desk_modal = DESK_SCRIPT.new()
 	desk_modal.submitted.connect(_on_desk_submitted)
 	desk_modal.rejected_ritual.connect(_on_desk_rejected)
 	ui_layer.add_child(desk_modal)
+
+	warehouse_modal = WAREHOUSE_SCRIPT.new()
+	ui_layer.add_child(warehouse_modal)
 
 	modal_host = Control.new()
 	modal_host.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -2397,6 +2805,7 @@ func _refresh_all_ui() -> void:
 	artisan_val_lbl.text = "%d / %d  ·  席%d" % [assigned_artisans, _effective_artisans(), artisan_capacity]
 	var band := "上等" if court_exam >= 80.0 else ("称职" if court_exam >= 50.0 else "严督")
 	exam_val_lbl.text = "%d (%s)" % [roundi(court_exam), band]
+	exam_val_lbl.tooltip_text = _exam_buff_desc()
 	exam_val_lbl.add_theme_color_override("font_color", Color("2d6e47") if court_exam >= 80.0 else (COL_CINNABAR if court_exam < 50.0 else COL_INK))
 
 	# ② 时间流逝盘
@@ -2415,13 +2824,17 @@ func _refresh_all_ui() -> void:
 		eb.add_theme_stylebox_override("normal", _style_box(COL_GOLD if on else COL_PAPER_DEEP, COL_GOLD if on else COL_BORDER, 1, 12, 4, 2))
 		eb.add_theme_color_override("font_color", COL_IVORY if on else COL_INK)
 
-	# ③ 朱批敕令条
+	# ③ 朱批敕令条（支持官府双类型需求：布料敕令 + 成衣敕令）
+	if court_fabric_btn:
+		court_fabric_btn.text = "布料已交" if court_fabric_done else "布料敕令"
+		court_fabric_btn.disabled = court_fabric_done
+		court_fabric_btn.tooltip_text = String(court_fabric_order.get("desc", ""))
 	var total_dur := float(court_order.get("duration", 270.0))
 	var ratio := clampf(court_remaining / maxf(1.0, total_dur), 0.0, 1.0)
 	court_bar.value = ratio * 100.0
 	if court_done:
 		court_title_lbl.text = "已落印交旨 · " + String(court_order.get("title", ""))
-		court_action_btn.text = "已交旨"
+		court_action_btn.text = "成衣已交"
 		court_action_btn.disabled = true
 	elif court_failed:
 		court_title_lbl.text = "本幕敕令已逾期 · " + String(court_order.get("title", ""))
@@ -2429,7 +2842,7 @@ func _refresh_all_ui() -> void:
 		court_action_btn.disabled = true
 	else:
 		court_title_lbl.text = "%s   [剩 %d 秒]" % [String(court_order.get("title", "")), roundi(court_remaining)]
-		court_action_btn.text = "落印交旨"
+		court_action_btn.text = "成衣交旨"
 		court_action_btn.disabled = false
 		var urgent := ratio <= 0.25
 		var pulse_border := Color("d43928") if (urgent and int(Time.get_ticks_msec() / 350) % 2 == 0) else COL_CINNABAR
@@ -2459,29 +2872,35 @@ func _refresh_all_ui() -> void:
 	]
 	market_grain_btn.text = "籴粮+2 · %d两" % roundi(float(era["grain_price"]) * 2.0)
 
-	_clear_children(inv_grid)
-	var show_keys: Array[String] = ["raw_grain", "cotton", "ramie", "plain_cloth"]
-	if current_phase >= 2: show_keys.append_array(["plant_dye", "colored_cloth"])
-	if current_phase >= 3: show_keys.append_array(["silkworm", "raw_silk", "robe_fabric", "badge"])
-	if current_phase >= 4: show_keys.append_array(["gold_thread", "gold_brocade", "gold_badge"])
-	for k in show_keys:
-		var pill := PanelContainer.new()
-		pill.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		pill.add_theme_stylebox_override("panel", _style_box(COL_PAPER_DEEP, Color("cfc2a8"), 1, 4, 6, 3))
-		var pl := Label.new()
-		pl.text = "%s %d" % [String(RES_NAMES[k]), int(inv.get(k, 0))]
-		pl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		pl.add_theme_font_size_override("font_size", 12)
-		pill.add_child(pl)
-		inv_grid.add_child(pill)
+	_refresh_warehouse_drawer_visual()
 
 	_clear_children(civilian_box)
+	# 顶部常驻：当前时令风尚与考成影响提示卡
+	var tr_info := CivilianMarketEngine.get_trend(active_trend_id)
+	var trend_panel := PanelContainer.new()
+	trend_panel.add_theme_stylebox_override("panel", _style_box(Color("efe5cc"), COL_GOLD, 1, 6, 8, 5))
+	var trend_lbl := Label.new()
+	trend_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	trend_lbl.add_theme_font_size_override("font_size", 11)
+	trend_lbl.add_theme_color_override("font_color", COL_INK)
+	trend_lbl.text = "【风尚】%s\n%s\n【考成】%s" % [String(tr_info["name"]), String(tr_info["desc"]), _exam_buff_desc()]
+	trend_panel.add_child(trend_lbl)
+	civilian_box.add_child(trend_panel)
+
 	for i in range(civilian_orders.size()):
 		var ord := civilian_orders[i]
+		var rem_sec := maxi(0, roundi(float(ord.get("remaining", float(ord.get("duration", 95.0))))))
+		var fine_val := roundi(float(ord.get("penalty_silver", 10.0)))
+		var aud_str := CivilianMarketEngine.format_audience_summary(ord)
 		var cb := Button.new()
 		cb.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		cb.focus_mode = Control.FOCUS_NONE
-		cb.text = "%s\n  点击打开设计台定制赚银" % String(ord["title"])
+		cb.add_theme_font_size_override("font_size", 12)
+		var tag := "【急】" if bool(ord.get("urgent", false)) else ""
+		cb.text = "%s%s  [剩%ds]\n  %s · 逾期罚%d两" % [tag, String(ord["title"]), rem_sec, aud_str, fine_val]
+		if rem_sec <= 25 or bool(ord.get("urgent", false)):
+			cb.add_theme_stylebox_override("normal", _style_box(Color("f7e4dd"), COL_CINNABAR, 1, 6, 8, 5))
+			cb.add_theme_color_override("font_color", COL_CINNABAR)
 		var idx := i
 		cb.pressed.connect(func() -> void: _open_civilian_desk(idx))
 		civilian_box.add_child(cb)
@@ -2599,3 +3018,257 @@ func _show_event_modal(title: String, body: String, actions: Array, border_col: 
 func _clear_children(node: Node) -> void:
 	for c in node.get_children():
 		c.queue_free()
+
+
+# === 细分可视化库房（原料 / 五维布匹 / 补子冠饰 / 已制成衣柜） ===
+
+func _init_subdivided_warehouse() -> void:
+	fabric_stock.clear()
+	garment_stock.clear()
+	# 与初始 inv["plain_cloth"] == 1 严格同步，入库首匹棉·绢·素色
+	if int(inv.get("plain_cloth", 0)) > 0:
+		fabric_stock.append({
+			"spec": FabricSpec.normalize({"material": "cotton", "weave": "juan", "jacquard": "none", "dye": "plain", "embroidery": "none"}),
+			"qty": int(inv.get("plain_cloth", 1)),
+			"quality": 65,
+			"tier": "plain_cloth",
+		})
+
+
+func _fabric_spec_key(spec: Dictionary) -> String:
+	var s := FabricSpec.normalize(spec)
+	return "%s|%s|%s|%s|%s" % [s["material"], s["weave"], s["jacquard"], s["dye"], s["embroidery"]]
+
+
+func _add_fabric_stock(spec: Dictionary, qty: int = 1, quality: int = 65, forced_tier: String = "") -> void:
+	var s := FabricSpec.normalize(spec)
+	var tier := forced_tier if not forced_tier.is_empty() else FabricSpec.to_inventory_fabric_id(s)
+	inv[tier] = int(inv.get(tier, 0)) + qty
+	var key := _fabric_spec_key(s)
+	for rec in fabric_stock:
+		if _fabric_spec_key(rec["spec"]) == key:
+			rec["qty"] = int(rec["qty"]) + qty
+			rec["quality"] = maxi(int(rec.get("quality", 60)), quality)
+			return
+	fabric_stock.append({
+		"spec": s,
+		"qty": qty,
+		"quality": quality,
+		"tier": tier,
+	})
+
+
+func _consume_fabric_stock(spec: Dictionary, fallback_tier: String) -> void:
+	if not spec.is_empty():
+		var key := _fabric_spec_key(spec)
+		for i in range(fabric_stock.size()):
+			var rec := fabric_stock[i]
+			if _fabric_spec_key(rec["spec"]) == key and int(rec["qty"]) > 0:
+				rec["qty"] = int(rec["qty"]) - 1
+				if int(rec["qty"]) <= 0:
+					fabric_stock.remove_at(i)
+				return
+	# 若未精确匹配，则按同料档先进先出扣减
+	for i in range(fabric_stock.size()):
+		var rec := fabric_stock[i]
+		if String(rec.get("tier", "")) == fallback_tier and int(rec["qty"]) > 0:
+			rec["qty"] = int(rec["qty"]) - 1
+			if int(rec["qty"]) <= 0:
+				fabric_stock.remove_at(i)
+			return
+
+
+func _get_costume_tex(rel_path: String) -> Texture2D:
+	if rel_path.is_empty():
+		return null
+	if _ui_tex_cache.has(rel_path):
+		return _ui_tex_cache[rel_path]
+	var full := "res://assets/costumes/" + rel_path
+	var tex: Texture2D = null
+	if ResourceLoader.exists(full):
+		tex = load(full) as Texture2D
+	if tex == null and FileAccess.file_exists(full):
+		var img := Image.load_from_file(ProjectSettings.globalize_path(full))
+		if img != null and not img.is_empty():
+			tex = ImageTexture.create_from_image(img)
+	_ui_tex_cache[rel_path] = tex
+	return tex
+
+
+func _make_mini_fabric_swatch(spec: Dictionary, sz: Vector2) -> ColorRect:
+	var s := FabricSpec.normalize(spec)
+	var m_info := FabricSpec.find_item(FabricSpec.MATERIALS, s["material"])
+	var w_info := FabricSpec.find_item(FabricSpec.WEAVES, s["weave"])
+	var j_info := FabricSpec.find_item(FabricSpec.JACQUARDS, s["jacquard"])
+	var d_info := FabricSpec.find_item(FabricSpec.DYES, s["dye"])
+	var e_info := FabricSpec.find_item(FabricSpec.EMBROIDERIES, s["embroidery"])
+	var rect := ColorRect.new()
+	rect.custom_minimum_size = sz
+	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var mat := ShaderMaterial.new()
+	mat.shader = FABRIC_SHADER
+	mat.set_shader_parameter("use_bolt_mask", 0.0)
+	mat.set_shader_parameter("dye_fill", 1.0)
+	mat.set_shader_parameter("weave_tex", _get_costume_tex(FabricSpec.weave_texture_rel_path(s)))
+	mat.set_shader_parameter("jacquard_tex", _get_costume_tex("patterns/%s.png" % String(j_info["pattern_id"])))
+	var emb_rel := String(e_info["file"])
+	mat.set_shader_parameter("embroidery_tex", _get_costume_tex(emb_rel) if not emb_rel.is_empty() else _get_costume_tex("patterns/plain.png"))
+	mat.set_shader_parameter("dye_color", d_info["color"])
+	mat.set_shader_parameter("last_dye_color", d_info["color"])
+	mat.set_shader_parameter("weave_repeat", 1.6)
+	mat.set_shader_parameter("material_contrast", float(m_info["contrast"]))
+	mat.set_shader_parameter("sheen_strength", clampf(float(m_info["sheen"]) + float(w_info["sheen_add"]), 0.05, 0.95))
+	mat.set_shader_parameter("openwork_strength", float(w_info["openwork"]))
+	mat.set_shader_parameter("gold_strength", float(w_info["gold"]))
+	mat.set_shader_parameter("jacquard_scale", float(j_info["scale"]) * 0.42)
+	mat.set_shader_parameter("jacquard_strength", float(j_info["strength"]))
+	mat.set_shader_parameter("embroidery_scale", float(e_info["scale"]) * 0.48)
+	mat.set_shader_parameter("embroidery_strength", float(e_info["strength"]))
+	rect.material = mat
+	return rect
+
+
+func _open_warehouse_modal(initial_tab: String = "all") -> void:
+	if warehouse_modal:
+		warehouse_modal.call("open_warehouse", grain, inv, fabric_stock, garment_stock, current_phase, initial_tab)
+
+
+func _refresh_warehouse_drawer_visual() -> void:
+	var fab_total := 0
+	for r in fabric_stock:
+		fab_total += int(r.get("qty", 0))
+	var orn_total := int(inv.get("badge", 0)) + int(inv.get("gold_badge", 0))
+
+	for sid in inv_subtab_btns:
+		var sb: Button = inv_subtab_btns[sid]
+		var on := String(sid) == warehouse_subtab
+		match String(sid):
+			"raw": sb.text = "原料"
+			"fabrics": sb.text = "布匹(%d)" % fab_total
+			"ornaments": sb.text = "补饰(%d)" % orn_total
+		sb.add_theme_stylebox_override("normal", _style_box(COL_TEAL if on else COL_PAPER_DEEP, COL_TEAL if on else COL_BORDER, 1, 4, 6, 3))
+		sb.add_theme_color_override("font_color", COL_IVORY if on else COL_INK)
+
+	_clear_children(inv_grid)
+	_clear_children(inv_visual_box)
+
+	if warehouse_subtab == "raw":
+		inv_grid.visible = true
+		inv_visual_box.visible = false
+		var raw_keys: Array[String] = ["raw_grain", "cotton", "ramie"]
+		if current_phase >= 2: raw_keys.append("plant_dye")
+		if current_phase >= 3: raw_keys.append_array(["silkworm", "raw_silk"])
+		if current_phase >= 4: raw_keys.append("gold_thread")
+		for k in raw_keys:
+			var qty := int(inv.get(k, 0))
+			var pill := PanelContainer.new()
+			pill.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			pill.add_theme_stylebox_override("panel", _style_box(COL_PAPER_DEEP if qty > 0 else Color("ede7da"), COL_GOLD if qty > 0 else Color("cfc2a8"), 1, 5, 5, 4))
+			var row := HBoxContainer.new()
+			row.add_theme_constant_override("separation", 6)
+			pill.add_child(row)
+			var ic := TextureRect.new()
+			ic.custom_minimum_size = Vector2(24, 24)
+			ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			ic.texture = _get_costume_tex("warehouse_icons/%s.png" % k)
+			ic.modulate = Color(1, 1, 1, 1.0 if qty > 0 else 0.45)
+			row.add_child(ic)
+			var pl := Label.new()
+			pl.text = "%s  %d" % [String(RES_NAMES[k]), qty]
+			pl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			pl.add_theme_font_size_override("font_size", 12)
+			pl.add_theme_color_override("font_color", COL_INK if qty > 0 else COL_INK_MUTED)
+			row.add_child(pl)
+			inv_grid.add_child(pill)
+
+	elif warehouse_subtab == "fabrics":
+		inv_grid.visible = false
+		inv_visual_box.visible = true
+		var shown := 0
+		for rec in fabric_stock:
+			var qty := int(rec.get("qty", 0))
+			if qty <= 0:
+				continue
+			if shown >= 5:
+				break
+			var spec: Dictionary = FabricSpec.normalize(rec["spec"])
+			var card := PanelContainer.new()
+			card.add_theme_stylebox_override("panel", _style_box(COL_PAPER_DEEP, COL_GOLD, 1, 5, 6, 4))
+			var row := HBoxContainer.new()
+			row.add_theme_constant_override("separation", 7)
+			card.add_child(row)
+			var sw := _make_mini_fabric_swatch(spec, Vector2(36, 26))
+			row.add_child(sw)
+			var lbl := Label.new()
+			lbl.text = "%s·%s·%s" % [
+				String(FabricSpec.find_item(FabricSpec.MATERIALS, spec["material"])["label"]),
+				String(FabricSpec.find_item(FabricSpec.WEAVES, spec["weave"])["label"]),
+				String(FabricSpec.find_item(FabricSpec.DYES, spec["dye"])["label"]),
+			]
+			if String(spec["jacquard"]) != "none":
+				lbl.text += "·提花"
+			if String(spec["embroidery"]) != "none":
+				lbl.text += "·绣"
+			lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			lbl.add_theme_font_size_override("font_size", 12)
+			lbl.add_theme_color_override("font_color", COL_INK)
+			row.add_child(lbl)
+			var ql := Label.new()
+			ql.text = "×%d" % qty
+			ql.add_theme_font_size_override("font_size", 13)
+			ql.add_theme_color_override("font_color", COL_CINNABAR)
+			row.add_child(ql)
+			card.tooltip_text = FabricSpec.format_tags(spec)
+			inv_visual_box.add_child(card)
+			shown += 1
+		if shown == 0:
+			var emp := Label.new()
+			emp.text = "暂无在库布匹，请开动织机坊或染坊。"
+			emp.add_theme_font_size_override("font_size", 12)
+			emp.add_theme_color_override("font_color", COL_INK_MUTED)
+			inv_visual_box.add_child(emp)
+		elif fabric_stock.size() > 5:
+			var more := Button.new()
+			more.text = "查看全部 %d 种细分布匹 →" % fabric_stock.size()
+			more.focus_mode = Control.FOCUS_NONE
+			more.add_theme_font_size_override("font_size", 11)
+			more.pressed.connect(func() -> void: _open_warehouse_modal("fabrics"))
+			inv_visual_box.add_child(more)
+
+	else:
+		inv_grid.visible = false
+		inv_visual_box.visible = true
+		for pair in [["badge", "文武官补", "badges/wen_kongque.png"], ["gold_badge", "一品织金仙鹤补", "badges/wen_he.png"]]:
+			var k := String(pair[0])
+			var qty := int(inv.get(k, 0))
+			var card := PanelContainer.new()
+			card.add_theme_stylebox_override("panel", _style_box(COL_PAPER_DEEP, COL_GOLD if qty > 0 else Color("cfc2a8"), 1, 5, 6, 4))
+			var row := HBoxContainer.new()
+			row.add_theme_constant_override("separation", 8)
+			card.add_child(row)
+			var tr := TextureRect.new()
+			tr.custom_minimum_size = Vector2(28, 28)
+			tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			tr.texture = _get_costume_tex(String(pair[2]))
+			tr.modulate = Color(1, 1, 1, 1.0 if qty > 0 else 0.45)
+			row.add_child(tr)
+			var lbl := Label.new()
+			lbl.text = String(pair[1])
+			lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			lbl.add_theme_font_size_override("font_size", 12)
+			lbl.add_theme_color_override("font_color", COL_INK)
+			row.add_child(lbl)
+			var ql := Label.new()
+			ql.text = "%d 枚" % qty
+			ql.add_theme_font_size_override("font_size", 12)
+			ql.add_theme_color_override("font_color", COL_CINNABAR if qty > 0 else COL_INK_MUTED)
+			row.add_child(ql)
+			inv_visual_box.add_child(card)
+		var gbtn := Button.new()
+		gbtn.text = "已交付成品衣柜：%d 件（点此全览）" % garment_stock.size()
+		gbtn.focus_mode = Control.FOCUS_NONE
+		gbtn.add_theme_font_size_override("font_size", 11)
+		gbtn.pressed.connect(func() -> void: _open_warehouse_modal("garments"))
+		inv_visual_box.add_child(gbtn)

@@ -153,8 +153,8 @@ func _test_production_and_civilian_delivery(demo: Node) -> void:
 	var before_index := int(demo.get("civilian_order_index"))
 	var design := {
 		"material_id": "robe_fabric",
-		"shape_id": "womens_daily_attire",
-		"color_id": "ouhe",
+		"shape_id": "scholar_dao_robe",
+		"color_id": "songhua",
 		"motif_id": "small_lotus",
 		"quality": 78,
 	}
