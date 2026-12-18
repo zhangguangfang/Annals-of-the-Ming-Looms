@@ -1,4 +1,5 @@
 # Godot local cache
+.godot/
 game_project/.godot/
 *.import.tmp
 
