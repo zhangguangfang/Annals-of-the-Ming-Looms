@@ -414,6 +414,7 @@ func _create_hover_marker() -> void:
 func _create_urgent_sound() -> void:
 	urgent_sound = AudioStreamPlayer.new()
 	urgent_sound.volume_db = -9.0
+	add_child(urgent_sound)
 	var candidate := "res://Fuyue_Audio/Drum.ogg"
 	if ResourceLoader.exists(candidate):
 		urgent_sound.stream = load(candidate)
@@ -1202,11 +1203,11 @@ func _deliver_civilian_order(order: Dictionary, design: Dictionary, material_id:
 	silver += price
 	ritual_reputation += 2.0
 	civilian_order_index += 1
-	_show_notice("???????%s +%s ?????? +2?" % [_resource_name(material_id), _silver_text(price)], Color("f1ddb0"))
+	_show_notice("民单成交：%s +%s 两，礼序声望 +2。" % [_resource_name(material_id), _silver_text(price)], Color("f1ddb0"))
 	var next_orders := [
-		{"name": "???? ? ????", "form": "scholar_dao_robe", "payout": 43.0, "identity": "scholar"},
-		{"name": "???? ? ????", "form": "commoner_plain_clothes", "payout": 31.0, "identity": "commoner"},
-		{"name": "???? ? ??", "form": "female_wedding_attire", "payout": 54.0, "identity": "wedding"},
+		{"name": "士人冠礼 · 交领道袍", "form": "scholar_dao_robe", "payout": 43.0, "identity": "scholar"},
+		{"name": "百姓四时 · 素布衣", "form": "commoner_plain_clothes", "payout": 31.0, "identity": "commoner"},
+		{"name": "良家昏礼 · 亲迎吉服", "form": "female_wedding_attire", "payout": 54.0, "identity": "wedding"},
 	]
 	active_civilian_order = next_orders[civilian_order_index % next_orders.size()]
 	_update_hud()
@@ -1235,7 +1236,7 @@ func _fail_official_order() -> void:
 	else:
 		if court_performance < 40.0:
 			_end_run()
-	_show_notice("??????? -%d ???? -%d???????" % [int(fine), int(penalty)], Color("fff0cb"))
+	_show_notice("官府敕令逾期！罚银 -%d 两，考成 -%d。问责已启动。" % [int(fine), int(penalty)], Color("fff0cb"))
 	_update_hud()
 
 
