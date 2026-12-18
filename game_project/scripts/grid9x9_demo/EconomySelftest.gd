@@ -44,11 +44,14 @@ func run() -> void:
 	book = game.economy
 	desk = game.desk_modal
 	await snap("lesson")
-	check(game.court_action_btn.is_visible_in_tree() and game.dock_cards_row.is_visible_in_tree(), "序章保留敕令与建造栏")
+	check(game.court_launcher.is_visible_in_tree() and game.build_launcher.is_visible_in_tree() and not game.dock_cards_row.is_visible_in_tree() and game.ledger_btn.is_visible_in_tree(), "序章保留敕令、建造入口与总览")
 	check(not game.drawer_open and game.drawer_tab_btns.size() == 6 and not game.map_toolbar.visible and not game.bureau.strip.visible, "序章侧栏默认收起并隐藏地图工具")
 	game.drawer_tab_btns["warehouse"].pressed.emit()
 	check(game.drawer_open and game.market_grain_btn.is_visible_in_tree(), "点击仓市页签展开侧栏")
 	game.drawer_tab_btns["finance"].pressed.emit()
+	game.court_launcher.pressed.emit()
+	check(game.court_action_btn.is_visible_in_tree() and game.court_fabric_btn.is_visible_in_tree(), "敕令弹窗展示布料与衣物入口")
+	game.court_overlay.hide()
 	game.ledger_btn.pressed.emit()
 	check(panel.visible and game.paused, "教学中可查账")
 	panel.close()

@@ -4,6 +4,9 @@ class_name Grid9x9Demo
 const YUDENG_SCENE := "res://Fuyue_City/Yudeng.tscn"
 const YONGLE_TAILOR_GLB := "res://Fuyue_City/Art/Model/Yongle_Tailor_Shop_Town.glb"
 const SONGTING_MAP := preload("res://assets/songting/map.glb")
+const WAREHOUSE_PATH := "res://assets/songting/warehouse_1x1.glb"
+const STORAGE_IDS := ["warehouse", "official_granary"]
+const START_WAREHOUSE_CELL := Vector2i(6, 1)
 const SONGTING_MEADOW := preload("res://scripts/grid9x9_demo/SongtingMeadow.gdshader")
 const NETWORKS := preload("res://scripts/grid9x9_demo/SongtingNetworks.gd")
 const HOUSE_CONSTRUCTION := preload("res://assets/songting/village_house_construction_1x1.glb")
@@ -58,6 +61,8 @@ const HALF_EXTENT := GRID_N * CELL_M * 0.5
 const OFFICE_CELLS := [Vector2i(4, 1), Vector2i(5, 1), Vector2i(4, 2), Vector2i(5, 2)]
 const IRRIGATED_BUILDINGS := ["grain_field", "wheat_field", "ramie_field", "mulberry_field", "mill", "dye_workshop", "silk_wash"]
 const SEASON_SECONDS := 18.0
+const RESOURCE_MONTH_SECONDS := SEASON_SECONDS / 3.0
+const RESOURCE_FRAME_PATH := "res://assets/songting/ui/resources/Gemini_Generated_Image_4f57ef77ce8a0efc.png"
 const CAMERA_FOCUS_HEIGHT := 0.16 * CELL_M
 const CAMERA_DISTANCE := 19.0 * CELL_M
 const HOME_YAW := PI / 4.0
@@ -176,6 +181,7 @@ const BUILDINGS := [
 	{"id": "wheat_field", "cat": "livelihood", "label": "麦田", "short": "产原粮 · 灌田+25%", "cost": 10.0, "workers": 1, "phase": 1, "cycle": 6.0, "badge": Color("c79432"), "desc": "收获小麦，作为原粮送往水力磨坊。"},
 	{"id": "mill", "cat": "livelihood", "label": "水力磨坊", "short": "磨口粮 · 推磨+30%", "cost": 18.0, "workers": 1, "phase": 1, "cycle": 6.0, "badge": Color("a66b38"), "desc": "将2原粮碾磨为3粮食，保障匠人增员、防断粮出逃。"},
 	{"id": "residence", "cat": "livelihood", "label": "匠户四合院", "short": "+2匠席 · 粮足入籍", "cost": 18.0, "workers": 0, "phase": 1, "cycle": 0.0, "badge": Color("547562"), "desc": "增加2个匠人席位上限，余粮充盈时自动吸引良匠投奔。"},
+	{"id": "warehouse", "cat": "livelihood", "label": "仓库", "short": "1×1 · 查看库存", "cost": 0.0, "workers": 0, "phase": 1, "width": 1, "desc": "点击仓库查看库存物资，与官仓共用库存。"},
 	{"id": "official_granary", "cat": "livelihood", "label": "官仓", "short": "2×2 · 查看库存", "cost": 0.0, "workers": 0, "phase": 1, "width": 2, "desc": "建成后点击官仓，查看坊市库存物资。"},
 	{"id": "ramie_field", "cat": "livelihood", "label": "苎麻田", "short": "产苎麻 · 河道灌溉", "cost": 12.0, "workers": 1, "phase": 1, "cycle": 6.0, "badge": Color("5f854d"), "desc": "收获苎麻，供织作坊生产素布。"},
 	{"id": "mulberry_field", "cat": "livelihood", "label": "桑园", "short": "养蚕 · 产蚕茧", "cost": 12.0, "workers": 1, "phase": 3, "cycle": 6.0, "badge": Color("58855c"), "desc": "利用桑叶养蚕，收获蚕茧，供缫丝院生产生丝。"},
@@ -184,7 +190,7 @@ const BUILDINGS := [
 	{"id": "dye_workshop", "cat": "weaving", "label": "草木染坊", "width": 2, "short": "2×2 · 沿河建造", "cost": 28.0, "workers": 1, "phase": 2, "cycle": 7.0, "badge": Color("8e3d42"), "desc": "按 R 旋转染坊，使水口对准已有河道。接通活水可熬染草木正色并提升成布品质。"},
 	{"id": "silk_wash", "cat": "weaving", "label": "缫丝院", "short": "蚕茧→生丝 · +15品", "cost": 22.0, "workers": 1, "phase": 3, "cycle": 7.0, "badge": Color("477685"), "desc": "第3阶解锁：煮练蚕茧脱胶得优质生丝，官服与补子源头。"},
 	{"id": "jacquard_loom", "cat": "weaving", "label": "提花坊", "short": "2级双人 · 织金袍料", "cost": 60.0, "workers": 2, "phase": 4, "cycle": 9.0, "badge": Color("b8882e"), "desc": "第4阶解锁：点击已建织作坊升级，强制需双人协同织金。"},
-	{"id": "silk_market", "cat": "market", "label": "绸缎市集", "short": "民单+2 · 繁荣坊市", "cost": 24.0, "workers": 0, "phase": 1, "cycle": 0.0, "badge": Color("b54932"), "desc": "增加每季刷新的正统民间礼仪订单槽位(+2)，反哺库银。"},
+	{"id": "silk_market", "cat": "market", "label": "绸缎市集", "short": "点击市集接民单 · 民单+2", "cost": 24.0, "workers": 0, "phase": 1, "cycle": 0.0, "badge": Color("b54932"), "desc": "建成后点击绸缎市集查看民单，每座市集增加两个订单名额。"},
 	{"id": "village_house", "cat": "housing", "label": "村宅", "short": "1×1 · 装饰", "cost": 0.0, "workers": 0, "phase": 1, "width": 1, "desc": "坊市装饰，占 1 格。"},
 	{"id": "house_i", "cat": "housing", "label": "I 型民房", "short": "1×1 · 装饰", "cost": 0.0, "workers": 0, "phase": 1, "width": 1, "desc": "坊市装饰，占 1 格。"},
 	{"id": "house_l", "cat": "housing", "label": "L 型民房", "short": "1×1 · 装饰", "cost": 0.0, "workers": 0, "phase": 1, "width": 1, "desc": "坊市装饰，占 1 格。"},
@@ -259,6 +265,8 @@ var _ui_tex_cache: Dictionary = {}
 var era_index := 0
 var era_elapsed := 0.0
 var season_timer := 0.0
+var resource_month_timer := 0.0
+var resource_month_opening := Vector4i.ZERO
 var season_count := 1
 var current_phase := 1
 var paused := false
@@ -354,6 +362,7 @@ var dragging_orbit := false
 var drag_start := Vector2.ZERO
 
 # UI 字体与节点
+const HUD_ACTION_FONT_SIZE := 23
 var font_serif: SystemFont
 var ui_layer: CanvasLayer
 var hud_root: Control
@@ -362,32 +371,55 @@ var silver_val_lbl: Label
 var grain_val_lbl: Label
 var artisan_val_lbl: Label
 var exam_val_lbl: Label
+var resource_delta_labels: Array[Label] = []
 var era_title_lbl: Label
-var season_bar: ProgressBar
-var speed_btns: Dictionary = {}
-var proj_btn: Button
+var calendar_year_lbl: Label
+var calendar_season_lbl: Label
+var era_forward: TextureButton
+var era_prompt: ColorRect
+var era_question: Label
+var speed_upright: Array[Texture2D] = []
+var speed_seal: TextureButton
+var shown_speed := -1
 var free_build_btn: Button
-var era_jump_btns: Array[Button] = []
-var court_panel: PanelContainer
-var court_title_lbl: Label
-var court_bar: ProgressBar
+var court_overlay: ColorRect
+var court_launcher: Button
+var court_dates: Array[Label] = []
+var court_page: Control
+var court_page_key := ""
+var court_font := FontVariation.new()
 var court_fabric_btn: Button
 var court_action_btn: Button
 var cat_btns: Dictionary = {}
-var dock_cards_row: HBoxContainer
+var dock_cards_row: VBoxContainer
+var build_window: PanelContainer
+var build_launcher: TextureButton
+var build_scroll: ScrollContainer
+var build_hint: PanelContainer
+var hint_expanded := true
+var hint_motion: Tween
+var build_paper: Texture2D
+var build_thumbnails := {}
+var lesson_build_id := ""
+var lesson_build_cat := ""
 var dock_desc_lbl: Label
 var demolish_tab_btn: Button
 var drawer_body_panel: PanelContainer
+var drawer_slide: Control
+var drawer_motion: Tween
+var drawer_target_open := true
 var drawer_toggle_btn: Button
 var drawer_tab_btns: Dictionary = {}
 var tab_warehouse: VBoxContainer
 var tab_civilian: VBoxContainer
+var market_overlay: ColorRect
 var tab_goals: VBoxContainer
 var grain_detail_lbl: Label
 var inv_grid: GridContainer
 var inv_visual_box: VBoxContainer
 var inv_subtab_btns: Dictionary = {}
 var inventory_modal: Control
+var warehouse_scene: PackedScene
 var inventory_labels: Dictionary = {}
 var market_grain_btn: Button
 var civilian_box: VBoxContainer
@@ -420,10 +452,13 @@ func _ready() -> void:
 	font_serif = SystemFont.new()
 	font_serif.font_names = PackedStringArray(["STZhongsong", "SimSun", "Songti SC", "Noto Serif CJK SC", "Microsoft YaHei"])
 	_init_subdivided_warehouse()
+	resource_month_opening = _hud_resource_totals()
 	_setup_lighting()
 	_setup_camera()
 	_build_9x9_terrain()
 	_place_weaving_office()
+	warehouse_scene = _load_warehouse_scene()
+	_register_building(START_WAREHOUSE_CELL, "warehouse", 0, 0.0)
 	_create_hover_cursor()
 	_build_ui()
 	_add_residents()
@@ -495,8 +530,6 @@ func _update_camera() -> void:
 
 func _set_top_down(enabled: bool) -> void:
 	top_down = enabled
-	if proj_btn:
-		proj_btn.set_pressed_no_signal(enabled)
 	_update_camera()
 
 
@@ -724,7 +757,7 @@ func _spawn_building_visual(cell: Vector2i, b_id: String, turn: int = 0, under_c
 
 	var model := _add_building_model(b_id, root)
 	var label_h := 6.0
-	if SONGTING_MODELS.has(b_id):
+	if SONGTING_MODELS.has(b_id) or b_id == "warehouse":
 		label_h = _model_label_height(model, root)
 	elif b_id == "silk_market":
 		label_h = 7.6
@@ -742,7 +775,26 @@ func _spawn_building_visual(cell: Vector2i, b_id: String, turn: int = 0, under_c
 	return {"node": root, "label_node": lbl}
 
 
+func _load_warehouse_scene() -> PackedScene:
+	if ResourceLoader.exists(WAREHOUSE_PATH):
+		return ResourceLoader.load(WAREHOUSE_PATH) as PackedScene
+	# 直接运行未完成编辑器导入的项目时，从原始 GLB 构建场景。
+	var document := GLTFDocument.new()
+	var state := GLTFState.new()
+	if document.append_from_file(WAREHOUSE_PATH, state) != OK:
+		return null
+	var model := document.generate_scene(state)
+	if model == null:
+		return null
+	var scene := PackedScene.new()
+	var result := scene.pack(model)
+	model.free()
+	return scene if result == OK else null
+
+
 func _add_building_model(b_id: String, root: Node3D) -> Node3D:
+	if b_id == "warehouse" and warehouse_scene != null:
+		return _instantiate_songting(warehouse_scene, root)
 	if SONGTING_MODELS.has(b_id):
 		var scale_in_cells := 1.0 if b_id in ["dye_workshop", "river_dock"] else 0.98
 		return _instantiate_songting(SONGTING_MODELS[b_id], root, scale_in_cells)
@@ -1222,10 +1274,12 @@ func _cursor_in_resident_bridge(mouse: Vector2, person: Resident) -> bool:
 # === 帧更新与输入交互 ===
 
 func _process(delta: float) -> void:
+	_sync_speed_button()
 	_handle_keyboard_pan(delta)
 	_refresh_hover()
 	_animate_world(delta)
-	street.tick(0.0 if paused else delta * time_speed)
+	var reading := court_overlay.visible or market_overlay.visible or era_prompt.visible
+	street.tick(0.0 if paused or reading else delta * time_speed)
 	sound.recompute_night(delta)
 
 	if toast_timer > 0.0:
@@ -1233,10 +1287,14 @@ func _process(delta: float) -> void:
 		if toast_timer <= 0.0 and toast_panel:
 			toast_panel.visible = false
 
-	if prologue or paused or game_over or desk_modal.visible or economy_panel.visible:
+	if prologue or paused or game_over or desk_modal.visible or economy_panel.visible or reading:
 		return
 
 	var dt := delta * time_speed
+	resource_month_timer += dt
+	if resource_month_timer >= RESOURCE_MONTH_SECONDS:
+		resource_month_timer = fmod(resource_month_timer, RESOURCE_MONTH_SECONDS)
+		resource_month_opening = _hud_resource_totals()
 	season_timer += dt
 
 	_process_construction(dt)
@@ -1286,6 +1344,9 @@ func _handle_keyboard_pan(delta: float) -> void:
 func _modal_blocking() -> bool:
 	return (
 		(desk_modal and desk_modal.visible)
+		or (court_overlay and court_overlay.visible)
+		or (era_prompt and era_prompt.visible)
+		or (market_overlay and market_overlay.visible)
 		or economy_panel.visible
 		or (modal_host and modal_host.visible)
 		or (inventory_modal and inventory_modal.visible)
@@ -1379,6 +1440,18 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
 			bureau.close_archive()
 		return
+	if era_prompt.visible:
+		if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
+			era_prompt.hide()
+		return
+	if market_overlay.visible:
+		if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
+			market_overlay.hide()
+		return
+	if court_overlay.visible:
+		if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
+			court_overlay.hide()
+		return
 	if economy_panel.visible:
 		if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
 			economy_panel.close()
@@ -1416,6 +1489,9 @@ func _unhandled_input(event: InputEvent) -> void:
 
 	if event is InputEventKey and event.pressed and not event.echo:
 		var ke := event as InputEventKey
+		if ke.keycode == KEY_ESCAPE and build_window.visible:
+			_set_build_open(false)
+			return
 		if prologue and ke.keycode not in [KEY_V, KEY_P, KEY_R]:
 			return
 		if ke.ctrl_pressed and ke.shift_pressed:
@@ -1461,8 +1537,15 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _handle_world_click(screen_pos: Vector2, is_right_click: bool) -> void:
 	if prologue:
+		if build_window.visible:
+			_toast("序章中仅可浏览，关闭建造窗口后继续教学")
+			return
 		if not is_right_click:
-			prologue.click(_raycast_cell(screen_pos))
+			var target := _raycast_cell(screen_pos)
+			if occupied.get(target, {}).get("id", "") in STORAGE_IDS:
+				_open_warehouse_modal("all")
+				return
+			prologue.click(target)
 		return
 	if editing_resident != null:
 		if not is_right_click:
@@ -1483,7 +1566,7 @@ func _handle_world_click(screen_pos: Vector2, is_right_click: bool) -> void:
 	if _in_grid(cell):
 		if not is_right_click:
 			_on_cell_clicked(cell)
-		else:
+		elif build_window.visible:
 			_demolish_at(cell)
 		_refresh_hover(true)
 
@@ -1548,8 +1631,12 @@ func _refresh_hover(force: bool = false) -> void:
 
 
 func _update_placement_cursor(cell: Vector2i) -> void:
-	hover_mesh.visible = _in_grid(cell)
+	var placement_active := build_window.visible
+	if prologue != null:
+		placement_active = not build_window.visible and prologue.step in [1, 2, 3, 4]
+	hover_mesh.visible = _in_grid(cell) and placement_active
 	if not hover_mesh.visible:
+		hover_model_root.hide()
 		return
 
 	var check := {} if demolish_mode else _can_place(cell, selected_build_id)
@@ -1599,6 +1686,8 @@ func _has_manual_build_direction(b_id: String) -> bool:
 
 
 func _rotate_selected_building() -> void:
+	if not build_window.visible and not (prologue != null and prologue.step in [1, 2, 3, 4]):
+		return
 	if demolish_mode or not _has_manual_build_direction(selected_build_id):
 		return
 	var turn := build_turn
@@ -1691,7 +1780,7 @@ func _footprint(anchor: Vector2i, width: int) -> Array[Vector2i]:
 
 
 func _on_cell_clicked(cell: Vector2i) -> void:
-	if demolish_mode:
+	if build_window.visible and demolish_mode:
 		_demolish_at(cell)
 		return
 	if occupied.has(cell):
@@ -1700,13 +1789,16 @@ func _on_cell_clicked(cell: Vector2i) -> void:
 		if rec_id == "office":
 			_open_court_desk()
 			return
-		if rec_id == "official_granary":
-			_open_inventory()
+		if rec_id in STORAGE_IDS:
+			_open_warehouse_modal("all")
 			return
-		if selected_build_id in ["bridge", "river_dock"]:
+		if rec_id == "silk_market" and not rec.has("construction_remaining"):
+			_open_market_orders()
+			return
+		if build_window.visible and selected_build_id in ["bridge", "river_dock"]:
 			_build_at(cell, selected_build_id)
 			return
-		if selected_build_id == "jacquard_loom" and rec_id == "loom":
+		if build_window.visible and selected_build_id == "jacquard_loom" and rec_id == "loom":
 			_upgrade_to_jacquard(cell)
 			return
 		var water_bonus := rec_id in IRRIGATED_BUILDINGS and _has_water_bonus(cell)
@@ -1717,9 +1809,10 @@ func _on_cell_clicked(cell: Vector2i) -> void:
 			label = "码头"
 		elif rec.has("construction_remaining"):
 			label += " · 施工中"
-		_toast("已选中【%s】%s（右键可拆除）" % [label, " · 享受活水加成" if water_bonus else ""])
+		_toast("已选中【%s】%s%s" % [label, " · 享受活水加成" if water_bonus else "", "（右键可拆除）" if build_window.visible else ""])
 		return
-	_build_at(cell, selected_build_id)
+	if build_window.visible:
+		_build_at(cell, selected_build_id)
 
 
 func _build_at(cell: Vector2i, b_id: String) -> bool:
@@ -1751,6 +1844,23 @@ func _build_at(cell: Vector2i, b_id: String) -> bool:
 	economy.post("营建升级", -cost)
 	var under_construction := b_id in HOUSE_CONSTRUCTION_IDS
 	var turn := build_turn if _has_manual_build_direction(b_id) else 0
+	_register_building(cell, b_id, turn, cost)
+	var msg := ("【%s】开始施工。" if under_construction else "建成【%s】。") % String(spec["label"])
+	if cost > 0.0:
+		msg += " 支出 %d 两。" % roundi(cost)
+	if req_workers > 0 and _recalc_assigned_artisans() < req_workers:
+		msg += "（空闲匠人不足，粮足扩编后自动上岗）"
+	_toast(msg, COL_INK)
+	sound.play("build")
+
+	_recalc_building_staffing()
+	_refresh_all_ui()
+	return true
+
+
+func _register_building(cell: Vector2i, b_id: String, turn: int, cost: float) -> void:
+	var spec: Dictionary = building_specs_by_id[b_id]
+	var under_construction := b_id in HOUSE_CONSTRUCTION_IDS
 	var vis := _spawn_building_visual(cell, b_id, turn, under_construction)
 	var rec := {
 		"id": b_id, "label": String(spec["label"]), "origin": cell,
@@ -1766,17 +1876,6 @@ func _build_at(cell: Vector2i, b_id: String) -> bool:
 	for tile in cells:
 		occupied[tile] = rec
 	_refresh_networks(cells)
-	var msg := ("【%s】开始施工。" if under_construction else "建成【%s】。") % String(spec["label"])
-	if cost > 0.0:
-		msg += " 支出 %d 两。" % roundi(cost)
-	if req_workers > 0 and _recalc_assigned_artisans() < req_workers:
-		msg += "（空闲匠人不足，粮足扩编后自动上岗）"
-	_toast(msg, COL_INK)
-	sound.play("build")
-
-	_recalc_building_staffing()
-	_refresh_all_ui()
-	return true
 
 
 func _place_river_dock(dock: Dictionary) -> void:
@@ -2529,7 +2628,7 @@ func _trigger_snow_urgent_event() -> void:
 			"pref_pattern": "plain",
 			"era_min": 0,
 		})
-		_toast("已承接【飞雪救急】冬衣急单，请速至右侧【民单】裁制交付！", COL_CINNABAR)
+		_toast("已承接【飞雪救急】冬衣急单，请点击绸缎市集或右侧【民单】裁制交付！", COL_CINNABAR)
 		_record_history("飞雪救急 · 承制冬衣", "京畿早雪，承接 12 农户与 8 军户的冬袄急单，限时 78 秒。")
 	var decline_winter := func() -> void:
 		court_exam = maxf(0.0, court_exam - 4.0)
@@ -2945,6 +3044,7 @@ func _open_court_desk() -> void:
 func _open_civilian_desk(order_idx: int) -> void:
 	if order_idx < 0 or order_idx >= civilian_orders.size():
 		return
+	market_overlay.hide()
 	var civ_bonus := 1.25 if unlocked_abilities.has("official_civil") else 1.0
 	_open_batch_desk(civilian_orders[order_idx], civ_bonus)
 
@@ -3537,9 +3637,11 @@ func _make_vsep() -> ColorRect:
 	return sep
 
 
-func _make_stat_block(parent: HBoxContainer, title: String, texture: Texture2D, region: Rect2) -> Label:
-	var block := HBoxContainer.new()
-	block.add_theme_constant_override("separation", 6)
+func _make_stat_block(parent: Control, slot: int, title: String, texture: Texture2D, region: Rect2) -> Label:
+	var block := Control.new()
+	# 底图圆心在面板的 x = 48、185、322、459。
+	block.position = Vector2(25 + slot * 137, 19)
+	block.size = Vector2(126, 46)
 	block.tooltip_text = title
 	block.mouse_filter = Control.MOUSE_FILTER_STOP
 	parent.add_child(block)
@@ -3549,18 +3651,37 @@ func _make_stat_block(parent: HBoxContainer, title: String, texture: Texture2D, 
 	atlas.region = region
 	atlas.filter_clip = true
 	var icon := TextureRect.new()
-	icon.texture = atlas
-	icon.custom_minimum_size = Vector2(38, 38)
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.texture = atlas
+	icon.position = Vector2(-2, -2)
+	icon.size = Vector2(50, 50)
 	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	block.add_child(icon)
 
+	var numbers := Control.new()
+	numbers.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	block.add_child(numbers)
+	var number_font := FontVariation.new()
+	number_font.base_font = block.get_theme_font("font", "Label")
+	number_font.variation_embolden = 0.7
 	var val := Label.new()
+	val.add_theme_font_override("font", number_font)
 	val.add_theme_font_size_override("font_size", 18)
 	val.add_theme_color_override("font_color", COL_INK)
+	val.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	val.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	block.add_child(val)
+	val.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	numbers.add_child(val)
+
+	var change := Label.new()
+	change.add_theme_font_override("font", number_font)
+	change.add_theme_font_size_override("font_size", 12)
+	change.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	change.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	change.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	numbers.add_child(change)
+	resource_delta_labels.append(change)
 	return val
 
 
@@ -3586,124 +3707,83 @@ func _build_ui() -> void:
 	root.theme = theme
 	ui_layer.add_child(root)
 
-	# ① 左上角 · 核心资源与人口栏（松汀定制图标）
-	var res_panel := PanelContainer.new()
+	# ① 左上角 · 核心资源与人口栏
+	var res_panel := TextureRect.new()
 	res_panel.set_anchors_preset(Control.PRESET_TOP_LEFT)
-	res_panel.offset_left = 14
-	res_panel.offset_top = 12
-	res_panel.add_theme_stylebox_override("panel", _style_box(COL_PAPER, COL_BORDER, 1, 8, 12, 8, true))
+	res_panel.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	if ResourceLoader.exists(RESOURCE_FRAME_PATH):
+		res_panel.texture = ResourceLoader.load(RESOURCE_FRAME_PATH) as Texture2D
+	elif FileAccess.file_exists(RESOURCE_FRAME_PATH):
+		var frame_image := Image.load_from_file(RESOURCE_FRAME_PATH)
+		if frame_image != null:
+			res_panel.texture = ImageTexture.create_from_image(frame_image)
+	res_panel.position = Vector2(0, 0)
+	res_panel.size = Vector2(590, 84)
+	res_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(res_panel)
 
-	var res_row := HBoxContainer.new()
-	res_row.add_theme_constant_override("separation", 12)
-	res_panel.add_child(res_row)
-
-	res_row.add_child(_make_seal("织\n造", COL_CINNABAR, Vector2(32, 38), 12))
 	silver_val_lbl = _make_stat_block(
-		res_row, "库银", preload("res://assets/songting/ui/resources/silver.png"), Rect2(52, 54, 152, 152)
+		res_panel, 0, "库银", preload("res://assets/songting/ui/resources/silver.png"), Rect2(52, 54, 152, 152)
 	)
-	res_row.add_child(_make_vsep())
 	grain_val_lbl = _make_stat_block(
-		res_row, "粮食", preload("res://assets/songting/ui/resources/grain.png"), Rect2(52, 60, 152, 152)
+		res_panel, 1, "粮食", preload("res://assets/songting/ui/resources/grain.png"), Rect2(52, 60, 152, 152)
 	)
-	res_row.add_child(_make_vsep())
 	artisan_val_lbl = _make_stat_block(
-		res_row, "匠人", preload("res://assets/songting/ui/resources/artisans.png"), Rect2(57, 54, 148, 148)
+		res_panel, 2, "匠人", preload("res://assets/songting/ui/resources/artisans.png"), Rect2(57, 54, 148, 148)
 	)
-	res_row.add_child(_make_vsep())
 	exam_val_lbl = _make_stat_block(
-		res_row, "朝廷考成", preload("res://assets/songting/ui/resources/court_exam.png"), Rect2(34, 47, 164, 164)
+		res_panel, 3, "朝廷考成", preload("res://assets/songting/ui/resources/court_exam.png"), Rect2(34, 47, 164, 164)
 	)
 
-	# ② 右上角 · 历史纪年、视角控制与自由建造
-	var time_panel := PanelContainer.new()
-	time_panel.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	time_panel.offset_right = -14
-	time_panel.offset_left = -480
-	time_panel.offset_top = 12
-	time_panel.add_theme_stylebox_override("panel", _style_box(COL_PAPER, COL_BORDER, 1, 8, 12, 8, true))
-	root.add_child(time_panel)
+	# 右上角 · 自由建造、推进时代和纪年卷轴
+	var calendar := TextureRect.new()
+	calendar.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	# 使用完整卷轴，按原图内框坐标定位文字，保留两端流苏。
+	calendar.texture = _build_art("calendar", Rect2(0, 0, 3686, 1024))
+	calendar.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	calendar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(calendar)
+	calendar.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	calendar.offset_left = -470
+	calendar.offset_right = -2
+	calendar.offset_top = -10
+	calendar.offset_bottom = 120
+	var kai_face := SystemFont.new()
+	kai_face.font_names = PackedStringArray(["STKaiti", "华文楷体", "KaiTi", "楷体", "DFKai-SB"])
+	court_font.base_font = kai_face
+	court_font.variation_embolden = 0.85
+	var calendar_font := FontVariation.new()
+	calendar_font.base_font = kai_face
+	calendar_font.variation_embolden = 0.15
+	era_title_lbl = _calendar_field(calendar, 209, 619, calendar_font)
+	calendar_year_lbl = _calendar_field(calendar, 657, 1391, calendar_font)
+	calendar_season_lbl = _calendar_field(calendar, 1429, 1839, calendar_font)
 
-	var time_vbox := VBoxContainer.new()
-	time_vbox.add_theme_constant_override("separation", 5)
-	time_panel.add_child(time_vbox)
+	var upright := _build_art("time_17", Rect2(0, 0, 3456, 1152)) as AtlasTexture
+	for i in 3:
+		var stamp := AtlasTexture.new()
+		stamp.atlas = upright.atlas
+		stamp.region = Rect2(248 + i * 1152, 97, 656, 976)
+		stamp.filter_clip = true
+		speed_upright.append(stamp)
+	speed_seal = _art_button(speed_upright[1], Vector2(76, 113))
+	root.add_child(speed_seal)
+	speed_seal.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	speed_seal.offset_left = -108
+	speed_seal.offset_right = -32
+	speed_seal.offset_top = 106
+	speed_seal.offset_bottom = 219
+	speed_seal.pressed.connect(_cycle_speed)
+	_sync_speed_button()
 
-	var time_top := HBoxContainer.new()
-	time_top.add_theme_constant_override("separation", 6)
-	time_vbox.add_child(time_top)
-
-	era_title_lbl = Label.new()
-	era_title_lbl.add_theme_font_override("font", font_serif)
-	era_title_lbl.add_theme_font_size_override("font_size", 15)
-	era_title_lbl.add_theme_color_override("font_color", COL_INK)
-	era_title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	time_top.add_child(era_title_lbl)
-
-	for pair in [["pause", "停"], ["1x", "1×"], ["2x", "2×"]]:
-		var key := String(pair[0])
-		var sb := Button.new()
-		sb.text = String(pair[1])
-		sb.focus_mode = Control.FOCUS_NONE
-		sb.custom_minimum_size = Vector2(34, 24)
-		sb.pressed.connect(func() -> void:
-			if key == "pause":
-				paused = not paused
-			elif key == "1x":
-				paused = false
-				time_speed = 1.0
-			else:
-				paused = false
-				time_speed = 2.0
-			_refresh_all_ui()
-		)
-		time_top.add_child(sb)
-		speed_btns[key] = sb
-
-	proj_btn = Button.new()
-	proj_btn.focus_mode = Control.FOCUS_NONE
-	proj_btn.text = "正北俯视"
-	proj_btn.tooltip_text = "V 切换正北俯视"
-	proj_btn.toggle_mode = true
-	proj_btn.pressed.connect(func() -> void: _set_top_down(proj_btn.button_pressed))
-	time_top.add_child(proj_btn)
-
-	var reset_btn := Button.new()
-	reset_btn.focus_mode = Control.FOCUS_NONE
-	reset_btn.text = "复位"
-	reset_btn.tooltip_text = "复位视角"
-	reset_btn.pressed.connect(_reset_camera)
-	time_top.add_child(reset_btn)
-
-	var time_bot := HBoxContainer.new()
-	time_bot.add_theme_constant_override("separation", 6)
-	time_vbox.add_child(time_bot)
-
-	var season_cap := Label.new()
-	season_cap.text = "季结进度"
-	season_cap.add_theme_font_size_override("font_size", 11)
-	season_cap.add_theme_color_override("font_color", COL_INK_MUTED)
-	time_bot.add_child(season_cap)
-
-	season_bar = ProgressBar.new()
-	season_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	season_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	season_bar.custom_minimum_size = Vector2(0, 10)
-	season_bar.show_percentage = false
-	season_bar.max_value = 100.0
-	season_bar.add_theme_stylebox_override("background", _style_box(Color("dfd4bd"), COL_BORDER, 1, 4, 0, 0))
-	season_bar.add_theme_stylebox_override("fill", _style_box(COL_TEAL, COL_TEAL, 0, 4, 0, 0))
-	time_bot.add_child(season_bar)
-
-	for ei in range(3):
-		var eb := Button.new()
-		eb.text = String(ERAS[ei]["short"]).substr(0, 1)
-		eb.tooltip_text = "演示跳幕：" + String(ERAS[ei]["name"])
-		eb.focus_mode = Control.FOCUS_NONE
-		eb.custom_minimum_size = Vector2(26, 22)
-		var idx := ei
-		eb.pressed.connect(func() -> void: _enter_era(idx, true))
-		time_bot.add_child(eb)
-		era_jump_btns.append(eb)
+	era_forward = _art_button(_build_art("time_9", Rect2(222, 232, 1604, 1604)), Vector2(72, 72))
+	root.add_child(era_forward)
+	era_forward.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	era_forward.offset_left = -550
+	era_forward.offset_right = -478
+	era_forward.offset_top = 19
+	era_forward.offset_bottom = 91
+	era_forward.pressed.connect(_ask_next_era)
 
 	free_build_btn = Button.new()
 	free_build_btn.text = "自由建造"
@@ -3711,69 +3791,29 @@ func _build_ui() -> void:
 	free_build_btn.toggle_mode = true
 	free_build_btn.focus_mode = Control.FOCUS_NONE
 	free_build_btn.toggled.connect(_set_free_build)
-	time_bot.add_child(free_build_btn)
+	root.add_child(free_build_btn)
+	free_build_btn.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	free_build_btn.offset_left = -708
+	free_build_btn.offset_right = -566
+	free_build_btn.offset_top = 34
+	free_build_btn.offset_bottom = 76
 
-	# ③ 顶部居中偏下 · 朱批双敕令卷轴条（官府布料匹卷敕令 + 官府成衣敕令）
-	court_panel = PanelContainer.new()
-	court_panel.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	court_panel.offset_left = -305
-	court_panel.offset_right = 305
-	court_panel.offset_top = 74
-	court_panel.add_theme_stylebox_override("panel", _style_box(Color("fbf4e4f0"), COL_CINNABAR, 2, 8, 10, 7, true))
-	root.add_child(court_panel)
 
-	var c_row := HBoxContainer.new()
-	c_row.add_theme_constant_override("separation", 8)
-	court_panel.add_child(c_row)
 
-	c_row.add_child(_make_seal("敕\n令", COL_CINNABAR, Vector2(28, 34), 11))
-
-	var c_mid := VBoxContainer.new()
-	c_mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	c_mid.add_theme_constant_override("separation", 4)
-	c_row.add_child(c_mid)
-
-	court_title_lbl = Label.new()
-	court_title_lbl.add_theme_font_size_override("font_size", 12)
-	court_title_lbl.add_theme_color_override("font_color", COL_CINNABAR)
-	c_mid.add_child(court_title_lbl)
-
-	court_bar = ProgressBar.new()
-	court_bar.custom_minimum_size = Vector2(0, 11)
-	court_bar.show_percentage = false
-	court_bar.max_value = 100.0
-	court_bar.add_theme_stylebox_override("background", _style_box(Color("e6d7bf"), Color("c49b76"), 1, 4, 0, 0))
-	court_bar.add_theme_stylebox_override("fill", _style_box(COL_CINNABAR, COL_CINNABAR, 0, 4, 0, 0))
-	c_mid.add_child(court_bar)
-
-	court_fabric_btn = Button.new()
-	court_fabric_btn.text = "布料敕令"
-	court_fabric_btn.focus_mode = Control.FOCUS_NONE
-	court_fabric_btn.custom_minimum_size = Vector2(82, 32)
-	court_fabric_btn.add_theme_color_override("font_color", COL_IVORY)
-	court_fabric_btn.add_theme_stylebox_override("normal", _style_box(COL_TEAL, Color("163933"), 1, 5, 8, 5))
-	court_fabric_btn.add_theme_stylebox_override("hover", _style_box(COL_TEAL_LIGHT, Color("163933"), 1, 5, 8, 5))
-	court_fabric_btn.pressed.connect(_open_court_fabric_desk)
-	c_row.add_child(court_fabric_btn)
-
-	court_action_btn = Button.new()
-	court_action_btn.text = "成衣敕令"
-	court_action_btn.focus_mode = Control.FOCUS_NONE
-	court_action_btn.custom_minimum_size = Vector2(86, 32)
-	court_action_btn.add_theme_color_override("font_color", COL_IVORY)
-	court_action_btn.add_theme_stylebox_override("normal", _style_box(COL_CINNABAR, Color("7a241a"), 1, 5, 8, 5))
-	court_action_btn.add_theme_stylebox_override("hover", _style_box(Color("b83e2f"), Color("7a241a"), 1, 5, 8, 5))
-	court_action_btn.pressed.connect(_open_court_desk)
-	c_row.add_child(court_action_btn)
-
-	# ④ 右侧紧凑可折叠侧栏（仓库 / 财政 / 排产 / 民单 / 匠人 / 时代 六页签，默认收起）
+	# ④ 右侧可折叠抽屉（仓市 / 财政 / 排产 / 民单 / 匠人 / 时代 六页签，默认收起）
+	drawer_slide = Control.new()
+	root.add_child(drawer_slide)
+	drawer_slide.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	drawer_slide.offset_left = -392
+	drawer_slide.offset_right = 0
+	drawer_slide.offset_top = 228
+	drawer_slide.offset_bottom = 272
+	drawer_slide.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var drawer_wrap := VBoxContainer.new()
-	drawer_wrap.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	drawer_wrap.offset_top = 84
-	drawer_wrap.offset_right = -14
-	drawer_wrap.offset_left = -304
+	drawer_wrap.position = Vector2(46, 0)
+	drawer_wrap.size = Vector2(332, 0)
 	drawer_wrap.add_theme_constant_override("separation", 6)
-	root.add_child(drawer_wrap)
+	drawer_slide.add_child(drawer_wrap)
 
 	var drawer_bar := PanelContainer.new()
 	drawer_bar.add_theme_stylebox_override("panel", _style_box(COL_PAPER, COL_BORDER, 1, 7, 6, 5, true))
@@ -3802,7 +3842,10 @@ func _build_ui() -> void:
 		drawer_tab_btns[tid] = tb
 
 	drawer_toggle_btn = Button.new()
-	drawer_toggle_btn.text = "收起"
+	drawer_toggle_btn.size = Vector2(36, 40)
+	drawer_toggle_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	drawer_toggle_btn.draw.connect(_draw_drawer_arrow)
+	drawer_toggle_btn.add_theme_stylebox_override("normal", _style_box(COL_PAPER, COL_BORDER, 1, 7, 0, 0, true))
 	drawer_toggle_btn.focus_mode = Control.FOCUS_NONE
 	drawer_toggle_btn.add_theme_font_size_override("font_size", 12)
 	drawer_toggle_btn.add_theme_stylebox_override("normal", _style_box(COL_PAPER_DEEP, COL_BORDER, 1, 5, 4, 4))
@@ -3811,7 +3854,7 @@ func _build_ui() -> void:
 		drawer_open = not drawer_open
 		_refresh_drawer_tabs()
 	)
-	d_tabs.add_child(drawer_toggle_btn)
+	drawer_slide.add_child(drawer_toggle_btn)
 
 	drawer_body_panel = PanelContainer.new()
 	drawer_body_panel.add_theme_stylebox_override("panel", _style_box(COL_PAPER, COL_BORDER, 1, 8, 12, 10, true))
@@ -3902,13 +3945,13 @@ func _build_ui() -> void:
 		m_grid.add_child(mb)
 		market_buttons[res_key] = mb
 
-	# --- 抽屉页 2：民单（时令风尚 + 考成赏罚 + 限时多阶层批次） ---
+	# --- 侧栏页：民单（时令风尚 + 考成赏罚 + 限时多阶层批次） ---
 	tab_civilian = VBoxContainer.new()
 	tab_civilian.add_theme_constant_override("separation", 6)
 	drawer_stack.add_child(tab_civilian)
 
 	var civ_tip := Label.new()
-	civ_tip.text = "定样排产即接单，未接普通客帖到期免罚。"
+	civ_tip.text = "定样排产即接单，也可点击城内绸缎市集接单。"
 	civ_tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	civ_tip.add_theme_font_size_override("font_size", 12)
 	civ_tip.add_theme_color_override("font_color", COL_INK_MUTED)
@@ -3939,18 +3982,48 @@ func _build_ui() -> void:
 	ability_box.add_theme_constant_override("separation", 6)
 	tab_goals.add_child(ability_box)
 
-	# ⑤ 底部居中 · 松汀 7 大分类悬浮建筑坞 Dock
-	var dock_outer := VBoxContainer.new()
-	dock_outer.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	dock_outer.offset_left = -520
-	dock_outer.offset_right = 520
-	dock_outer.offset_bottom = -12
-	dock_outer.offset_top = -132
-	dock_outer.add_theme_constant_override("separation", 5)
-	root.add_child(dock_outer)
+	build_paper = _build_art("txtui", Rect2(166, 291, 2164, 1080))
+	build_launcher = _art_button(_build_art("build", Rect2(214, 153, 3018, 848)), Vector2(178, 50))
+	build_launcher.position = Vector2(14, 116)
+	root.add_child(build_launcher)
+	var caption := Label.new()
+	caption.text = "建造"
+	caption.position = Vector2(48, 0)
+	caption.size = Vector2(118, 50)
+	caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	caption.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	caption.add_theme_font_override("font", font_serif)
+	caption.add_theme_font_size_override("font_size", HUD_ACTION_FONT_SIZE)
+	caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	build_launcher.add_child(caption)
+	build_launcher.pressed.connect(_set_build_open.bind(true))
 
-	var cat_row := HBoxContainer.new()
-	cat_row.add_theme_constant_override("separation", 5)
+	build_window = PanelContainer.new()
+	build_window.hide()
+	root.add_child(build_window)
+	build_window.set_anchors_preset(Control.PRESET_LEFT_WIDE)
+	build_window.offset_left = 12
+	build_window.offset_right = 412
+	build_window.offset_top = 82
+	build_window.offset_bottom = -14
+	build_window.add_theme_stylebox_override("panel", _build_paper_style(16))
+	var dock_outer := VBoxContainer.new()
+	dock_outer.add_theme_constant_override("separation", 7)
+	build_window.add_child(dock_outer)
+	var head := HBoxContainer.new()
+	dock_outer.add_child(head)
+	var heading := Label.new()
+	heading.text = "建造"
+	heading.add_theme_font_override("font", font_serif)
+	heading.add_theme_font_size_override("font_size", 21)
+	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(heading)
+	var close := _art_button(_build_art("close", Rect2(246, 246, 1556, 1556)), Vector2(34, 34))
+	close.tooltip_text = "关闭并退出建造"
+	close.pressed.connect(_set_build_open.bind(false))
+	head.add_child(close)
+	var cat_row := GridContainer.new()
+	cat_row.columns = 4
 	dock_outer.add_child(cat_row)
 
 	for pair in [["livelihood", "民生粮匠"], ["weaving", "织造作坊"], ["market", "坊市商贸"], ["housing", "民居"], ["landmark", "坊市景观"], ["crafts", "工艺陈设"], ["networks", "道路河流"]]:
@@ -3959,9 +4032,12 @@ func _build_ui() -> void:
 		cb.text = String(pair[1])
 		cb.focus_mode = Control.FOCUS_NONE
 		cb.custom_minimum_size = Vector2(78, 28)
+		cb.add_theme_font_size_override("font_size", 13)
+		cb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		cb.pressed.connect(func() -> void:
 			demolish_mode = false
 			active_build_cat = cid
+			build_scroll.scroll_vertical = 0
 			_select_first_available_building()
 			_rebuild_dock_cards()
 			_refresh_all_ui()
@@ -3975,42 +4051,39 @@ func _build_ui() -> void:
 	demolish_tab_btn.custom_minimum_size = Vector2(70, 28)
 	demolish_tab_btn.pressed.connect(func() -> void:
 		demolish_mode = not demolish_mode
+		_rebuild_dock_cards()
 		_refresh_all_ui()
 	)
 	cat_row.add_child(demolish_tab_btn)
 
-	var desc_pill := PanelContainer.new()
-	desc_pill.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	desc_pill.add_theme_stylebox_override("panel", _style_box(Color("f7f1e3d9"), COL_BORDER, 1, 6, 10, 3))
-	cat_row.add_child(desc_pill)
-
 	dock_desc_lbl = Label.new()
 	dock_desc_lbl.add_theme_font_size_override("font_size", 12)
 	dock_desc_lbl.add_theme_color_override("font_color", COL_INK_MUTED)
-	dock_desc_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	dock_desc_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	desc_pill.add_child(dock_desc_lbl)
-
-	var dock_panel := PanelContainer.new()
-	dock_panel.add_theme_stylebox_override("panel", _style_box(COL_PAPER, COL_BORDER, 1, 9, 10, 8, true))
-	dock_outer.add_child(dock_panel)
-
-	dock_cards_row = HBoxContainer.new()
-	dock_cards_row.add_theme_constant_override("separation", 7)
-	dock_cards_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	dock_panel.add_child(dock_cards_row)
+	dock_desc_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	dock_outer.add_child(dock_desc_lbl)
+	build_scroll = ScrollContainer.new()
+	build_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	build_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	dock_outer.add_child(build_scroll)
+	dock_cards_row = VBoxContainer.new()
+	dock_cards_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	dock_cards_row.add_theme_constant_override("separation", 6)
+	build_scroll.add_child(dock_cards_row)
 
 	# --- 优雅飘字提示 ---
 	toast_panel = PanelContainer.new()
-	toast_panel.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	toast_panel.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	toast_panel.offset_left = -310
 	toast_panel.offset_right = 310
-	toast_panel.offset_bottom = -142
-	toast_panel.offset_top = -180
+	toast_panel.offset_top = 100
+	toast_panel.offset_bottom = 138
+	toast_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	toast_panel.visible = false
 	toast_panel.add_theme_stylebox_override("panel", _style_box(Color("fbf5e7f5"), COL_GOLD, 2, 8, 14, 7, true))
 	root.add_child(toast_panel)
 	toast_lbl = Label.new()
+	toast_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	toast_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	toast_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	toast_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	toast_lbl.add_theme_font_size_override("font_size", 14)
@@ -4018,18 +4091,63 @@ func _build_ui() -> void:
 
 	# --- 左上微操作指引 ---
 	var hint_panel := PanelContainer.new()
-	hint_panel.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	build_hint = hint_panel
+	hint_panel.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	hint_panel.offset_left = 14
-	hint_panel.offset_top = 74
+	hint_panel.offset_right = 14
+	hint_panel.offset_top = -14
+	hint_panel.offset_bottom = -14
+	hint_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	hint_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	hint_panel.add_theme_stylebox_override("panel", _style_box(Color("f7f1e3cc"), Color("c7b796"), 1, 6, 8, 3))
+	hint_panel.add_theme_stylebox_override("panel", _style_box(Color("f7f1e3cc"), Color("c7b796"), 1, 6, 16, 11))
 	root.add_child(hint_panel)
 	var hint_lbl := Label.new()
-	hint_lbl.text = "WASD 移动 · 滚轮缩放 · Q/E 旋转 · Shift+中键环视 · V 俯视 · I 库房全览\n左键建造/点人物改名 · R 旋转建筑 · 右键拆除 · M 地图"
+	hint_lbl.text = "\n".join([
+		"镜头　WASD 或方向键移动，滚轮缩放，Q / E 旋转视角",
+		"视角　按住 Shift 和鼠标中键拖动环视，V 切换正北俯视",
+		"建造　点击「建造」选择建筑，按 R 转向，左键放置",
+		"拆除　建造时右键点击目标拆除，按 Esc 退出建造",
+		"交互　点击人物改名，点击仓库或官仓查库存，按 I 查看库房全览",
+		"订单　点击绸缎市集接民单，点击「敕令」查看朝廷要求",
+		"时间　空格暂停或继续，点击印章切换暂停、1 倍和 5 倍速",
+		"快捷　M 循环五类地图模式，F8 静音/开启昼夜音景",
+	])
 	hint_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	hint_lbl.add_theme_font_size_override("font_size", 11)
+	hint_lbl.add_theme_font_size_override("font_size", 17)
+	hint_lbl.add_theme_constant_override("line_spacing", 4)
 	hint_lbl.add_theme_color_override("font_color", COL_INK_MUTED)
 	hint_panel.add_child(hint_lbl)
+	# 箭头跟随提示框右边缘，收起时仍留在屏幕内。
+	var hint_edge := Control.new()
+	hint_edge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hint_panel.add_child(hint_edge)
+	var hint_toggle := Button.new()
+	hint_edge.add_child(hint_toggle)
+	hint_toggle.set_anchors_preset(Control.PRESET_CENTER_RIGHT)
+	hint_toggle.offset_left = 22
+	hint_toggle.offset_right = 58
+	hint_toggle.offset_top = -20
+	hint_toggle.offset_bottom = 20
+	hint_toggle.focus_mode = Control.FOCUS_NONE
+	hint_toggle.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	hint_toggle.tooltip_text = "收起操作提示"
+	hint_toggle.add_theme_stylebox_override("normal", _style_box(COL_PAPER, COL_BORDER, 1, 7, 0, 0, true))
+	hint_toggle.draw.connect(func() -> void:
+		var center := hint_toggle.size * 0.5
+		var dx := -6.0 if hint_expanded else 6.0
+		hint_toggle.draw_colored_polygon(PackedVector2Array([
+			center + Vector2(-dx, -9), center + Vector2(dx, 0), center + Vector2(-dx, 9)
+		]), COL_IVORY if hint_toggle.is_pressed() else COL_TEAL)
+	)
+	hint_toggle.pressed.connect(func() -> void:
+		hint_expanded = not hint_expanded
+		hint_toggle.tooltip_text = "收起操作提示" if hint_expanded else "展开操作提示"
+		hint_toggle.queue_redraw()
+		if hint_motion != null and hint_motion.is_valid():
+			hint_motion.kill()
+		hint_motion = create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		hint_motion.tween_property(hint_panel, "position:x", 14.0 if hint_expanded else -hint_panel.size.x, 0.22)
+	)
 
 	ledger_btn.focus_mode = Control.FOCUS_NONE
 	ledger_btn.add_theme_font_override("font",font_serif)
@@ -4039,6 +4157,10 @@ func _build_ui() -> void:
 	ledger_btn.add_theme_stylebox_override("hover",_style_box(COL_TEAL_LIGHT,COL_GOLD,1,5,13,7))
 	ledger_btn.add_theme_stylebox_override("pressed",_style_box(COL_TEAL,COL_GOLD,1,5,13,7))
 	ledger_btn.pressed.connect(economy_panel.open)
+	root.add_child(ledger_btn)
+	_make_court_ui(root)
+	_make_market_ui(root)
+	_make_era_prompt(root)
 	_build_inventory_modal(root)
 
 	# 地图模式工具条（正常 / 生产 / 水利 / 人口 / 商业 + 典藏入口），由 BureauInfo 填充
@@ -4102,7 +4224,7 @@ func _build_inventory_modal(parent: Control) -> void:
 	var header := HBoxContainer.new()
 	content.add_child(header)
 	var title := Label.new()
-	title.text = "官仓 · 库存物资"
+	title.text = "仓库 · 库存物资"
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title.add_theme_font_override("font", font_serif)
 	title.add_theme_font_size_override("font_size", 21)
@@ -4159,11 +4281,24 @@ func _refresh_inventory() -> void:
 		label.text = "%s %d" % [String(RES_NAMES[key]), int(inv.get(key, 0))]
 
 
+func _draw_drawer_arrow() -> void:
+	var center := drawer_toggle_btn.size * 0.5
+	var dx := 6.0 if drawer_open else -6.0
+	drawer_toggle_btn.draw_colored_polygon(PackedVector2Array([
+		center + Vector2(-dx, -9), center + Vector2(dx, 0), center + Vector2(-dx, 9)
+	]), COL_IVORY if drawer_toggle_btn.is_pressed() else COL_TEAL)
+
+
 func _refresh_drawer_tabs() -> void:
-	drawer_body_panel.visible = drawer_open
-	drawer_toggle_btn.text = "收起" if drawer_open else "展开"
+	drawer_toggle_btn.tooltip_text = "收起侧栏" if drawer_open else "展开侧栏"
+	if drawer_target_open != drawer_open:
+		drawer_target_open = drawer_open
+		drawer_toggle_btn.queue_redraw()
+		if drawer_motion != null and drawer_motion.is_valid():
+			drawer_motion.kill()
+		drawer_motion = create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		drawer_motion.tween_property(drawer_slide, "offset_left", -392.0 if drawer_open else -42.0, 0.22)
 	tab_warehouse.visible = active_drawer_tab == "warehouse"
-	tab_civilian.visible = active_drawer_tab == "civilian"
 	tab_goals.visible = active_drawer_tab == "goals"
 	for tid in drawer_tab_btns:
 		var tb: Button = drawer_tab_btns[tid]
@@ -4193,8 +4328,227 @@ func _select_first_available_building() -> void:
 			return
 
 
+func _calendar_field(frame: Control, left_edge: int, right_edge: int, face: Font) -> Label:
+	var field := Label.new()
+	frame.add_child(field)
+	# 以 2048 × 569 参考图的三个框为锚点，随卷轴等比定位。
+	field.anchor_left = left_edge / 2048.0
+	field.anchor_right = right_edge / 2048.0
+	field.anchor_top = 165.0 / 569.0
+	field.anchor_bottom = 406.0 / 569.0
+	field.offset_left = 0
+	field.offset_right = 0
+	field.offset_top = 0
+	field.offset_bottom = 0
+	field.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	field.grow_vertical = Control.GROW_DIRECTION_BOTH
+	field.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	field.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	field.add_theme_font_override("font", face)
+	field.add_theme_font_size_override("font_size", 26)
+	field.add_theme_color_override("font_color", COL_INK)
+	field.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return field
+
+
+func _cycle_speed() -> void:
+	_select_speed(1 if paused else (2 if time_speed == 1.0 else 0))
+
+
+func _select_speed(state: int) -> void:
+	if game_over or _modal_blocking():
+		return
+	paused = state == 0
+	if not paused:
+		time_speed = 5.0 if state == 2 else 1.0
+	_sync_speed_button()
+
+
+func _sync_speed_button() -> void:
+	var state := 0 if paused else (2 if time_speed == 5.0 else 1)
+	if state == shown_speed:
+		return
+	shown_speed = state
+	speed_seal.texture_normal = speed_upright[state]
+	speed_seal.tooltip_text = ["已暂停 · 点击恢复 1 倍", "1 倍速 · 点击切换至 5 倍", "5 倍速 · 点击暂停"][state]
+
+
+func _build_art(filename: String, region: Rect2) -> Texture2D:
+	var folder := "resources" if filename == "calendar" or filename.begins_with("time_") else "build"
+	var path := "res://assets/songting/ui/%s/%s.png" % [folder, filename]
+	var source: Texture2D
+	if ResourceLoader.exists(path):
+		source = ResourceLoader.load(path) as Texture2D
+	elif FileAccess.file_exists(path):
+		var raw := Image.load_from_file(path)
+		if raw != null:
+			raw.generate_mipmaps()
+			source = ImageTexture.create_from_image(raw)
+	if filename == "txtui" and source != null:
+		var paper_image := source.get_image()
+		if paper_image.is_compressed():
+			paper_image.decompress()
+		paper_image = paper_image.get_region(Rect2i(region))
+		paper_image.resize(432, 216, Image.INTERPOLATE_LANCZOS)
+		paper_image.generate_mipmaps()
+		return ImageTexture.create_from_image(paper_image)
+	var atlas := AtlasTexture.new()
+	atlas.atlas = source
+	atlas.region = region
+	atlas.filter_clip = true
+	return atlas
+
+
+func _art_button(art: Texture2D, dimensions: Vector2) -> TextureButton:
+	var button := TextureButton.new()
+	button.ignore_texture_size = true
+	button.stretch_mode = TextureButton.STRETCH_SCALE
+	button.texture_normal = art
+	button.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	button.custom_minimum_size = dimensions
+	button.size = dimensions
+	button.focus_mode = Control.FOCUS_NONE
+	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	button.mouse_entered.connect(func() -> void: button.modulate = Color(1.06, 1.04, 0.94))
+	button.mouse_exited.connect(func() -> void: button.modulate = Color.WHITE)
+	return button
+
+
+func _build_paper_style(inset: int) -> StyleBoxTexture:
+	var paper := StyleBoxTexture.new()
+	paper.texture = build_paper
+	for side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
+		paper.set_texture_margin(side, 32)
+		paper.set_content_margin(side, inset)
+	paper.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_STRETCH
+	paper.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_STRETCH
+	return paper
+
+
+func _set_build_open(opened: bool) -> void:
+	if build_window.visible == opened:
+		return
+	if prologue != null:
+		prologue.panel.visible = not opened
+		if opened:
+			lesson_build_id = selected_build_id
+			lesson_build_cat = active_build_cat
+			active_build_cat = building_specs_by_id[selected_build_id]["cat"]
+		else:
+			selected_build_id = lesson_build_id
+			active_build_cat = lesson_build_cat
+	demolish_tab_btn.disabled = prologue != null and opened
+	build_window.visible = opened
+	build_launcher.visible = not opened
+	court_launcher.visible = not opened
+	build_hint.visible = not opened
+	ledger_btn.visible = not opened
+	demolish_mode = false
+	build_turn = 0
+	if opened:
+		_rebuild_dock_cards()
+	else:
+		hover_mesh.hide()
+		hover_model_root.hide()
+	_refresh_all_ui()
+	_refresh_hover(true)
+
+
+func _building_thumbnail(bid: String) -> Texture2D:
+	if build_thumbnails.has(bid):
+		return build_thumbnails[bid]
+	var view := SubViewport.new()
+	view.size = Vector2i(224, 192)
+	view.transparent_bg = true
+	view.own_world_3d = true
+	view.render_target_update_mode = SubViewport.UPDATE_ONCE
+	add_child(view)
+	var stage := Node3D.new()
+	view.add_child(stage)
+	if NETWORKS.MODELS.has(bid):
+		_instantiate_songting(NETWORKS.MODELS[bid][NETWORKS.STRAIGHT], stage)
+	elif bid == "bridge":
+		_instantiate_songting(NETWORKS.BRIDGE_MODELS["plain_canal"], stage)
+	else:
+		_add_building_model(bid, stage)
+	var lens := Camera3D.new()
+	lens.projection = Camera3D.PROJECTION_ORTHOGONAL
+	view.add_child(lens)
+	lens.position = Vector3(1, 0.92, 1.35).normalized() * 60.0
+	lens.look_at(Vector3.ZERO)
+	var bounds := AABB()
+	var first := true
+	for part: MeshInstance3D in stage.find_children("*", "MeshInstance3D", true, false):
+		var box := (lens.global_transform.affine_inverse() * part.global_transform) * part.get_aabb()
+		bounds = box if first else bounds.merge(box)
+		first = false
+	lens.size = maxf(0.5, maxf(bounds.size.y, bounds.size.x * 192.0 / 224.0) * 1.05)
+	var center := bounds.get_center()
+	lens.translate_object_local(Vector3(center.x, center.y, 0))
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-52, -32, 0)
+	sun.light_energy = 1.15
+	view.add_child(sun)
+	var env := Environment.new()
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color("fff7e9")
+	env.ambient_light_energy = 0.8
+	lens.environment = env
+	var thumb := view.get_texture()
+	build_thumbnails[bid] = thumb
+	# 保留首次渲染的纹理，释放预览模型。
+	RenderingServer.frame_post_draw.connect(stage.queue_free, CONNECT_ONE_SHOT)
+	return thumb
+
+
+func _fill_build_card(btn: Button, bid: String, title: String, cost: String, detail: String, selected: bool) -> void:
+	var normal := _build_paper_style(0)
+	normal.modulate_color = Color("c6e6d8") if selected else Color.WHITE
+	var over := _build_paper_style(0)
+	over.modulate_color = Color("ffe7b9")
+	for state in ["normal", "disabled", "pressed"]:
+		btn.add_theme_stylebox_override(state, normal)
+	btn.add_theme_stylebox_override("hover", over)
+	btn.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	btn.set_meta("building_id", bid)
+	var row := HBoxContainer.new()
+	btn.add_child(row)
+	row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	row.offset_left = 10
+	row.offset_right = -12
+	row.offset_top = 9
+	row.offset_bottom = -9
+	row.add_theme_constant_override("separation", 10)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var art := TextureRect.new()
+	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	art.custom_minimum_size = Vector2(92, 78)
+	art.texture = _building_thumbnail(bid)
+	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(art)
+	var lines := VBoxContainer.new()
+	lines.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lines.alignment = BoxContainer.ALIGNMENT_CENTER
+	lines.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(lines)
+	for item in [[title, 17, COL_INK], [cost, 13, COL_CINNABAR if btn.disabled else COL_TEAL], [detail, 12, COL_INK_MUTED]]:
+		var label := Label.new()
+		label.text = item[0]
+		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		label.add_theme_font_size_override("font_size", item[1])
+		label.add_theme_color_override("font_color", item[2])
+		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		lines.add_child(label)
+	if btn.disabled:
+		art.modulate = Color(0.7, 0.7, 0.7, 0.8)
+	row.minimum_size_changed.connect(func() -> void:
+		btn.custom_minimum_size.y = maxf(96, row.get_combined_minimum_size().y + 18)
+	)
+
+
 func _rebuild_dock_cards() -> void:
-	if dock_cards_row == null:
+	if dock_cards_row == null or not build_window.visible:
 		return
 	_clear_children(dock_cards_row)
 	for b in BUILDINGS:
@@ -4205,7 +4559,7 @@ func _rebuild_dock_cards() -> void:
 		var is_sel := (not demolish_mode) and selected_build_id == bid
 		var btn := Button.new()
 		btn.focus_mode = Control.FOCUS_NONE
-		btn.custom_minimum_size = Vector2(118, 68)
+		btn.custom_minimum_size = Vector2(0, 96)
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		btn.disabled = locked
 		btn.tooltip_text = String(b["desc"])
@@ -4216,15 +4570,7 @@ func _rebuild_dock_cards() -> void:
 			line2 = "免费建造"
 			if bid == "jacquard_loom":
 				btn.tooltip_text = "可直接放置在空地，也可升级已有织作坊。"
-		var line3 := String(b["short"])
-		btn.text = "%s\n%s\n%s" % [String(b["label"]), line2, line3] if float(b["cost"]) > 0.0 else "%s\n%s" % [String(b["label"]), line3]
-		btn.add_theme_font_size_override("font_size", 12)
-		if is_sel:
-			btn.add_theme_stylebox_override("normal", _style_box(COL_TEAL, Color("d4a955"), 2, 7, 8, 5))
-			btn.add_theme_color_override("font_color", COL_IVORY)
-		else:
-			btn.add_theme_stylebox_override("normal", _style_box(COL_PAPER_DEEP, COL_BORDER, 1, 7, 8, 5))
-			btn.add_theme_color_override("font_color", COL_INK)
+		_fill_build_card(btn, bid, String(b["label"]), line2, String(b["short"]), is_sel)
 
 		btn.pressed.connect(func() -> void:
 			demolish_mode = false
@@ -4237,6 +4583,120 @@ func _rebuild_dock_cards() -> void:
 		dock_cards_row.add_child(btn)
 
 
+func _make_era_prompt(root: Control) -> void:
+	era_prompt = ColorRect.new()
+	era_prompt.color = Color(0.10, 0.075, 0.04, 0.38)
+	era_prompt.set_anchors_preset(Control.PRESET_FULL_RECT)
+	era_prompt.mouse_filter = Control.MOUSE_FILTER_STOP
+	era_prompt.hide()
+	root.add_child(era_prompt)
+	var sheet := PanelContainer.new()
+	era_prompt.add_child(sheet)
+	sheet.set_anchors_preset(Control.PRESET_CENTER)
+	sheet.offset_left = -250
+	sheet.offset_right = 250
+	sheet.offset_top = -126
+	sheet.offset_bottom = 126
+	sheet.add_theme_stylebox_override("panel", _style_box(COL_PAPER, COL_BORDER, 1, 8, 24, 24, true))
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 12)
+	sheet.add_child(column)
+	era_question = Label.new()
+	era_question.add_theme_font_override("font", font_serif)
+	era_question.add_theme_font_size_override("font_size", HUD_ACTION_FONT_SIZE)
+	era_question.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	era_question.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	era_question.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	era_question.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	column.add_child(era_question)
+	var actions := HBoxContainer.new()
+	actions.alignment = BoxContainer.ALIGNMENT_CENTER
+	actions.add_theme_constant_override("separation", 104)
+	column.add_child(actions)
+	var yes := _art_button(_build_art("confirm", Rect2(246, 246, 1556, 1556)), Vector2(62, 62))
+	var no := _art_button(_build_art("close", Rect2(246, 246, 1556, 1556)), Vector2(62, 62))
+	yes.tooltip_text = "确认进入下一时代"
+	no.tooltip_text = "留在当前时代"
+	actions.add_child(yes)
+	actions.add_child(no)
+	yes.pressed.connect(_confirm_next_era)
+	no.pressed.connect(era_prompt.hide)
+
+
+func _ask_next_era() -> void:
+	if game_over or _modal_blocking() or era_index + 1 >= ERAS.size():
+		return
+	era_question.text = "是否提前进入%s？\n本朝未完成的敕令排产将取消。" % ERAS[era_index + 1]["short"]
+	if prologue != null:
+		era_question.text += "\n同时将结束序章教学。"
+	era_prompt.move_to_front()
+	era_prompt.show()
+
+
+func _confirm_next_era() -> void:
+	if not era_prompt.visible or game_over or era_index + 1 >= ERAS.size():
+		return
+	era_prompt.hide()
+	if build_window.visible:
+		_set_build_open(false)
+	if prologue != null:
+		prologue.finish()
+	_enter_era(era_index + 1, true)
+
+
+func _make_market_ui(root: Control) -> void:
+	market_overlay = ColorRect.new()
+	market_overlay.color = Color(0.10, 0.075, 0.04, 0.36)
+	market_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	market_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	market_overlay.hide()
+	root.add_child(market_overlay)
+	var sheet := PanelContainer.new()
+	market_overlay.add_child(sheet)
+	sheet.set_anchors_preset(Control.PRESET_CENTER)
+	sheet.offset_left = -286
+	sheet.offset_right = 286
+	sheet.offset_top = -248
+	sheet.offset_bottom = 248
+	sheet.add_theme_stylebox_override("panel", _build_paper_style(24))
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 10)
+	sheet.add_child(column)
+	var header := HBoxContainer.new()
+	column.add_child(header)
+	var title := Label.new()
+	title.text = "绸缎市集 · 民单"
+	title.add_theme_font_override("font", court_font)
+	title.add_theme_font_size_override("font_size", 24)
+	title.add_theme_color_override("font_color", COL_CINNABAR)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	header.add_child(title)
+	var close := _art_button(_build_art("close", Rect2(246, 246, 1556, 1556)), Vector2(38, 38))
+	close.pressed.connect(market_overlay.hide)
+	header.add_child(close)
+	var tip := Label.new()
+	tip.text = "定样排产即接单，未接普通客帖到期免罚。"
+	tip.add_theme_font_size_override("font_size", 15)
+	tip.add_theme_color_override("font_color", COL_INK_MUTED)
+	column.add_child(tip)
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	column.add_child(scroll)
+	civilian_box = VBoxContainer.new()
+	civilian_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	civilian_box.add_theme_constant_override("separation", 8)
+	scroll.add_child(civilian_box)
+
+
+func _open_market_orders() -> void:
+	if build_window.visible:
+		_set_build_open(false)
+	_refresh_civilian_buttons()
+	market_overlay.move_to_front()
+	market_overlay.show()
+
+
 # Keep buttons alive between mouse down and mouse up while timers advance.
 func _refresh_civilian_buttons() -> void:
 	if civilian_box.get_child_count() == 0:
@@ -4244,7 +4704,7 @@ func _refresh_civilian_buttons() -> void:
 		panel.add_theme_stylebox_override("panel", _style_box(Color("efe5cc"), COL_GOLD, 1, 6, 8, 5))
 		var label := Label.new()
 		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		label.add_theme_font_size_override("font_size", 11)
+		label.add_theme_font_size_override("font_size", 15)
 		label.add_theme_color_override("font_color", COL_INK)
 		panel.add_child(label)
 		civilian_box.add_child(panel)
@@ -4260,7 +4720,9 @@ func _refresh_civilian_buttons() -> void:
 			var button := Button.new()
 			button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 			button.focus_mode = Control.FOCUS_NONE
-			button.add_theme_font_size_override("font_size", 12)
+			button.add_theme_font_size_override("font_size", 16)
+			button.custom_minimum_size.y = 60
+			button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			button.pressed.connect(_open_civilian_desk.bind(i))
 			civilian_box.add_child(button)
 		var cb := civilian_box.get_child(i + 1) as Button
@@ -4281,13 +4743,223 @@ func _refresh_civilian_buttons() -> void:
 				cb.remove_theme_color_override("font_color")
 
 
+func _hud_resource_totals() -> Vector4i:
+	return Vector4i(roundi(silver), roundi(grain), artisans, roundi(court_exam))
+
+
+func _make_court_ui(root: Control) -> void:
+	court_launcher = Button.new()
+	court_launcher.flat = true
+	court_launcher.focus_mode = Control.FOCUS_NONE
+	court_launcher.position = Vector2(202, 116)
+	court_launcher.size = Vector2(156, 50)
+	court_launcher.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	court_launcher.tooltip_text = "查看朝廷敕令"
+	root.add_child(court_launcher)
+	for state in ["normal", "hover", "pressed"]:
+		court_launcher.add_theme_stylebox_override(state, StyleBoxEmpty.new())
+	var strip := TextureRect.new()
+	strip.texture = _build_art("edict_deadline", Rect2(447, 215, 2562, 722))
+	strip.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	strip.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	strip.position = Vector2(32, 4)
+	strip.size = Vector2(124, 42)
+	strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	court_launcher.add_child(strip)
+	var seal := TextureRect.new()
+	seal.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	seal.texture = _build_art("edict", Rect2(78, 194, 1892, 1644))
+	seal.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	seal.size = Vector2(62, 54)
+	seal.position = Vector2(0, -2)
+	seal.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	court_launcher.add_child(seal)
+	var countdown := HBoxContainer.new()
+	countdown.position = Vector2(58, 0)
+	countdown.size = Vector2(92, 50)
+	countdown.alignment = BoxContainer.ALIGNMENT_CENTER
+	countdown.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	countdown.add_theme_constant_override("separation", 2)
+	court_launcher.add_child(countdown)
+	for part in ["余", "", "季"]:
+		var piece := Label.new()
+		piece.text = part
+		piece.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		piece.add_theme_font_override("font", font_serif)
+		piece.add_theme_font_size_override("font_size", HUD_ACTION_FONT_SIZE)
+		countdown.add_child(piece)
+		court_dates.append(piece)
+
+	court_overlay = ColorRect.new()
+	court_overlay.color = Color(0.10, 0.075, 0.04, 0.36)
+	court_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	court_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	court_overlay.hide()
+	root.add_child(court_overlay)
+	court_launcher.pressed.connect(func() -> void:
+		court_overlay.move_to_front()
+		court_overlay.show()
+	)
+	var sheet := Control.new()
+	court_overlay.add_child(sheet)
+	sheet.set_anchors_preset(Control.PRESET_CENTER)
+	sheet.offset_left = -400
+	sheet.offset_right = 400
+	sheet.offset_top = -260
+	sheet.offset_bottom = 260
+	var scroll := TextureRect.new()
+	scroll.texture = _build_art("court_scroll", Rect2(44, 70, 2470, 1396))
+	scroll.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	scroll.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	scroll.size = Vector2(800, 452)
+	sheet.add_child(scroll)
+	court_page = Control.new()
+	court_page.size = scroll.size
+	scroll.add_child(court_page)
+	var cross := _art_button(_build_art("close", Rect2(246, 246, 1556, 1556)), Vector2(44, 44))
+	cross.position = Vector2(737, 20)
+	sheet.add_child(cross)
+	cross.pressed.connect(court_overlay.hide)
+	var actions := HBoxContainer.new()
+	actions.position = Vector2(80, 466)
+	actions.size = Vector2(640, 52)
+	actions.add_theme_constant_override("separation", 176)
+	sheet.add_child(actions)
+	court_fabric_btn = Button.new()
+	court_action_btn = Button.new()
+	for btn: Button in [court_fabric_btn, court_action_btn]:
+		btn.focus_mode = Control.FOCUS_NONE
+		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		btn.custom_minimum_size.y = 48
+		btn.add_theme_font_size_override("font_size", 21)
+		btn.add_theme_font_override("font", court_font)
+		btn.add_theme_stylebox_override("normal", _build_paper_style(6))
+		btn.add_theme_stylebox_override("disabled", _build_paper_style(6))
+		btn.add_theme_color_override("font_color", COL_TEAL if btn == court_fabric_btn else COL_CINNABAR)
+		actions.add_child(btn)
+		btn.pressed.connect(court_overlay.hide)
+	court_fabric_btn.pressed.connect(_open_court_fabric_desk)
+	court_action_btn.pressed.connect(_open_court_desk)
+
+
+func _court_numeral(value: int) -> String:
+	var digits := "零一二三四五六七八九"
+	if value < 0 or value >= 100:
+		return str(value)
+	if value < 10:
+		return digits.substr(value, 1)
+	var tens := floori(value / 10.0)
+	return ("" if tens == 1 else digits.substr(tens, 1)) + "十" + ("" if value % 10 == 0 else digits.substr(value % 10, 1))
+
+
+func _court_column(content: String, cx: int, top: int, pts: int, ink: Color) -> void:
+	# 逐字居中，保持汉字直立，避免字体行距改变竖排位置。
+	var pitch := mini(pts + 5, floori(284.0 / maxi(1, content.length())))
+	for i in content.length():
+		var glyph := Label.new()
+		glyph.text = content.substr(i, 1)
+		glyph.position = Vector2(cx - 20, top + pitch * i - 20)
+		glyph.size = Vector2(40, 40)
+		glyph.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		glyph.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		glyph.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		glyph.add_theme_font_override("font", court_font)
+		glyph.add_theme_font_size_override("font_size", pts)
+		glyph.add_theme_color_override("font_color", ink)
+		court_page.add_child(glyph)
+
+
+func _write_court_scroll(deadline: String) -> void:
+	var page_key := "%d/%s" % [era_index, deadline]
+	if court_page_key == page_key:
+		return
+	court_page_key = page_key
+	_clear_children(court_page)
+	var stories := [
+		["永乐朝会", "朝会将至", "礼部命松汀织造署", "备岁造丝绢", "赶制文官朝服"],
+		["弘治赈济", "灾民亟待赈济", "武官校阅亦已定期", "朝廷命松汀织造署", "分头备办"],
+		["万历大典", "内府征调御锦", "适逢朝廷大典", "命松汀织造署", "赶制一品朝服"]
+	]
+	var story: Array = stories[era_index]
+	_court_column(story[0], 685, 110, 30, COL_CINNABAR)
+	for i in range(1, 5):
+		_court_column(story[i], 674 - i * 40, 106, 22, COL_INK)
+	_court_column(deadline, 474, 212, 20, COL_CINNABAR)
+	for x in [260, 445]:
+		var rule := ColorRect.new()
+		rule.position = Vector2(x, 88)
+		rule.size = Vector2(1, 276)
+		rule.color = Color("ac7a4280")
+		court_page.add_child(rule)
+	for i in 2:
+		var order: Dictionary = court_fabric_order if i == 0 else court_order
+		var x_pos := 225 + 185 * i
+		var name_text := String(order.title).get_slice(" · ", 1)
+		var qty := _court_numeral(int(order.batch_qty)) + ("匹" if i == 0 else "件")
+		_court_column("布料" if i == 0 else "衣物", x_pos, 108, 24, COL_CINNABAR)
+		_court_column(name_text, x_pos - 42, 106, 21, COL_INK)
+		_court_column(qty, x_pos - 81, 106, 21, COL_INK)
+		_court_column("品质不低于" + _court_numeral(int(order.quality_min)), x_pos - 120, 106, 20, COL_INK)
+
+
+func _refresh_court_ui() -> void:
+	var seasons := ceili(court_remaining / SEASON_SECONDS)
+	var ended := court_done or court_failed
+	court_dates[0].visible = not ended
+	court_dates[2].visible = not ended
+	court_dates[1].text = ("已交旨" if court_done else "已逾期") if ended else str(seasons)
+	court_dates[1].add_theme_color_override("font_color", COL_CINNABAR if court_failed or (not ended and seasons < 4) else COL_INK)
+	_write_court_scroll(court_dates[1].text if ended else "余" + _court_numeral(seasons) + "季")
+	court_fabric_btn.text = "布料已交" if court_fabric_done else "布料敕令"
+	court_fabric_btn.disabled = court_fabric_done
+	court_fabric_btn.tooltip_text = String(court_fabric_order.get("desc", ""))
+	court_action_btn.text = ("衣物已交" if court_done else "已逾期") if ended else "衣物敕令"
+	court_action_btn.disabled = ended
+	court_action_btn.tooltip_text = String(court_order.get("desc", ""))
+
+	for pair in [[court_fabric_order, court_fabric_btn], [court_order, court_action_btn]]:
+		var job := _job_for(pair[0])
+		if not job.is_empty():
+			var stage: Dictionary = job.stages[0]
+			var status := _job_status(job)
+			var label := "布料敕令" if job.result.is_fabric_order else "衣物敕令"
+			pair[1].text = label + (" · 停工" if status.begins_with("停工") else (" · 排队" if status.ends_with("排队中") else " %d/%d" % [floori(job.elapsed / stage.seconds), stage.qty]))
+			pair[1].tooltip_text = status + " · 点击查看排产单"
+
+
 func _refresh_all_ui() -> void:
 	var era: Dictionary = ERAS[era_index]
 	var years := int(era["year_end"]) - int(era["year_start"]) + 1
 	var cur_year := int(era["year_start"]) + mini(years - 1, floori(years * era_elapsed / float(era["duration"])))
 
 	# ① 资源与人口条
-	silver_val_lbl.text = str(roundi(silver))
+	var totals := _hud_resource_totals()
+	var monthly_delta := totals - resource_month_opening
+	var values: Array[Label] = [silver_val_lbl, grain_val_lbl, artisan_val_lbl, exam_val_lbl]
+	for i in resource_delta_labels.size():
+		var value := values[i]
+		var change: Label = resource_delta_labels[i]
+		var amount: int = monthly_delta[i]
+		var total_text := str(totals[i])
+		var delta_text := ("+%d" % amount) if amount > 0 else str(amount)
+		if value.text != total_text or change.text != delta_text:
+			value.text = total_text
+			change.text = delta_text
+			value.reset_size()
+			change.reset_size()
+			# 收支跟随总量末位，整组居中，长数字一起缩放。
+			change.position = Vector2(value.size.x + 4, (value.size.y - change.size.y) * 0.5 + 5)
+			var numbers := value.get_parent() as Control
+			var span := change.position.x + change.size.x
+			var fit := minf(1.0, 74.0 / span)
+			numbers.scale = Vector2.ONE * fit
+			numbers.position = Vector2(84 - span * fit * 0.5, 22 - value.size.y * fit * 0.5)
+		var change_color := COL_INK_MUTED
+		if amount > 0:
+			change_color = Color("2d6e47")
+		elif amount < 0:
+			change_color = COL_CINNABAR
+		change.add_theme_color_override("font_color", change_color)
 	silver_val_lbl.add_theme_color_override("font_color", COL_CINNABAR if silver < 0.0 else COL_INK)
 
 	var net := _estimated_season_grain_prod() - _season_grain_need()
@@ -4296,7 +4968,6 @@ func _refresh_all_ui() -> void:
 	ledger_btn.tooltip_text = "查看季账、缺粮风险、订单调度与市场行情"
 	ledger_btn.reset_size()
 	var net_str := "+%d" % roundi(net) if net >= 0.0 else "%d" % roundi(net)
-	grain_val_lbl.text = str(roundi(grain))
 	var grain_summary := "仓廪充盈"
 	var grain_color := COL_INK
 	match grain_status:
@@ -4309,63 +4980,25 @@ func _refresh_all_ui() -> void:
 	grain_val_lbl.add_theme_color_override("font_color", grain_color)
 	grain_val_lbl.get_parent_control().tooltip_text = "粮食 · %s\n本季预计净变化 %s" % [grain_summary, net_str]
 
-	artisan_val_lbl.text = str(artisans)
+	artisan_val_lbl.text = str(totals.z)
 	artisan_val_lbl.get_parent_control().tooltip_text = "在籍匠人 %d\n已派工 %d / 可用 %d · 席位 %d" % [
 		artisans, assigned_artisans, _effective_artisans(), artisan_capacity,
 	]
 	var band := "上等" if court_exam >= 80.0 else ("称职" if court_exam >= 50.0 else "严督")
-	exam_val_lbl.text = str(roundi(court_exam))
+	exam_val_lbl.text = str(totals.w)
 	exam_val_lbl.get_parent_control().tooltip_text = "朝廷考成 · %s\n%s" % [band, _exam_buff_desc()]
 	exam_val_lbl.add_theme_color_override("font_color", Color("2d6e47") if court_exam >= 80.0 else (COL_CINNABAR if court_exam < 50.0 else COL_INK))
 
 	# ② 时间流逝盘
-	era_title_lbl.text = "%s · %d年 · 第%d季" % [String(era["short"]), cur_year, season_count]
-	season_bar.value = clampf(season_timer / SEASON_SECONDS * 100.0, 0.0, 100.0)
-	for k in speed_btns:
-		var ks := String(k)
-		var sb: Button = speed_btns[k]
-		var on: bool = (ks == "pause" and paused) or (not paused and ks == "1x" and time_speed == 1.0) or (not paused and ks == "2x" and time_speed == 2.0)
-		sb.add_theme_stylebox_override("normal", _style_box(COL_TEAL if on else COL_PAPER_DEEP, COL_TEAL if on else COL_BORDER, 1, 5, 6, 3))
-		sb.add_theme_color_override("font_color", COL_IVORY if on else COL_INK)
-	for ei in range(era_jump_btns.size()):
-		var eb := era_jump_btns[ei]
-		var on := ei == era_index
-		eb.add_theme_stylebox_override("normal", _style_box(COL_GOLD if on else COL_PAPER_DEEP, COL_GOLD if on else COL_BORDER, 1, 12, 4, 2))
-		eb.add_theme_color_override("font_color", COL_IVORY if on else COL_INK)
+	era_title_lbl.text = String(era["short"])
+	calendar_year_lbl.text = "%d年" % cur_year
+	calendar_season_lbl.text = ["春", "夏", "秋", "冬"][(season_count - 1) % 4]
+	_sync_speed_button()
+	era_forward.disabled = game_over or era_index + 1 >= ERAS.size()
+	era_forward.self_modulate = Color(1, 1, 1, 0.45) if era_forward.disabled else Color.WHITE
+	era_forward.tooltip_text = "已是最后一个时代" if era_forward.disabled else "进入%s" % ERAS[era_index + 1]["short"]
 
-	# ③ 朱批双敕令条
-	if court_fabric_btn != null:
-		court_fabric_btn.text = "布料已交" if court_fabric_done else "布料敕令"
-		court_fabric_btn.disabled = court_fabric_done
-		court_fabric_btn.tooltip_text = String(court_fabric_order.get("desc", ""))
-	var total_dur := float(court_order.get("duration", 270.0))
-	var ratio := clampf(court_remaining / maxf(1.0, total_dur), 0.0, 1.0)
-	court_bar.value = ratio * 100.0
-	if court_done:
-		court_title_lbl.text = "已落印交旨 · " + String(court_order.get("title", ""))
-		court_action_btn.text = "成衣已交"
-		court_action_btn.disabled = true
-	elif court_failed:
-		court_title_lbl.text = "本幕敕令已逾期 · " + String(court_order.get("title", ""))
-		court_action_btn.text = "已逾期"
-		court_action_btn.disabled = true
-	else:
-		court_title_lbl.text = "%s   [剩 %d 秒]" % [String(court_order.get("title", "")), roundi(court_remaining)]
-		court_action_btn.text = "成衣敕令"
-		court_action_btn.tooltip_text = String(court_order.desc)
-		court_action_btn.disabled = false
-		var urgent := ratio <= 0.25
-		var pulse_border := Color("d43928") if (urgent and int(Time.get_ticks_msec() / 350) % 2 == 0) else COL_CINNABAR
-		court_panel.add_theme_stylebox_override("panel", _style_box(Color("fbf4e4f2"), pulse_border, 3 if urgent else 2, 8, 10, 7, true))
-
-	for pair in [[court_fabric_order, court_fabric_btn], [court_order, court_action_btn]]:
-		var job := _job_for(pair[0])
-		if not job.is_empty():
-			var stage: Dictionary = job.stages[0]
-			var status := _job_status(job)
-			var label := "布" if job.result.is_fabric_order else "衣"
-			pair[1].text = label + ("·停工" if status.begins_with("停工") else ("·排队" if status.ends_with("排队中") else " %d/%d" % [floori(job.elapsed / stage.seconds), stage.qty]))
-			pair[1].tooltip_text = status + " · 点击查看排产单"
+	_refresh_court_ui()
 
 	# ④ 建筑坞分类高亮与提示
 	for cid in cat_btns:
@@ -4376,7 +5009,9 @@ func _refresh_all_ui() -> void:
 	demolish_tab_btn.add_theme_stylebox_override("normal", _style_box(COL_CINNABAR if demolish_mode else COL_PAPER, COL_CINNABAR if demolish_mode else COL_BORDER, 1, 6, 8, 4))
 	demolish_tab_btn.add_theme_color_override("font_color", COL_IVORY if demolish_mode else COL_CINNABAR)
 
-	if demolish_mode:
+	if prologue != null and build_window.visible:
+		dock_desc_lbl.text = "序章中仅可浏览，关闭窗口后继续教学"
+	elif demolish_mode:
 		dock_desc_lbl.text = "点击拆除建筑或路段 · 付费建筑返还 50%"
 	else:
 		var cur_spec: Dictionary = building_specs_by_id.get(selected_build_id, {})

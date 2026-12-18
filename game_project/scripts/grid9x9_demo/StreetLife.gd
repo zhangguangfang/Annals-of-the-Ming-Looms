@@ -32,19 +32,24 @@ func setup(owner_game, hud: Control) -> void:
 	add_child(scenery)
 	add_child(tribute)
 	button = Button.new()
-	button.position = Vector2(14, 122)
+	# 资源底图上下有透明留白，对齐可见边框。
+	button.position = Vector2(590, 13)
+	button.custom_minimum_size = Vector2(158, 58)
+	button.clip_text = true
+	button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	button.focus_mode = Control.FOCUS_NONE
 	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	button.add_theme_font_override("font",game.font_serif)
 	button.add_theme_font_size_override("font_size",16)
 	button.add_theme_color_override("font_color",Color("ffeec9"))
 	button.add_theme_color_override("font_hover_color",Color.WHITE)
+	button.add_theme_color_override("font_disabled_color",game.COL_INK)
+	button.add_theme_stylebox_override("disabled",game._style_box(game.COL_PAPER,Color("bb936a"),1,8,6,3))
 	for state in ["normal","hover","pressed"]:
-		button.add_theme_stylebox_override(state, game._style_box(Color("204e49ee") if state=="normal" else Color("803728"),Color("c49852"),1,4,12,7))
+		button.add_theme_stylebox_override(state, game._style_box(Color("204e49ee") if state=="normal" else Color("803728"),Color("c49852"),1,8,6,3))
 	button.pressed.connect(toggle_view)
 	hud.add_child(button)
-	button.hide()
-	refresh()
+	update_button()
 
 
 func materials_for(sel: Dictionary) -> Array:
@@ -124,7 +129,7 @@ func dye_market() -> Dictionary:
 	return {current.dye:fever}
 
 
-func refresh() -> void:
+func _update_stage() -> void:
 	var shops := 0
 	for cell in game.occupied:
 		var rec: Dictionary = game.occupied[cell]
@@ -141,6 +146,10 @@ func refresh() -> void:
 	if court_count >= 2 and sales >= 4 and shops >= 5:
 		level = 4
 	stage = maxi(stage,level)
+
+
+func refresh() -> void:
+	_update_stage()
 	for person in game.residents:
 		if person == game.editing_resident:
 			continue
@@ -158,7 +167,8 @@ func update_button() -> void:
 	elif preferred:
 		target = preferred.display_name + " · " + current.dye_label
 	if not target.is_empty():
-		note += "   |   " + target + ("   回城" if following else "   近观")
+		note += "\n" + ("回城 · " if following else "近观 · ") + target
+	button.add_theme_font_size_override("font_size", 14 if not target.is_empty() else 18)
 	button.text = note
 	button.reset_size()
 	button.disabled = target.is_empty()
@@ -167,11 +177,16 @@ func update_button() -> void:
 		tip = "%s穿上了你裁的%s，%s。" % [preferred.display_name,current.form_label,current.pattern_label]
 		if not dye_market().is_empty():
 			tip += "\n%s走俏，排产补购同色染料每份加 %d 两，余 %d 季。" % [current.dye_label,fever,expires-game.season_count]
-	button.tooltip_text = tip
+	button.tooltip_text = tip if target.is_empty() else target + "\n" + tip
 
 
 func tick(dt: float) -> void:
-	button.visible = not game.prologue and not game.game_over and not game._modal_blocking()
+	button.visible = not game.game_over and not game._modal_blocking()
+	if game.prologue and button.visible:
+		var previous_stage := stage
+		_update_stage()
+		if previous_stage != stage:
+			update_button()
 	if game.prologue or game.game_over:
 		if following:
 			stop_view()

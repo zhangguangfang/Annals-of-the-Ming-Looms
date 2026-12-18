@@ -549,7 +549,7 @@ func _build_garments_section() -> void:
 	_add_section_header("四 · 已制成衣柜与交付图录", "本局已落印交付之官造匹料、官造成衣与民间定制（共 %d 批）" % _garment_stock.size())
 	if _garment_stock.is_empty():
 		var empty := Label.new()
-		empty.text = "尚未落印交付任何官造匹料或成衣。前往顶部敕令或右侧民单完成首笔落印后，成品样图将自动归档陈列于此。"
+		empty.text = "尚未交付匹料或成衣。点击敕令或前往绸缎市集接取民单，交付后成品样图将自动归档于此。"
 		empty.add_theme_font_override("font", _body_font)
 		empty.add_theme_font_size_override("font_size", 15)
 		empty.add_theme_color_override("font_color", COL_SUBINK)
