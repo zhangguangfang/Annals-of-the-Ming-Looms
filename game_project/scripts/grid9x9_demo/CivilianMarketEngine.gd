@@ -127,9 +127,9 @@ const TRENDS := [
 		"group_bonus": {"merchant": 1.26, "lady": 1.16},
 	},
 	{
-		"id": "wartime_thrift",
-		"name": "边警戒严 · 尚武崇俭",
-		"desc": "京师战事吃紧，坊间崇尚简朴耐穿，奢华丝锦溢价回落（-18%），军户与棉麻更受青睐。",
+		"id": "hongzhi_thrift",
+		"name": "弘治新风 · 务本崇俭",
+		"desc": "朝廷倡行节俭，坊间崇尚简朴耐穿，奢华丝锦溢价回落（-18%），军户与棉麻更受青睐。",
 		"fav_forms": ["military_padded", "winter_cotton_ao", "farmer_duanhe", "military_yesa"],
 		"fav_dyes": ["black", "brown", "plain"],
 		"fav_patterns": ["plain", "sea_cliff"],

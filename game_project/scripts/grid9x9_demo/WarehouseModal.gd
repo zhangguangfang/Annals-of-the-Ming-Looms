@@ -546,7 +546,7 @@ func _build_ornaments_section() -> void:
 
 
 func _build_garments_section() -> void:
-	_add_section_header("四 · 已制成衣柜与交付图录", "本局已落印交付之官造匹料、官造成衣与民间定制（共 %d 件）" % _garment_stock.size())
+	_add_section_header("四 · 已制成衣柜与交付图录", "本局已落印交付之官造匹料、官造成衣与民间定制（共 %d 批）" % _garment_stock.size())
 	if _garment_stock.is_empty():
 		var empty := Label.new()
 		empty.text = "尚未落印交付任何官造匹料或成衣。前往顶部敕令或右侧民单完成首笔落印后，成品样图将自动归档陈列于此。"
@@ -605,7 +605,8 @@ func _build_garments_section() -> void:
 		vb.add_child(ftags)
 
 		var pl := Label.new()
-		pl.text = "品质 %d  ·  %d 两" % [int(g.get("quality", 70)), int(g.get("payout", 0))]
+		pl.text = "%d%s · 品%d · %d两" % [int(g.get("qty", 1)), "匹" if is_fab else "件", int(g.get("quality", 70)), int(g.get("payout", 0))]
+		pl.tooltip_text = "排产支出 %d 两（补料与赶工）" % int(g.get("cost", 0))
 		pl.add_theme_font_override("font", _body_font)
 		pl.add_theme_font_size_override("font_size", 13)
 		pl.add_theme_color_override("font_color", COL_CINNABAR)

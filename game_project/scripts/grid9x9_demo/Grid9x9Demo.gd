@@ -109,31 +109,31 @@ const ERAS := [
 		],
 	},
 	{
-		"id": "jingtai", "name": "第二幕 · 景泰风云 · 礼兵济急", "short": "景泰",
-		"year_start": 1449, "year_end": 1457, "duration": 360.0,
-		"grain_price": 5.0,
+		"id": "hongzhi", "name": "第二幕 · 弘治中兴 · 务本崇俭", "short": "弘治",
+		"year_start": 1488, "year_end": 1505, "duration": 360.0,
+		"grain_price": 3.0,
 		"court_fabric_order": {
-			"kind": "court", "order_type": "fabric", "id": "court_fabric_jingtai",
-			"title": "景泰军需 · 古褐平纹麻布",
-			"desc": "【官府布料敕令】京营急需耐污军用麻布！须按规制：麻 · 绢 · 无提花 · 褐色 · 无绣花（麻仅限绢织无提花），品质 ≥ 60！",
+			"kind": "court", "order_type": "fabric", "id": "court_fabric_hongzhi",
+			"title": "弘治赈济 · 古褐平纹麻布",
+			"desc": "【官府布料敕令】赈济灾户，征耐用麻布！须按规制：麻 · 绢 · 无提花 · 褐色 · 无绣花（麻仅限绢织无提花），品质 ≥ 60！",
 			"req_fabric_spec": {"material": "ramie", "weave": "juan", "jacquard": "none", "dye": "brown", "embroidery": "none"},
 			"batch_qty": 18, "quality_min": 60.0, "payout": 55.0, "exam_gain": 10.0,
 		},
 		"court_order": {
-			"kind": "court", "order_type": "garment", "id": "court_jingtai",
-			"title": "京师保卫 · 武官玄绯虎豹曳撒（军礼急造）",
-			"desc": "【官府成衣敕令】布料：丝·罗·海水江崖纹·玄·无；版型：长袍·武官曳撒；配虎豹补，品质 ≥ 75！（战时市集粮价涨至 5 两/份）",
+			"kind": "court", "order_type": "garment", "id": "court_hongzhi",
+			"title": "弘治校阅 · 武官玄色虎豹曳撒",
+			"desc": "【官府成衣敕令】布料：丝·罗·海水江崖纹·玄·无；版型：长袍·武官曳撒；配虎豹补，品质 ≥ 75！",
 			"req_fabric_spec": {"material": "silk", "weave": "luo", "jacquard": "sea_cliff", "dye": "black", "embroidery": "none"},
 			"req_form_category": "robe",
 			"req_form": "military_yesa", "req_fabrics": ["robe_fabric", "gold_brocade"],
 			"req_dye": "black", "req_badge": "military", "req_gold": false, "quality_min": 75.0,
 			"batch_qty": 16, "duration": 240.0, "payout": 115.0, "exam_gain": 15.0,
-			"fail_title": "【京营误期 · 御史弹劾】",
+			"fail_title": "【校阅误期 · 御史弹劾】",
 			"fail_silver": 35.0, "fail_exam": 30.0, "fail_debuff_seasons": 1, "fail_conscript": true,
 		},
 		"abilities": [
 			{"id": "rush_shift", "label": "急造班次", "desc": "苎麻田、桑园与织作坊产速 +30%"},
-			{"id": "military_farm", "label": "军屯稳粮", "desc": "良田磨坊产粮 +25%，品质 +8"},
+			{"id": "military_farm", "label": "劝农稳粮", "desc": "良田磨坊产粮 +25%，品质 +8"},
 		],
 	},
 	{
@@ -274,7 +274,7 @@ var strike_debuff_seasons := 0
 var order_fail_debuff_seasons := 0
 var conscripted_artisans := 0
 var conscript_seasons := 0
-var jingtai_refugee_triggered := false
+var hongzhi_refugee_triggered := false
 var market_penalty_seasons := 0
 
 # 订单、风尚、历史急单与时代目标
@@ -285,6 +285,11 @@ var court_remaining := 270.0
 var court_done := false
 var court_failed := false
 var court_urgent_played := false
+const BatchPlan := preload("res://scripts/grid9x9_demo/BatchPlan.gd")
+var production_queue: Array[Dictionary] = []
+var batch_serial := 0
+var funded_phase := 1
+var wanli_funded := false
 var civilian_orders: Array[Dictionary] = []
 var civilian_sold_count := 0
 var civilian_overdue_count := 0
@@ -1083,15 +1088,15 @@ func _process(delta: float) -> void:
 		if toast_timer <= 0.0 and toast_panel:
 			toast_panel.visible = false
 
-	if paused or game_over:
+	if paused or game_over or desk_modal.visible:
 		return
 
 	var dt := delta * time_speed
-	era_elapsed += dt
 	season_timer += dt
 
 	_process_construction(dt)
 	_process_production(dt)
+	era_elapsed += dt
 	_process_court_timer(dt)
 	_process_civilian_timers(dt)
 	_check_phase_progression()
@@ -1847,6 +1852,7 @@ func _global_speed_mult() -> float:
 
 func _process_production(dt: float) -> void:
 	var global_mult := _global_speed_mult()
+	_work_batch("office", dt, global_mult)
 	for cell in occupied:
 		var rec: Dictionary = occupied[cell]
 		var b_id := String(rec["id"])
@@ -1877,6 +1883,8 @@ func _process_production(dt: float) -> void:
 			"loom":
 				if unlocked_abilities.has("rush_shift"): local_mult *= 1.30
 
+		if _work_batch(b_id, dt, local_mult):
+			continue
 		rec["progress"] = float(rec["progress"]) + dt * local_mult
 		if float(rec["progress"]) >= cycle:
 			rec["progress"] = fmod(float(rec["progress"]), cycle)
@@ -1902,7 +1910,6 @@ func _produce_cycle(b_id: String, has_water: bool) -> void:
 				base_quality = maxf(base_quality, minf(100.0, 60.0 + 15.0 + (15.0 if has_water else 0.0)))
 		"dye_workshop":
 			if int(inv["plain_cloth"]) >= 1 and int(inv["plant_dye"]) >= 1:
-				inv["plain_cloth"] = int(inv["plain_cloth"]) - 1
 				inv["plant_dye"] = int(inv["plant_dye"]) - 1
 				_consume_fabric_stock({}, "plain_cloth")
 				var dye_cycle: String = ["blue", "green", "brown", "crimson", "deep_purple"][season_count % 5]
@@ -2042,9 +2049,9 @@ func _settle_season() -> void:
 		_rotate_market_trend()
 
 	if not (modal_host and modal_host.visible):
-		if era_index == 1 and not jingtai_refugee_triggered and era_elapsed >= 55.0:
-			jingtai_refugee_triggered = true
-			_trigger_jingtai_refugee_event()
+		if era_index == 1 and not hongzhi_refugee_triggered and era_elapsed >= 55.0:
+			hongzhi_refugee_triggered = true
+			_trigger_hongzhi_refugee_event()
 		elif grain_status != "famine":
 			_maybe_trigger_historical_event()
 
@@ -2055,7 +2062,7 @@ func _settle_season() -> void:
 func _rotate_market_trend() -> void:
 	var pool: Array[String] = ["jiangnan_poetry", "bitter_winter", "canal_merchants"]
 	if era_index == 1:
-		pool = ["wartime_thrift", "bitter_winter", "canal_merchants"]
+		pool = ["hongzhi_thrift", "bitter_winter", "canal_merchants"]
 	elif era_index == 2:
 		pool = ["canal_merchants", "jiangnan_poetry", "bitter_winter"]
 	var next_id := pool[(season_count + era_index) % pool.size()]
@@ -2244,11 +2251,18 @@ func _check_phase_progression() -> void:
 		target = 4
 	if target > current_phase:
 		current_phase = target
+		var grant := 0
+		while funded_phase < target:
+			funded_phase += 1
+			grant += 50 if funded_phase == 2 else 80
+		silver += grant
 		_rebuild_dock_cards()
-		_toast("工艺进阶！解锁第 %d 阶作坊与原料。" % current_phase, COL_GOLD)
+		_toast("解锁第 %d 阶工艺，拨付工料银 %d 两。可在敕令中定样排产。" % [current_phase, grant], COL_GOLD)
 
 
 func _enter_era(idx: int, show_popup: bool) -> void:
+	_cancel_batch(court_order)
+	_cancel_batch(court_fabric_order)
 	era_index = clampi(idx, 0, ERAS.size() - 1)
 	era_elapsed = 0.0
 	era_desertions = 0
@@ -2256,6 +2270,9 @@ func _enter_era(idx: int, show_popup: bool) -> void:
 	current_phase = 1 if era_index == 0 else (3 if era_index == 1 else 4)
 	if era_index == 2:
 		base_quality = maxf(base_quality, 68.0)
+		if not wanli_funded:
+			wanli_funded = true
+			inv.gold_thread += 15
 
 	court_order = (era["court_order"] as Dictionary).duplicate(true)
 	court_fabric_order = (era["court_fabric_order"] as Dictionary).duplicate(true)
@@ -2265,7 +2282,7 @@ func _enter_era(idx: int, show_popup: bool) -> void:
 	court_done = false
 	court_failed = false
 	court_urgent_played = false
-	active_trend_id = "jiangnan_poetry" if era_index == 0 else ("wartime_thrift" if era_index == 1 else "canal_merchants")
+	active_trend_id = "jiangnan_poetry" if era_index == 0 else ("hongzhi_thrift" if era_index == 1 else "canal_merchants")
 	trend_seasons_left = 2
 	_refresh_civilian_orders()
 	_rebuild_dock_cards()
@@ -2276,9 +2293,9 @@ func _enter_era(idx: int, show_popup: bool) -> void:
 			0:
 				msg = "迁都北平，重定汉官衣冠礼制。先开河道建【稻麦良田 + 水力磨坊】稳住粮仓，再起【匠户四合院】扩充人手，备战永乐双敕令！"
 			1:
-				msg = "【土木堡急报 · 于谦督防京师】\n京师戒严，市集应急粮价暴涨至 5 两/份！朝廷急颁军需麻布与武官曳撒双敕令，务必守住粮仓防止匠人出逃！"
+				msg = "【弘治中兴 · 务本崇俭】\n江南水患，朝廷命织古褐麻布赈济灾户，另备玄色虎豹曳撒供校阅。请兼顾农桑与岁造。"
 			2:
-				msg = "【张居正考成法 · 大典御用】\n解锁第 4 阶「金线」与「2级花楼提花坊（双人协同）」，质量门槛升至 80 分！善用民间华服高溢价赚银养匠，完成深紫御锦与一品织金朝服！"
+				msg = "【张居正考成法 · 大典御用】\n内府拨金线 15 份。解锁第 4 阶「金线」与「2级花楼提花坊（双人协同）」，质量门槛升至 80 分！善用民间华服高溢价赚银养匠，完成深紫御锦与一品织金朝服！"
 		_show_event_modal("时代更替 · " + String(era["name"]), msg, [{"label": "遵旨领命", "cb": func() -> void: pass}], COL_GOLD)
 
 	_refresh_all_ui()
@@ -2297,6 +2314,7 @@ func _process_court_timer(dt: float) -> void:
 
 
 func _trigger_court_failure() -> void:
+	_cancel_batch(court_order)
 	court_failed = true
 	var fine := float(court_order.get("fail_silver", 25.0))
 	var exam_loss := float(court_order.get("fail_exam", 20.0))
@@ -2320,10 +2338,10 @@ func _trigger_court_failure() -> void:
 		_finish_game("【考成失期 · 罢官去职】\n朝廷敕令误期且考成跌破红线，朝廷下旨革去织造督理之职！")
 
 
-func _trigger_jingtai_refugee_event() -> void:
+func _trigger_hongzhi_refugee_event() -> void:
 	_show_event_modal(
-		"【景泰仁政抉择 · 流民求活】",
-		"土木堡战事爆发，大批织工流民逃至京师织造局门外求活。\n若开仓赈济，可得宝贵人手，但此后每季口粮消耗也将大增：",
+		"【弘治仁政抉择 · 流民求活】",
+		"邻县河水漫堤，受灾织户携家眷来到松汀求助。\n若开仓赈济，可得宝贵人手，但此后每季口粮消耗也将大增：",
 		[
 			{
 				"label": "开仓赈济（-15 粮、-10 两 → 匠人 +2、席位 +2、考成 +10）",
@@ -2365,7 +2383,7 @@ func _process_civilian_timers(dt: float) -> void:
 		var ord: Dictionary = civilian_orders[i]
 		var rem := float(ord.get("remaining", float(ord.get("duration", 95.0)))) - dt
 		ord["remaining"] = rem
-		if rem <= 20.0 and not bool(ord.get("_urgent_notified", false)):
+		if rem <= 20.0 and (ord.get("urgent", false) or not _job_for(ord).is_empty()) and not bool(ord.get("_urgent_notified", false)):
 			ord["_urgent_notified"] = true
 			_toast("【民单临期】「%s」仅剩不足 20 秒，逾期将赔付违约银！" % String(ord["title"]), Color("9c5d18"))
 		if rem <= 0.0:
@@ -2374,6 +2392,10 @@ func _process_civilian_timers(dt: float) -> void:
 		expired_indices.reverse()
 		for idx in expired_indices:
 			var lost_ord: Dictionary = civilian_orders[idx]
+			if not bool(lost_ord.get("urgent", false)) and _job_for(lost_ord).is_empty():
+				civilian_orders.remove_at(idx)
+				continue
+			_cancel_batch(lost_ord)
 			var fine := float(lost_ord.get("penalty_silver", 10.0))
 			silver -= fine
 			civilian_overdue_count += 1
@@ -2395,7 +2417,7 @@ func _refresh_civilian_orders() -> void:
 	for tpl in CIVILIAN_TEMPLATES:
 		if int(tpl["era_min"]) <= era_index:
 			eligible.append(tpl)
-	while civilian_orders.size() > slots and not bool(civilian_orders[civilian_orders.size() - 1].get("urgent", false)):
+	while civilian_orders.size() > slots and not civilian_orders.back().get("urgent", false) and _job_for(civilian_orders.back()).is_empty():
 		civilian_orders.pop_back()
 	var attempts := 0
 	while civilian_orders.size() < slots and attempts < 24:
@@ -2418,8 +2440,7 @@ func _open_court_fabric_desk() -> void:
 	if court_fabric_done:
 		_toast("本幕官府布料敕令已验讫落印！", COL_TEAL)
 		return
-	var bonus_q := 8.0 if unlocked_abilities.has("military_farm") else 0.0
-	desk_modal.call("open_for_order", court_fabric_order, inv, minf(100.0, base_quality + bonus_q), era_index, 1.0)
+	_open_batch_desk(court_fabric_order)
 
 
 func _open_court_desk() -> void:
@@ -2429,50 +2450,206 @@ func _open_court_desk() -> void:
 	if court_failed:
 		_toast("本幕敕令已逾期受罚，请推进至下幕。", COL_CINNABAR)
 		return
-	var bonus_q := 8.0 if unlocked_abilities.has("military_farm") else 0.0
-	desk_modal.call("open_for_order", court_order, inv, minf(100.0, base_quality + bonus_q), era_index, 1.0)
+	_open_batch_desk(court_order)
 
 
 func _open_civilian_desk(order_idx: int) -> void:
 	if order_idx < 0 or order_idx >= civilian_orders.size():
 		return
 	var civ_bonus := 1.25 if unlocked_abilities.has("official_civil") else 1.0
-	var bonus_q := 8.0 if unlocked_abilities.has("military_farm") else 0.0
-	var ord := civilian_orders[order_idx].duplicate(true)
-	ord["_slot_idx"] = order_idx
-	ord["trend_id"] = active_trend_id
-	ord["exam_civil_mult"] = _exam_civil_payout_mult()
-	desk_modal.call("open_for_order", ord, inv, minf(100.0, base_quality + bonus_q), era_index, civ_bonus)
+	_open_batch_desk(civilian_orders[order_idx], civ_bonus)
+
+
+func _job_for(order: Dictionary) -> Dictionary:
+	for job in production_queue:
+		if is_same(job.order, order):
+			return job
+	return {}
+
+
+func _open_batch_desk(order: Dictionary, bonus: float = 1.0) -> void:
+	var job := _job_for(order)
+	if not job.is_empty():
+		_show_event_modal(String(order.title), _job_status(job) + "\n" + _plan_text(job),
+			[{"label": "继续生产", "cb": func(): pass}], COL_TEAL)
+		return
+	batch_serial += 1
+	order["_batch_id"] = batch_serial
+	var draft := order.duplicate(true)
+	draft["trend_id"] = active_trend_id
+	draft["exam_civil_mult"] = _exam_civil_payout_mult()
+	var stock := inv.duplicate()
+	stock["_stock"] = fabric_stock
+	var quality := base_quality + (8.0 if unlocked_abilities.has("military_farm") else 0.0)
+	desk_modal.call("open_for_order", draft, stock, minf(100.0, quality), era_index, bonus)
+
+
+func _live_order(result: Dictionary) -> Dictionary:
+	var serial := int(result.order.get("_batch_id", -1))
+	if serial < 0 or game_over:
+		return {}
+	var orders: Array = civilian_orders.duplicate()
+	if not court_done and not court_failed:
+		orders.append(court_order)
+	if not court_fabric_done:
+		orders.append(court_fabric_order)
+	for order in orders:
+		if int(order.get("_batch_id", -1)) == serial and _job_for(order).is_empty():
+			return order
+	return {}
+
+
+func _staffed(shop: String) -> int:
+	if shop == "office":
+		return 1
+	var count := 0
+	for cell in occupied:
+		var rec: Dictionary = occupied[cell]
+		if rec.origin == cell and rec.id == shop and rec.get("active", false):
+			count += 1
+	return count
+
+
+func _shop_name(shop: String) -> String:
+	return "织造署验布" if shop == "office" else String(building_specs_by_id[shop].label)
+
+
+func _blocker(plan: Dictionary) -> String:
+	var spec: Dictionary = plan.result.selection.fabric_spec
+	if spec.material == "silk" and current_phase < 3:
+		return "生丝工艺待第三阶开放（永乐开局后 120 秒）"
+	if (spec.weave == "jin" or plan.result.selection.gold) and current_phase < 4:
+		return "织金工艺待万历开放"
+	for stage in plan.stages:
+		if _staffed(stage.shop) == 0:
+			return "请建造并配足工匠：" + _shop_name(stage.shop)
+	if plan.cost > 0 and silver < plan.cost:
+		return "库银不足，还缺 %d 两" % ceili(plan.cost - silver)
+	return ""
+
+
+func _materials_text(items: Dictionary) -> String:
+	var parts := PackedStringArray()
+	for key in items:
+		parts.append("%s×%d" % [RES_NAMES[key], items[key]])
+	return "无" if parts.is_empty() else "、".join(parts)
+
+
+func _plan_text(plan: Dictionary) -> String:
+	var result: Dictionary = plan.result
+	var route := PackedStringArray()
+	var seconds := 0.0
+	for stage in plan.stages:
+		route.append(_shop_name(stage.shop))
+		seconds += float(stage.qty) * float(stage.seconds) / maxi(1, _staffed(stage.shop))
+	var unit := "匹" if result.is_fabric_order else "件"
+	return ("%s · %d%s · 品质 %d\n%s\n" +
+		"同款现货 %d 匹，另织 %d 匹，另绣 %d 枚补子\n" +
+		"库料：%s\n补购：%s\n" +
+		"支出 %d 两（含赶工 %d 两） · 预计收入 %d 两\n" +
+		"%s · 纯工时约 %d 秒（不含排队）") % [
+		BatchPlan.MODES[result.mode], plan.qty, unit, roundi(result.quality), result.selection.fabric_tags,
+		plan.ready, plan.weave, plan.sew, _materials_text(plan.take), _materials_text(plan.buy),
+		plan.cost, plan.fee, roundi(result.payout), " → ".join(route), ceili(seconds / _global_speed_mult())]
+
+
 
 
 func _on_desk_submitted(result: Dictionary) -> void:
-	var sel: Dictionary = result["selection"]
-	var fabric_key := String(sel["fabric"])
-	inv[fabric_key] = maxi(0, int(inv.get(fabric_key, 0)) - 1)
-	_consume_fabric_stock(sel.get("fabric_spec", {}), fabric_key)
-	var badge_key := String(sel["badge_inv_key"])
-	if not badge_key.is_empty():
-		inv[badge_key] = maxi(0, int(inv.get(badge_key, 0)) - 1)
-	if bool(sel["gold"]):
-		inv["gold_thread"] = maxi(0, int(inv.get("gold_thread", 0)) - 1)
+	var order := _live_order(result)
+	if order.is_empty():
+		return
+	var plan := BatchPlan.quote(result, fabric_stock, inv)
+	plan.result = result
+	var issue := _blocker(plan)
+	var actions := []
+	if issue.is_empty():
+		actions.append({"label": "确认扣料并排产", "cb": func(): _start_batch(result)})
+	actions.append({"label": "暂不排产", "cb": func(): pass})
+	var limit := float(ERAS[era_index].duration) - era_elapsed
+	if not result.is_fabric_order:
+		limit = minf(limit, court_remaining)
+	if not result.is_court:
+		limit = float(order.remaining)
+	var note := "剩余 %d 秒，确认即扣料，完工自动交付。误期不退工料。" % ceili(limit)
+	if not production_queue.is_empty():
+		note += " 当前在制 %d 批。" % production_queue.size()
+	_show_event_modal("排产核算 · " + String(order.title), _plan_text(plan) + "\n" + note + "\n" + issue, actions, COL_TEAL)
 
+
+func _start_batch(result: Dictionary) -> void:
+	var order := _live_order(result)
+	if order.is_empty():
+		return
+	var plan := BatchPlan.quote(result, fabric_stock, inv)
+	plan.result = result
+	if not _blocker(plan).is_empty():
+		return
+	plan.order = order
+	for i in range(plan.ready):
+		_consume_fabric_stock(result.selection.fabric_spec, "")
+	for key in plan.take:
+		inv[key] -= plan.take[key]
+	silver -= plan.cost
+	production_queue.append(plan)
+	_toast("已排产 · " + _job_status(plan), COL_TEAL)
+
+
+func _job_status(job: Dictionary) -> String:
+	var stage: Dictionary = job.stages[0]
+	var shop := String(stage.shop)
+	if _staffed(shop) == 0:
+		return "停工 · 请恢复" + _shop_name(shop) + "人手"
+	for other in production_queue:
+		if is_same(other, job):
+			break
+		if other.stages[0].shop == shop:
+			return _shop_name(shop) + "排队中"
+	return "%s %d/%d" % [_shop_name(shop), floori(job.elapsed / stage.seconds), stage.qty]
+
+
+func _cancel_batch(order: Dictionary) -> void:
+	var job := _job_for(order)
+	if not job.is_empty():
+		production_queue.erase(job)
+
+
+# Each staffed building contributes its own work time to the oldest
+# matching stage. The same time cannot also produce idle stock.
+func _work_batch(shop: String, dt: float, speed: float) -> bool:
+	for job in production_queue:
+		var stage: Dictionary = job.stages[0]
+		if stage.shop != shop:
+			continue
+		var limit := float(ERAS[era_index].duration) - era_elapsed
+		if not job.result.is_court:
+			limit = float(job.order.remaining)
+		elif not job.result.is_fabric_order:
+			limit = minf(limit, court_remaining)
+		job.elapsed += clampf(limit, 0.0, dt) * speed
+		if job.elapsed >= stage.qty * stage.seconds:
+			job.stages.pop_front()
+			job.elapsed = 0.0
+			if job.stages.is_empty():
+				production_queue.erase(job)
+				_deliver_batch(job)
+		return true
+	return false
+
+
+func _deliver_batch(job: Dictionary) -> void:
+	var result: Dictionary = job.result
+	var sel: Dictionary = result.selection
 	var payout := float(result["payout"])
 	var qual := float(result["quality"])
-	garment_stock.push_front({
-		"order_type": String(sel.get("order_type", "garment")),
-		"title": String((result.get("order", {}) as Dictionary).get("title", sel.get("form_label", "成品"))),
-		"costume_id": String(sel.get("costume_id", "costume_daopao")),
-		"fabric_spec": (sel.get("fabric_spec", FabricSpec.default_spec()) as Dictionary).duplicate(true),
-		"fabric_tags": String(sel.get("fabric_tags", "")),
-		"quality": roundi(qual),
-		"payout": roundi(payout),
-	})
+	_archive_delivery(result, job)
 	if bool(result["is_court"]) and bool(result.get("is_fabric_order", false)):
 		court_fabric_done = true
 		var mult := _exam_court_payout_mult()
 		if unlocked_abilities.has("libu_praise"): mult += 0.20
 		var final_silver := roundf(payout * mult)
 		silver += final_silver
+		garment_stock[0].payout = roundi(final_silver)
 		var exam_gain := float(court_fabric_order.get("exam_gain", 10.0))
 		court_exam = minf(100.0, court_exam + exam_gain)
 		crafted_gallery.append("【官造布料】%s（%s，品质 %d）" % [String(court_fabric_order["title"]), String(sel.get("fabric_tags", "")), roundi(qual)])
@@ -2483,6 +2660,7 @@ func _on_desk_submitted(result: Dictionary) -> void:
 		if unlocked_abilities.has("libu_praise"): mult += 0.20
 		var final_silver := roundf(payout * mult)
 		silver += final_silver
+		garment_stock[0].payout = roundi(final_silver)
 		var exam_gain := float(court_order.get("exam_gain", 15.0)) + (5.0 if qual >= float(court_order.get("quality_min", 70.0)) + 10.0 else 0.0)
 		court_exam = minf(100.0, court_exam + exam_gain)
 		crafted_gallery.append("【官造成衣】%s（品质 %d）" % [String(court_order["title"]), roundi(qual)])
@@ -2493,14 +2671,26 @@ func _on_desk_submitted(result: Dictionary) -> void:
 		if era_index == 2 and payout >= 45.0:
 			wanli_luxury_sold += 1
 		crafted_gallery.append("【民礼】%s·%s（售 %d 两）" % [String(sel.get("dye_label", "")), String(sel["form_label"]), roundi(payout)])
-		var slot := int((result["order"] as Dictionary).get("_slot_idx", -1))
-		if slot >= 0 and slot < civilian_orders.size():
-			civilian_orders.remove_at(slot)
+		civilian_orders.erase(job.order)
 		_refresh_civilian_orders()
 		_toast("民间礼服成交！获利银 +%d 两（品质 %d）。" % [roundi(payout), roundi(qual)], COL_TEAL)
 
 	_check_era_goals()
 	_refresh_all_ui()
+
+
+func _archive_delivery(result: Dictionary, job: Dictionary = {}) -> void:
+	var sel: Dictionary = result.selection
+	garment_stock.push_front({
+		"qty": job.get("qty", 1), "cost": job.get("cost", 0), "mode": result.get("mode", 0),
+		"order_type": String(sel.get("order_type", "garment")),
+		"title": String((result.get("order", {}) as Dictionary).get("title", sel.get("form_label", "成品"))),
+		"costume_id": String(sel.get("costume_id", "costume_daopao")),
+		"fabric_spec": (sel.get("fabric_spec", FabricSpec.default_spec()) as Dictionary).duplicate(true),
+		"fabric_tags": String(sel.get("fabric_tags", "")),
+		"quality": roundi(result.quality),
+		"payout": roundi(result.payout),
+	})
 
 
 func _on_desk_rejected(reason: String, penalty_exam: float) -> void:
@@ -2527,7 +2717,7 @@ func _check_era_goals() -> void:
 			if artisans >= 5 and era_desertions == 0: era_goals_done["y2"] = true
 			if court_done: era_goals_done["y3"] = true
 		1:
-			if era_desertions == 0 and season_count >= 2: era_goals_done["j1"] = true
+			if era_desertions == 0 and era_elapsed >= SEASON_SECONDS * 2: era_goals_done["j1"] = true
 			if court_done: era_goals_done["j2"] = true
 			if court_exam >= 60.0: era_goals_done["j3"] = true
 		2:
@@ -2846,7 +3036,7 @@ func _build_ui() -> void:
 	c_row.add_child(court_fabric_btn)
 
 	court_action_btn = Button.new()
-	court_action_btn.text = "成衣交旨"
+	court_action_btn.text = "成衣敕令"
 	court_action_btn.focus_mode = Control.FOCUS_NONE
 	court_action_btn.custom_minimum_size = Vector2(86, 32)
 	court_action_btn.add_theme_color_override("font_color", COL_IVORY)
@@ -2985,7 +3175,7 @@ func _build_ui() -> void:
 		["cotton", "棉花+2 · 4两", 4.0, 2],
 		["plant_dye", "染料+2 · 6两", 6.0, 2],
 		["silkworm", "蚕茧+2 · 10两", 10.0, 2],
-		["gold_thread", "金线+1 · 12两", 12.0, 1],
+		["gold_thread", "金线+1 · 4两", 4.0, 1],
 	]:
 		var mb := Button.new()
 		mb.text = String(item[1])
@@ -2999,7 +3189,7 @@ func _build_ui() -> void:
 	drawer_stack.add_child(tab_civilian)
 
 	var civ_tip := Label.new()
-	civ_tip.text = "承接正统民间礼服定制，以浮动溢价反哺官造："
+	civ_tip.text = "定样排产即接单，未接普通客帖到期免罚。"
 	civ_tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	civ_tip.add_theme_font_size_override("font_size", 12)
 	civ_tip.add_theme_color_override("font_color", COL_INK_MUTED)
@@ -3302,9 +3492,54 @@ func _rebuild_dock_cards() -> void:
 		dock_cards_row.add_child(btn)
 
 
+# Keep buttons alive between mouse down and mouse up while timers advance.
+func _refresh_civilian_buttons() -> void:
+	if civilian_box.get_child_count() == 0:
+		var panel := PanelContainer.new()
+		panel.add_theme_stylebox_override("panel", _style_box(Color("efe5cc"), COL_GOLD, 1, 6, 8, 5))
+		var label := Label.new()
+		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		label.add_theme_font_size_override("font_size", 11)
+		label.add_theme_color_override("font_color", COL_INK)
+		panel.add_child(label)
+		civilian_box.add_child(panel)
+	var trend := CivilianMarketEngine.get_trend(active_trend_id)
+	var info := civilian_box.get_child(0).get_child(0) as Label
+	info.text = "【风尚】%s\n%s\n【考成】%s" % [trend.name, trend.desc, _exam_buff_desc()]
+	while civilian_box.get_child_count() > civilian_orders.size() + 1:
+		var last := civilian_box.get_child(-1)
+		civilian_box.remove_child(last)
+		last.queue_free()
+	for i in range(civilian_orders.size()):
+		if civilian_box.get_child_count() == i + 1:
+			var button := Button.new()
+			button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+			button.focus_mode = Control.FOCUS_NONE
+			button.add_theme_font_size_override("font_size", 12)
+			button.pressed.connect(_open_civilian_desk.bind(i))
+			civilian_box.add_child(button)
+		var cb := civilian_box.get_child(i + 1) as Button
+		var ord := civilian_orders[i]
+		var rem_sec := maxi(0, ceili(ord.remaining))
+		var urgent := bool(ord.get("urgent", false))
+		var job := _job_for(ord)
+		var status := _job_status(job) if not job.is_empty() else CivilianMarketEngine.format_audience_summary(ord)
+		var terms := "逾期罚%d两" % roundi(ord.get("penalty_silver", 10.0)) if not job.is_empty() or urgent else "待接"
+		cb.text = "%s%s  [剩%ds]\n  %s · %s" % ["【急】" if urgent else "", ord.title, rem_sec, status, terms]
+		var warning := urgent or (rem_sec <= 25 and not job.is_empty())
+		if warning != cb.has_theme_stylebox_override("normal"):
+			if warning:
+				cb.add_theme_stylebox_override("normal", _style_box(Color("f7e4dd"), COL_CINNABAR, 1, 6, 8, 5))
+				cb.add_theme_color_override("font_color", COL_CINNABAR)
+			else:
+				cb.remove_theme_stylebox_override("normal")
+				cb.remove_theme_color_override("font_color")
+
+
 func _refresh_all_ui() -> void:
 	var era: Dictionary = ERAS[era_index]
-	var cur_year := int(lerpf(float(era["year_start"]), float(era["year_end"]), clampf(era_elapsed / float(era["duration"]), 0.0, 1.0)))
+	var years := int(era["year_end"]) - int(era["year_start"]) + 1
+	var cur_year := int(era["year_start"]) + mini(years - 1, floori(years * era_elapsed / float(era["duration"])))
 
 	# ① 资源与人口条
 	silver_val_lbl.text = str(roundi(silver))
@@ -3367,11 +3602,21 @@ func _refresh_all_ui() -> void:
 		court_action_btn.disabled = true
 	else:
 		court_title_lbl.text = "%s   [剩 %d 秒]" % [String(court_order.get("title", "")), roundi(court_remaining)]
-		court_action_btn.text = "成衣交旨"
+		court_action_btn.text = "成衣敕令"
+		court_action_btn.tooltip_text = String(court_order.desc)
 		court_action_btn.disabled = false
 		var urgent := ratio <= 0.25
 		var pulse_border := Color("d43928") if (urgent and int(Time.get_ticks_msec() / 350) % 2 == 0) else COL_CINNABAR
 		court_panel.add_theme_stylebox_override("panel", _style_box(Color("fbf4e4f2"), pulse_border, 3 if urgent else 2, 8, 10, 7, true))
+
+	for pair in [[court_fabric_order, court_fabric_btn], [court_order, court_action_btn]]:
+		var job := _job_for(pair[0])
+		if not job.is_empty():
+			var stage: Dictionary = job.stages[0]
+			var status := _job_status(job)
+			var label := "布" if job.result.is_fabric_order else "衣"
+			pair[1].text = label + ("·停工" if status.begins_with("停工") else ("·排队" if status.ends_with("排队中") else " %d/%d" % [floori(job.elapsed / stage.seconds), stage.qty]))
+			pair[1].tooltip_text = status + " · 点击查看排产单"
 
 	# ④ 建筑坞分类高亮与提示
 	for cid in cat_btns:
@@ -3401,35 +3646,7 @@ func _refresh_all_ui() -> void:
 		_refresh_inventory()
 	_refresh_warehouse_drawer_visual()
 
-	_clear_children(civilian_box)
-	var tr_info := CivilianMarketEngine.get_trend(active_trend_id)
-	var trend_panel := PanelContainer.new()
-	trend_panel.add_theme_stylebox_override("panel", _style_box(Color("efe5cc"), COL_GOLD, 1, 6, 8, 5))
-	var trend_lbl := Label.new()
-	trend_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	trend_lbl.add_theme_font_size_override("font_size", 11)
-	trend_lbl.add_theme_color_override("font_color", COL_INK)
-	trend_lbl.text = "【风尚】%s\n%s\n【考成】%s" % [String(tr_info["name"]), String(tr_info["desc"]), _exam_buff_desc()]
-	trend_panel.add_child(trend_lbl)
-	civilian_box.add_child(trend_panel)
-
-	for i in range(civilian_orders.size()):
-		var ord := civilian_orders[i]
-		var rem_sec := maxi(0, roundi(float(ord.get("remaining", float(ord.get("duration", 95.0))))))
-		var fine_val := roundi(float(ord.get("penalty_silver", 10.0)))
-		var aud_str := CivilianMarketEngine.format_audience_summary(ord)
-		var cb := Button.new()
-		cb.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		cb.focus_mode = Control.FOCUS_NONE
-		cb.add_theme_font_size_override("font_size", 12)
-		var tag := "【急】" if bool(ord.get("urgent", false)) else ""
-		cb.text = "%s%s  [剩%ds]\n  %s · 逾期罚%d两" % [tag, String(ord["title"]), rem_sec, aud_str, fine_val]
-		if rem_sec <= 25 or bool(ord.get("urgent", false)):
-			cb.add_theme_stylebox_override("normal", _style_box(Color("f7e4dd"), COL_CINNABAR, 1, 6, 8, 5))
-			cb.add_theme_color_override("font_color", COL_CINNABAR)
-		var idx := i
-		cb.pressed.connect(func() -> void: _open_civilian_desk(idx))
-		civilian_box.add_child(cb)
+	_refresh_civilian_buttons()
 
 	var goal_lines: Array[String] = []
 	match era_index:
@@ -3438,8 +3655,8 @@ func _refresh_all_ui() -> void:
 			goal_lines.append("%s 仓廪充盈扩至≥5匠且零出逃" % ("✓" if era_goals_done.has("y2") else "○"))
 			goal_lines.append("%s 零失误交付永乐官服敕令" % ("✓" if era_goals_done.has("y3") else "○"))
 		1:
-			goal_lines.append("%s 战时稳粮（本幕零匠人出逃）" % ("✓" if era_goals_done.has("j1") else "○"))
-			goal_lines.append("%s 限期交付景泰军礼曳撒" % ("✓" if era_goals_done.has("j2") else "○"))
+			goal_lines.append("%s 安民稳粮（前两季零出逃）" % ("✓" if era_goals_done.has("j1") else "○"))
+			goal_lines.append("%s 限期交付弘治校阅曳撒" % ("✓" if era_goals_done.has("j2") else "○"))
 			goal_lines.append("%s 稳住朝廷考成 ≥ 60" % ("✓" if era_goals_done.has("j3") else "○"))
 		2:
 			goal_lines.append("%s 花楼双人满编织出织金袍料" % ("✓" if era_goals_done.has("w1") else "○"))
@@ -3594,13 +3811,15 @@ func _consume_fabric_stock(spec: Dictionary, fallback_tier: String) -> void:
 		for i in range(fabric_stock.size()):
 			var rec := fabric_stock[i]
 			if _fabric_spec_key(rec["spec"]) == key and int(rec["qty"]) > 0:
+				inv[rec.tier] -= 1
 				rec["qty"] = int(rec["qty"]) - 1
 				if int(rec["qty"]) <= 0:
 					fabric_stock.remove_at(i)
 				return
 	for i in range(fabric_stock.size()):
 		var rec := fabric_stock[i]
-		if String(rec.get("tier", "")) == fallback_tier and int(rec["qty"]) > 0:
+		if spec.is_empty() and String(rec.get("tier", "")) == fallback_tier and int(rec["qty"]) > 0:
+			inv[rec.tier] -= 1
 			rec["qty"] = int(rec["qty"]) - 1
 			if int(rec["qty"]) <= 0:
 				fabric_stock.remove_at(i)

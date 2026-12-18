@@ -320,6 +320,9 @@ func _run_tests() -> void:
 	var pre_fine_silver := float(demo.get("silver"))
 	var pre_overdue := int(demo.get("civilian_overdue_count"))
 	demo.call("_process_civilian_timers", 200.0)
+	_assert_true(float(demo.get("silver")) == pre_fine_silver, "未承接普通客帖过期不收违约金")
+	demo.call("_inject_urgent_civilian_order", source.CIVILIAN_TEMPLATES[0])
+	demo.call("_process_civilian_timers", 200.0)
 	_assert_true(float(demo.get("silver")) < pre_fine_silver and int(demo.get("civilian_overdue_count")) > pre_overdue, "民间批次订单逾期自动扣除违约罚款并记录误期")
 
 	demo.free()

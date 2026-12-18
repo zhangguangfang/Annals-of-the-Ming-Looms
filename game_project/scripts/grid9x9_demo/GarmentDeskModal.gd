@@ -77,7 +77,7 @@ const FORMS := [
 		"has_xiapei": false,
 		"allow_badge": false,
 		"allow_belt": true,
-		"collar_note": "短衣 · 景泰战时短身絮棉菱格绗缝胖袄，交领右衽，便于骑射御寒。",
+		"collar_note": "短衣 · 弘治年间短身絮棉菱格绗缝胖袄，交领右衽，便于骑射御寒。",
 	},
 	{
 		"id": "lady_wedding",
@@ -309,6 +309,9 @@ var _tpl_meta_by_id: Dictionary = {}
 var _tex_cache: Dictionary = {}
 
 var _order: Dictionary = {}
+const BatchPlan := preload("res://scripts/grid9x9_demo/BatchPlan.gd")
+var _batch := false
+var _mode := 0
 var _inventory: Dictionary = {}
 var _quality_score := 65.0
 var _era_index := 0
@@ -1214,7 +1217,11 @@ func _build_ui() -> void:
 	_price = _label(_book, "", Rect2(246, 752, 222, 56), 25, COL_CINNABAR, true)
 	_eval_lbl = _label(_book, "", Rect2(484, 743, 712, 74), 18, COL_INK)
 	_resolve = _button(_book, "", Rect2(1010, 757, 174, 48), func():
-		_switch_page(4 if _resolve.text == "查看补子" else 0)
+		if _batch:
+			_mode = (_mode + 1) % BatchPlan.MODES.size()
+			_refresh_state()
+		else:
+			_switch_page(4 if _resolve.text == "查看补子" else 0)
 	)
 	_submit_btn = _button(_book, "落印", Rect2(1215, 749, 249, 64), _on_submit_pressed, 25)
 	_submit_btn.add_theme_font_override("font", _serif)
@@ -1387,6 +1394,8 @@ func open_for_order(order: Dictionary, inventory: Dictionary, quality_score: flo
 	_bolt_mat.set_shader_parameter("dye_fill", 1.0)
 
 	_order = order.duplicate(true)
+	_batch = _order.has("_batch_id")
+	_mode = 0
 	_inventory = inventory.duplicate(true)
 	_quality_score = quality_score
 	_era_index = era_index
@@ -1462,7 +1471,7 @@ func open_for_order(order: Dictionary, inventory: Dictionary, quality_score: flo
 		_sel_belt_idx = _find_index(BELTS, "id", "yu_dai", _sel_belt_idx)
 	_sel_headwear_idx = _find_index(HEADWEARS, "id", String(f["default_headwear"]), 0)
 	_sel_xiapei = bool(f["has_xiapei"])
-	_sel_gold = bool(_order.get("req_gold", false)) and int(_inventory.get("gold_thread", 0)) > 0
+	_sel_gold = bool(_order.get("req_gold", false)) and (_batch or int(_inventory.get("gold_thread", 0)) > 0)
 
 	_xiapei_chk.set_pressed_no_signal(_sel_xiapei)
 	_gold_chk.set_pressed_no_signal(_sel_gold)
@@ -1559,13 +1568,6 @@ func _evaluate() -> Dictionary:
 
 	var fabric_key := String(sel["fabric"])
 	var fabric_qty := int(_inventory.get(fabric_key, 0))
-	# 若棉麻平纹素布缺货但库存有彩布，允许以彩布代用不卡手
-	if fabric_qty < 1 and fabric_key == "plain_cloth" and int(_inventory.get("colored_cloth", 0)) > 0:
-		fabric_key = "colored_cloth"
-		fabric_qty = int(_inventory.get(fabric_key, 0))
-		sel["fabric"] = fabric_key
-		sel["fabric_label"] = FabricSpec.inventory_fabric_label(fabric_key)
-
 	var badge_key := String(sel["badge_inv_key"])
 	var badge_qty := 999 if badge_key.is_empty() else int(_inventory.get(badge_key, 0))
 	var gold_qty := int(_inventory.get("gold_thread", 0))
@@ -1578,7 +1580,10 @@ func _evaluate() -> Dictionary:
 	if bool(sel["gold"]) and gold_qty < 1:
 		missing.append("缺少金线")
 
-	var eff_quality := minf(100.0, _quality_score + FabricSpec.quality_bonus(fspec) + (8.0 if bool(sel["gold"]) else 0.0))
+	if _batch:
+		# The plan prices any shortfall before the player commits.
+		missing.clear()
+	var eff_quality := minf(100.0, _quality_score + float(BatchPlan.QUALITY[_mode]) + FabricSpec.quality_bonus(fspec) + (8.0 if bool(sel["gold"]) else 0.0))
 
 	var err_main := false
 	var err_trim := false
@@ -1615,7 +1620,7 @@ func _evaluate() -> Dictionary:
 			if _order.get("id") == "court_yongle" and sel["badge_art"] != "wen_kongque":
 				errs.append("三品文官须用孔雀补")
 				err_trim = true
-			elif _order.get("id") == "court_jingtai" and sel["badge_art"] != "wu_hubao":
+			elif _order.get("id") == "court_hongzhi" and sel["badge_art"] != "wu_hubao":
 				errs.append("本单须用虎豹补")
 				err_trim = true
 			elif String(sel["badge"]) != String(_order.get("req_badge", "none")):
@@ -1770,7 +1775,7 @@ func _refresh_state() -> void:
 		var fi: Dictionary = FORMS[i]
 		var unlocked := int(fi["era_min"]) <= _era_index or String(_order.get("req_form", "")) == String(fi["id"]) or String(_order.get("pref_form", "")) == String(fi["id"])
 		var suffix := "" if unlocked else " · 锁"
-		_form_btns[i].tooltip_text = "%s（%s）" % [String(fi["label"]), FabricSpec.form_category_label(String(fi.get("category", "robe")))] if unlocked else ["永乐", "景泰", "万历"][int(fi["era_min"])] + "时开放"
+		_form_btns[i].tooltip_text = "%s（%s）" % [String(fi["label"]), FabricSpec.form_category_label(String(fi.get("category", "robe")))] if unlocked else ["永乐", "弘治", "万历"][int(fi["era_min"])] + "时开放"
 		_form_btns[i].text = String(fi["short"]) + suffix
 		_style_chip_btn(_form_btns[i], i == _sel_form_idx, _is_fabric_order or (not unlocked))
 
@@ -1839,6 +1844,12 @@ func _refresh_state() -> void:
 		issue = "、".join(missing).replace("所选成料", sel["fabric_label"]).replace("对应补子", sel["badge_label"])
 	_resolve.visible = not missing.is_empty()
 	_resolve.text = "查看补子" if missing.has("缺少对应补子") and not missing.has("缺少所选成料") else "查看布料"
+	if _batch:
+		_resolve.visible = true
+		_resolve.text = BatchPlan.MODES[_mode] + " ↻"
+		_resolve.tooltip_text = "点击切换工法。精工品质 +6、工时 +40%。赶工品质 -5、工时 -35%，每三件加付一两。"
+	else:
+		_resolve.tooltip_text = ""
 	_eval_lbl.size.x = 508 if _resolve.visible else 712
 
 	if court:
@@ -1866,6 +1877,11 @@ func _refresh_state() -> void:
 	_eval_lbl.tooltip_text = _eval_lbl.text
 	_eval_lbl.add_theme_color_override("font_color", COL_CINNABAR if issue != "" else COL_CARD_ACTIVE)
 	_submit_btn.text = ("仍要交旨" if not errors.is_empty() else "落印交旨") if court else "落印成交"
+	if _batch:
+		_submit_btn.text = "仍要呈样" if not errors.is_empty() else "定样 · 核算用料"
+		if issue.is_empty() and court:
+			_eval_lbl.text = "样式合礼，确认排产后扣料，完工自动交付"
+		_fabric_stock_lbl.text = "同款现货 %d 匹 · 本单需 %d 匹" % [BatchPlan.count_exact(_inventory["_stock"], fspec), CivilianMarketEngine.total_batch_count(_order)]
 	_style_chip_btn(_submit_btn, true, not missing.is_empty() or (not court and issue != ""))
 	_seal_lbl.text = ("待修\n布样" if _is_fabric_order else "待修\n衣样") if issue != "" else ("御造\n合礼" if court else "物勒\n工名")
 
@@ -2000,8 +2016,12 @@ func _on_submit_pressed() -> void:
 			return
 	_hoop.stop()
 	_cloth_sheet.hide()
-	_show_receipt(ev)
+	if _batch:
+		hide()
+	else:
+		_show_receipt(ev)
 	submitted.emit({
+		"mode": _mode,
 		"order": _order,
 		"selection": ev["sel"],
 		"payout": float(ev["payout"]),

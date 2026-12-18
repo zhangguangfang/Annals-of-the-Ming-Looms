@@ -19,7 +19,7 @@ const OFFICE_CELLS := [Vector2i(11, 2), Vector2i(12, 2), Vector2i(11, 3), Vector
 
 const ERA_DATA := [
 	{"id": "yongle", "label": "永乐 · 礼乐初定", "year": 1409, "duration": 360.0, "seconds_per_year": 24.0, "quality": 70.0, "tint": Color(0.82, 0.91, 0.78)},
-	{"id": "jingtai", "label": "景泰 · 礼兵济急", "year": 1449, "duration": 360.0, "seconds_per_year": 45.0, "quality": 75.0, "tint": Color(0.94, 0.78, 0.58)},
+	{"id": "hongzhi", "label": "弘治 · 务本崇俭", "year": 1488, "duration": 360.0, "seconds_per_year": 20.0, "quality": 75.0, "tint": Color(0.94, 0.78, 0.58)},
 	{"id": "wanli", "label": "万历 · 礼奢宁俭", "year": 1573, "duration": 420.0, "seconds_per_year": 46.6667, "quality": 80.0, "tint": Color(0.98, 0.80, 0.48)},
 ]
 
@@ -522,7 +522,7 @@ func _set_era(index: int, show_event: bool = true) -> void:
 	else:
 		_set_official_order(2)
 	if show_event:
-		var events := ["奉旨设局，织造朝会与祭礼冠服。", "土木堡急报，军礼敕令转催京营衣袍。", "张居正考成法行，御用大典严核工料。"]
+		var events := ["奉旨设局，织造朝会与祭礼冠服。", "弘治中兴，朝廷崇俭，整饬武备。", "张居正考成法行，御用大典严核工料。"]
 		_show_notice(events[era_index], Color("eed89e"))
 		_update_water_glow()
 	_update_hud()
@@ -581,7 +581,7 @@ func _set_official_order(order_index: int) -> void:
 		return
 	var orders := [
 		{"name": "永乐朝会 · 三品文官圆领补服", "form": "civil_official_round_collar_robe", "rank": 3, "color": "vermilion", "badge_class": "civil", "badge": "peacock", "quality": 70, "fine": 25, "penalty": 20, "duration": 360.0},
-		{"name": "景泰京营 · 武官曳撒与军袍", "form": "military_official_ye_sa", "rank": 3, "color": "vermilion", "badge_class": "military", "badge": "tiger", "quality": 75, "fine": 35, "penalty": 30, "duration": 360.0},
+		{"name": "弘治校阅 · 武官曳撒与军袍", "form": "military_official_ye_sa", "rank": 3, "color": "vermilion", "badge_class": "military", "badge": "tiger", "quality": 75, "fine": 35, "penalty": 30, "duration": 360.0},
 		{"name": "万历大典 · 一品仙鹤织金朝服", "form": "civil_official_round_collar_robe", "rank": 1, "color": "vermilion", "badge_class": "civil", "badge": "crane", "quality": 80, "fine": 50, "penalty": 35, "duration": 420.0, "gold": true},
 	]
 	active_official_order = orders[order_index]
@@ -1903,7 +1903,7 @@ func _update_hud() -> void:
 
 
 func _current_official_name() -> String:
-	var names := ["永乐朝会 · 三品文官圆领补服", "景泰京营 · 武官曳撒与军袍", "万历大典 · 一品仙鹤织金朝服"]
+	var names := ["永乐朝会 · 三品文官圆领补服", "弘治校阅 · 武官曳撒与军袍", "万历大典 · 一品仙鹤织金朝服"]
 	return names[era_index]
 
 

@@ -36,12 +36,12 @@
         "minimum_order_quality": 70
       },
       {
-        "id": "jingtai",
-        "label": "景泰·礼兵济急",
-        "year_start": 1449,
-        "year_end": 1457,
+        "id": "hongzhi",
+        "label": "弘治·务本崇俭",
+        "year_start": 1488,
+        "year_end": 1505,
         "duration_seconds": 360,
-        "seconds_per_year": 45,
+        "seconds_per_year": 20,
         "lighting_profile": "autumn_evening",
         "minimum_order_quality": 75
       },
@@ -343,7 +343,7 @@
       "workshop_efficiency_delta": -0.2,
       "debuff_duration": "one_season"
     },
-    "jingtai": {
+    "hongzhi": {
       "event_id": "camp_deadline_censure",
       "fine_taels": 35,
       "court_performance_delta": -30,
