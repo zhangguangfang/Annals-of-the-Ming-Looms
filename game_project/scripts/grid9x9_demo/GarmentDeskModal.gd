@@ -364,6 +364,9 @@ var _req_lbl: Label
 var _req_fabric_card: PanelContainer
 var _req_fabric_swatch: ColorRect
 var _req_fabric_mat: ShaderMaterial
+var _req_tip_lbl: Label
+var _blind_toggle_btn: Button
+var _garment_blind := false
 var _blind_rejected_msg := ""
 var _blind_last_checked_sig := ""
 var _stage_clip: Control
@@ -382,6 +385,13 @@ var _cloth_sheet := Panel.new()
 var _cloth_mat := ShaderMaterial.new()
 var _cloth_name: Label
 var _cloth_note: Label
+var _sample_compare_sheet := Panel.new()
+var _sample_ref_mat := ShaderMaterial.new()
+var _sample_cur_mat := ShaderMaterial.new()
+var _sample_light_lbl: Label
+var _sample_auto_btn: Button
+var _sample_auto_light := true
+var _sample_light_phase := 0.0
 var _seal_panel: PanelContainer
 var _seal_lbl: Label
 var _zoom_btn: Button
@@ -600,6 +610,7 @@ func _switch_page(idx: int) -> void:
 		t.tween_property(page, "modulate:a", 1.0, 0.18).from(0.45)
 	if idx != _page:
 		_cloth_sheet.hide()
+		_sample_compare_sheet.hide()
 		_hoop.stop()
 		if idx == 4 and visible and not _is_fabric_order:
 			_preview_badge()
@@ -1044,11 +1055,21 @@ func _build_ui() -> void:
 
 	_req_fabric_card = PanelContainer.new()
 	_req_fabric_card.add_theme_stylebox_override("panel", _make_box(Color("efe3c9"), Color("a87b3c"), 2, 6, 8, 6))
+	_req_fabric_card.mouse_filter = MOUSE_FILTER_STOP
+	_req_fabric_card.mouse_default_cursor_shape = CURSOR_POINTING_HAND
+	_req_fabric_card.tooltip_text = "点击放大官样，与当前自配并排斜光对比"
+	_req_fabric_card.gui_input.connect(func(ev: InputEvent) -> void:
+		if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
+			_req_fabric_card.accept_event()
+			_open_sample_compare()
+	)
 	_put(_book, _req_fabric_card, 56, 222, 246, 178)
 	var ref_box := VBoxContainer.new()
+	ref_box.mouse_filter = MOUSE_FILTER_IGNORE
 	ref_box.add_theme_constant_override("separation", 4)
 	_req_fabric_card.add_child(ref_box)
 	var ref_head := HBoxContainer.new()
+	ref_head.mouse_filter = MOUSE_FILTER_IGNORE
 	ref_box.add_child(ref_head)
 	var ref_title := Label.new()
 	ref_title.text = "敕令官样图"
@@ -1056,15 +1077,18 @@ func _build_ui() -> void:
 	ref_title.add_theme_font_size_override("font_size", 16)
 	ref_title.add_theme_color_override("font_color", COL_CINNABAR)
 	ref_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ref_title.mouse_filter = MOUSE_FILTER_IGNORE
 	ref_head.add_child(ref_title)
-	var ref_tip := Label.new()
-	ref_tip.text = "交付后核验"
-	ref_tip.add_theme_font_size_override("font_size", 12)
-	ref_tip.add_theme_color_override("font_color", COL_SUBINK)
-	ref_head.add_child(ref_tip)
+	_req_tip_lbl = Label.new()
+	_req_tip_lbl.text = "点图放大验布"
+	_req_tip_lbl.add_theme_font_size_override("font_size", 12)
+	_req_tip_lbl.add_theme_color_override("font_color", COL_GOLD)
+	_req_tip_lbl.mouse_filter = MOUSE_FILTER_IGNORE
+	ref_head.add_child(_req_tip_lbl)
 	var ref_frame := PanelContainer.new()
 	ref_frame.add_theme_stylebox_override("panel", _make_box(Color("241e19"), Color("b99457"), 1, 4, 2, 2))
 	ref_frame.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	ref_frame.mouse_filter = MOUSE_FILTER_IGNORE
 	ref_box.add_child(ref_frame)
 	_req_fabric_swatch = ColorRect.new()
 	_req_fabric_swatch.custom_minimum_size = Vector2(224, 128)
@@ -1078,6 +1102,10 @@ func _build_ui() -> void:
 	_req_fabric_swatch.material = _req_fabric_mat
 	ref_frame.add_child(_req_fabric_swatch)
 	_req_fabric_card.visible = false
+
+	_blind_toggle_btn = _button(_book, "盲样试炼", Rect2(214, 98, 88, 28), _toggle_garment_blind, 13)
+	_blind_toggle_btn.tooltip_text = "官造成衣可在「官样图盲验」与「文字规格」之间切换"
+	_blind_toggle_btn.visible = false
 
 	_caption_title_lbl = _label(_book, "", Rect2(56, 540, 246, 42), 23, COL_INK, true)
 	_caption_note_lbl = _label(_book, "", Rect2(56, 584, 246, 132), 15, COL_SUBINK)
@@ -1269,6 +1297,7 @@ func _build_ui() -> void:
 	_submit_btn = _button(_book, "落印", Rect2(1215, 749, 249, 64), _on_submit_pressed, 25)
 	_submit_btn.add_theme_font_override("font", _serif)
 	_build_cloth_sheet()
+	_build_sample_compare_sheet()
 	_put(_stage_clip, _hoop, 0, 0, 640, 620)
 	_build_receipt()
 	_switch_page(0)
@@ -1353,10 +1382,105 @@ func _build_cloth_sheet() -> void:
 
 func _open_cloth() -> void:
 	_hoop.stop()
+	_sample_compare_sheet.hide()
 	_cloth_sheet.show()
 	var t := _animate("cloth").set_parallel().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	t.tween_property(_cloth_sheet, "modulate:a", 1.0, 0.18).from(0.0)
 	t.tween_property(_cloth_sheet, "position:y", 12.0, 0.22).from(0.0)
+
+
+func _build_sample_compare_sheet() -> void:
+	_put(_stage_clip, _sample_compare_sheet, 12, 12, 616, 596)
+	_sample_compare_sheet.add_theme_stylebox_override("panel", _make_box(Color("fbf2dc"), COL_GOLD, 2, 4))
+	_sample_compare_sheet.mouse_filter = MOUSE_FILTER_STOP
+	_sample_compare_sheet.hide()
+
+	var heading := _label(_sample_compare_sheet, "官样放大镜  ·  并排斜光验布", Rect2(24, 12, 340, 40), 23, COL_CINNABAR, true)
+	heading.mouse_filter = MOUSE_FILTER_IGNORE
+	_sample_auto_btn = _button(_sample_compare_sheet, "自动斜光", Rect2(372, 16, 102, 34), func() -> void:
+		_sample_auto_light = not _sample_auto_light
+		_style_chip_btn(_sample_auto_btn, _sample_auto_light)
+		_sample_auto_btn.text = "自动斜光" if _sample_auto_light else "手控角度"
+	, 14)
+	_style_chip_btn(_sample_auto_btn, true)
+	_button(_sample_compare_sheet, "收起对比", Rect2(484, 16, 108, 34), _sample_compare_sheet.hide, 15)
+
+	var left_lbl := _label(_sample_compare_sheet, "敕令官样（原样）", Rect2(22, 62, 280, 28), 16, COL_CINNABAR, true)
+	left_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var right_lbl := _label(_sample_compare_sheet, "当前自配（对照）", Rect2(314, 62, 280, 28), 16, COL_TEAL, true)
+	right_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+
+	for side in 2:
+		var x := 22.0 if side == 0 else 314.0
+		var frame := PanelContainer.new()
+		frame.add_theme_stylebox_override("panel", _make_box(Color("241e19"), COL_CINNABAR if side == 0 else COL_TEAL, 2, 4, 3, 3))
+		frame.mouse_filter = MOUSE_FILTER_IGNORE
+		_put(_sample_compare_sheet, frame, x, 94, 280, 396)
+		var rect := ColorRect.new()
+		rect.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		rect.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		rect.mouse_filter = MOUSE_FILTER_IGNORE
+		var mat := _sample_ref_mat if side == 0 else _sample_cur_mat
+		mat.shader = FABRIC_SHADER
+		mat.set_shader_parameter("closeup", true)
+		mat.set_shader_parameter("use_bolt_mask", 0.0)
+		mat.set_shader_parameter("dye_fill", 1.0)
+		rect.material = mat
+		frame.add_child(rect)
+
+	var tips := _label(_sample_compare_sheet, "辨识要诀：斜光下丝光随褶流转，棉面柔和少光，麻具竹节挺括；\n罗眼绞经透光见孔，绢面经纬平密，重纬织锦自带暗花与金辉。", Rect2(22, 502, 572, 52), 14, COL_INK)
+	tips.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	tips.add_theme_constant_override("line_spacing", 4)
+	_sample_light_lbl = _label(_sample_compare_sheet, "左右移动鼠标可手控光源倾角  ·  右侧选料实时更新对照", Rect2(22, 558, 572, 26), 13, COL_SUBINK)
+	_sample_light_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+
+	_sample_compare_sheet.gui_input.connect(func(event: InputEvent) -> void:
+		if event is InputEventMouseMotion:
+			_sample_auto_light = false
+			if _sample_auto_btn != null:
+				_style_chip_btn(_sample_auto_btn, false)
+				_sample_auto_btn.text = "手控角度"
+			_set_cloth_light((event.position.x - 22.0) / 572.0)
+	)
+
+
+func _open_sample_compare() -> void:
+	if not _is_blind_visual():
+		return
+	if _sample_compare_sheet.visible:
+		_sample_compare_sheet.hide()
+		return
+	_hoop.stop()
+	_cloth_sheet.hide()
+	_sample_auto_light = true
+	if _sample_auto_btn != null:
+		_style_chip_btn(_sample_auto_btn, true)
+		_sample_auto_btn.text = "自动斜光"
+	_sync_sample_compare_mats()
+	_sample_compare_sheet.show()
+	var t := _animate("sample_cmp").set_parallel().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	t.tween_property(_sample_compare_sheet, "modulate:a", 1.0, 0.18).from(0.0)
+	t.tween_property(_sample_compare_sheet, "position:y", 12.0, 0.22).from(4.0)
+
+
+func _sync_sample_compare_mats() -> void:
+	var fspec := _current_fabric_spec()
+	var target_spec: Dictionary = FabricSpec.normalize(_order.get("req_fabric_spec", FabricSpec.spec_from_order(_order)))
+	_sync_fabric_shader(_sample_ref_mat, target_spec, bool(_order.get("req_gold", false)), false)
+	_sample_ref_mat.set_shader_parameter("closeup", true)
+	_sample_ref_mat.set_shader_parameter("use_bolt_mask", 0.0)
+	_sample_ref_mat.set_shader_parameter("dye_fill", 1.0)
+	_sync_fabric_shader(_sample_cur_mat, fspec, _sel_gold, false)
+	_sample_cur_mat.set_shader_parameter("closeup", true)
+	_sample_cur_mat.set_shader_parameter("use_bolt_mask", 0.0)
+	_sample_cur_mat.set_shader_parameter("dye_fill", 1.0)
+
+
+func _process(delta: float) -> void:
+	if not visible or not _sample_compare_sheet.visible or not _sample_auto_light:
+		return
+	_sample_light_phase += delta * 1.45
+	_set_cloth_light(0.5 + 0.44 * sin(_sample_light_phase))
 
 
 func _set_cloth_light(x: float) -> void:
@@ -1364,6 +1488,8 @@ func _set_cloth_light(x: float) -> void:
 	_cloth_mat.set_shader_parameter("light_x", light)
 	_garment_mat.set_shader_parameter("light_x", light)
 	_bolt_mat.set_shader_parameter("light_x", light)
+	_sample_ref_mat.set_shader_parameter("light_x", light)
+	_sample_cur_mat.set_shader_parameter("light_x", light)
 
 
 func _on_stage_gui_input(event: InputEvent) -> void:
@@ -1428,6 +1554,7 @@ func open_for_order(order: Dictionary, inventory: Dictionary, quality_score: flo
 	_motion.clear()
 	_hoop.stop()
 	_cloth_sheet.hide()
+	_sample_compare_sheet.hide()
 	_set_cloth_light(0.42)
 	_receipt.hide()
 	for page in _pages:
@@ -1448,6 +1575,7 @@ func open_for_order(order: Dictionary, inventory: Dictionary, quality_score: flo
 
 	var is_court := String(_order.get("kind", "civilian")) == "court"
 	_is_fabric_order = String(_order.get("order_type", "garment")) == "fabric"
+	_garment_blind = is_court and not _is_fabric_order and not bool(_order.get("lesson", false)) and _era_index >= 1
 	_blind_rejected_msg = ""
 	_blind_last_checked_sig = ""
 	_accent = Color("812f25") if is_court else Color("184d48")
@@ -1538,6 +1666,23 @@ func open_for_order(order: Dictionary, inventory: Dictionary, quality_score: flo
 
 func _is_court_fabric_blind() -> bool:
 	return String(_order.get("kind", "civilian")) == "court" and _is_fabric_order and not bool(_order.get("lesson", false))
+
+
+func _is_court_garment_order() -> bool:
+	return String(_order.get("kind", "civilian")) == "court" and not _is_fabric_order and not bool(_order.get("lesson", false))
+
+
+func _is_blind_visual() -> bool:
+	return _is_court_fabric_blind() or (_is_court_garment_order() and _garment_blind)
+
+
+func _toggle_garment_blind() -> void:
+	if not _is_court_garment_order():
+		return
+	_garment_blind = not _garment_blind
+	if not _garment_blind:
+		_sample_compare_sheet.hide()
+	_refresh_state()
 
 
 func apply_fabric_spec(spec: Dictionary) -> void:
@@ -1768,7 +1913,7 @@ func _sync_fabric_shader(mat: ShaderMaterial, fspec: Dictionary, is_gold: bool, 
 	mat.set_shader_parameter("jacquard_tex", jq_tex)
 	mat.set_shader_parameter("embroidery_tex", emb_tex)
 	mat.set_shader_parameter("dye_color", d_info["color"])
-	mat.set_shader_parameter("weave_repeat", 1.0 if mat == _cloth_mat else (1.7 if mat == _req_fabric_mat else 2.0))
+	mat.set_shader_parameter("weave_repeat", 1.0 if (mat == _cloth_mat or mat == _sample_ref_mat or mat == _sample_cur_mat) else (1.7 if mat == _req_fabric_mat else 2.0))
 	mat.set_shader_parameter("material_contrast", float(m_info["contrast"]))
 	mat.set_shader_parameter("sheen_strength", clampf(float(m_info["sheen"]) + float(w_info["sheen_add"]), 0.05, 0.95))
 	mat.set_shader_parameter("openwork_strength", float(w_info["openwork"]))
@@ -1891,18 +2036,25 @@ func _refresh_state() -> void:
 	var structure := {"juan":"经纬相间", "luo":"绞经成眼，隔纱见底", "jin":"重纬显花，纹理丰厚"}
 	_cloth_note.text = hand[mat_id] + "    ·    " + structure[wv_id]
 	var blind := _is_court_fabric_blind()
+	var blind_visual := _is_blind_visual()
 	var current_sig := JSON.stringify(fspec)
 	if blind and current_sig != _blind_last_checked_sig:
 		_blind_rejected_msg = ""
 	_sync_fabric_shader(_bolt_mat, fspec, _sel_gold, (false if blind else bool(ev["error_main"])))
 	_update_stage(sel, f, j_info, (false if blind else bool(ev["error_main"])), (false if blind else bool(ev["error_trim"])))
+	if _blind_toggle_btn != null:
+		_blind_toggle_btn.visible = _is_court_garment_order()
+		_blind_toggle_btn.text = "显示规格" if _garment_blind else "盲样试炼"
+		_style_chip_btn(_blind_toggle_btn, _garment_blind)
 	if _req_fabric_card != null:
-		_req_fabric_card.visible = blind
-		if blind:
-			var target_spec: Dictionary = FabricSpec.normalize(_order.get("req_fabric_spec", fspec))
+		_req_fabric_card.visible = blind_visual
+		if blind_visual:
+			var target_spec: Dictionary = FabricSpec.normalize(_order.get("req_fabric_spec", FabricSpec.spec_from_order(_order)))
 			_sync_fabric_shader(_req_fabric_mat, target_spec, bool(_order.get("req_gold", false)), false)
 			_req_fabric_mat.set_shader_parameter("use_bolt_mask", 0.0)
 			_req_fabric_mat.set_shader_parameter("dye_fill", 1.0)
+			if _req_tip_lbl != null:
+				_req_tip_lbl.text = "点图放大验布"
 			_req_lbl.position = Vector2(56, 410)
 			_req_lbl.size = Vector2(246, 120)
 			_req_lbl.add_theme_font_size_override("font_size", 15)
@@ -1910,6 +2062,8 @@ func _refresh_state() -> void:
 			_req_lbl.position = Vector2(56, 232)
 			_req_lbl.size = Vector2(245, 290)
 			_req_lbl.add_theme_font_size_override("font_size", 18)
+	if _sample_compare_sheet.visible:
+		_sync_sample_compare_mats()
 
 	# 4. 左侧说明、要求清单与底栏状态
 	if _is_fabric_order:
@@ -1953,6 +2107,12 @@ func _refresh_state() -> void:
 		var qty_n := int(_order.get("batch_qty", 12))
 		if blind:
 			_req_lbl.text = "【官府定量 · %d 匹】\n依官样图自配材质、织法、\n提花、染色与绣花。\n呈交后由礼部核验。" % qty_n
+		elif _garment_blind and _is_court_garment_order():
+			var badge_g: String = {"civil": "孔雀补", "military": "虎豹补", "gold": "织金仙鹤补"}.get(_order.get("req_badge", ""), "无")
+			var shape_g: Dictionary = FORMS[_find_index(FORMS, "id", String(_order.get("req_form", "")))]
+			_req_lbl.text = "【官府定量 · %d 领】\n依官样图辨识布料并配齐形制。\n版型 %s · %s\n品质 ≥ %d" % [
+				qty_n, String(shape_g["short"]), badge_g, int(_order.get("quality_min", 70)),
+			]
 		elif _is_fabric_order:
 			var req_spec: Dictionary = _order.get("req_fabric_spec", fspec)
 			_req_lbl.text = "【官府定量 · %d 匹】\n%s\n品质　至少 %d 分" % [qty_n, FabricSpec.format_multiline(req_spec), int(_order.get("quality_min", 65))]
@@ -2152,6 +2312,7 @@ func _on_submit_pressed() -> void:
 			return
 	_hoop.stop()
 	_cloth_sheet.hide()
+	_sample_compare_sheet.hide()
 	if _batch:
 		hide()
 	else:

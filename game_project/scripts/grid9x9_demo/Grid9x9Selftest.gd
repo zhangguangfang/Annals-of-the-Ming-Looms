@@ -167,6 +167,14 @@ func _run_tests() -> void:
 			desk.call("_on_submit_pressed")
 			desk.rejected_ritual.disconnect(rej_cb)
 			_assert_true(rej_count[0] == 1 and String(desk.get("_eval_lbl").text).contains("礼部核验驳回") and String(desk.get("_seal_lbl").text) == "核验\n驳回", "盲样未搭配直接呈交时于交付阶段驳回并提示差异")
+			desk.call("_open_sample_compare")
+			_assert_true(desk.get("_sample_compare_sheet").visible and bool(desk.get("_sample_ref_mat").get_shader_parameter("closeup")) and bool(desk.get("_sample_cur_mat").get_shader_parameter("closeup")), "点击官样图弹出并排放大镜对比（双方启用近观织纹）")
+			var lx_before := float(desk.get("_sample_ref_mat").get_shader_parameter("light_x"))
+			desk.call("_process", 0.5)
+			var lx_after := float(desk.get("_sample_ref_mat").get_shader_parameter("light_x"))
+			_assert_true(absf(lx_after - lx_before) > 0.01 and is_equal_approx(lx_after, float(desk.get("_sample_cur_mat").get_shader_parameter("light_x"))), "放大镜支持同步光影斜扫辨识丝光与罗眼")
+			desk.call("_open_sample_compare")
+			_assert_true(not desk.get("_sample_compare_sheet").visible, "再次点击收起放大镜对比")
 		desk.call("apply_fabric_spec", cfab["req_fabric_spec"])
 		var ev_fab: Dictionary = desk.call("_evaluate")
 		_assert_true(ev_fab["ritual_errors"].is_empty() and not desk.get("_submit_btn").disabled, "%s 依官样搭配合规后可呈交核验通过" % cfab["title"])
@@ -175,6 +183,13 @@ func _run_tests() -> void:
 
 		var court: Dictionary = source.ERAS[era]["court_order"]
 		desk.call("open_for_order", court, {"robe_fabric": 1, "gold_brocade": 1, "badge": 1, "gold_badge": 1, "gold_thread": 1}, 85.0, era)
+		if era == 0:
+			_assert_true(not desk.get("_garment_blind") and not desk.get("_req_fabric_card").visible and desk.get("_blind_toggle_btn").visible, "永乐官造成衣默认显示文字规格并保留盲样开关")
+		else:
+			_assert_true(desk.get("_garment_blind") and desk.get("_req_fabric_card").visible and String(desk.get("_req_lbl").text).contains("依官样图"), "%s 官造成衣默认开启阶梯盲样（官样图+隐去文字规格）" % court["title"])
+			desk.call("_toggle_garment_blind")
+			_assert_true(not desk.get("_garment_blind") and not desk.get("_req_fabric_card").visible, "%s 官造成衣可手动切回显示规格" % court["title"])
+			desk.call("_toggle_garment_blind")
 		_assert_true(desk.call("_evaluate")["ritual_errors"].is_empty() and not desk.get("_submit_btn").disabled, "%s 库料充足时可交付" % court["title"])
 		if era == 0:
 			desk.call("_choose", "badge", 2)
