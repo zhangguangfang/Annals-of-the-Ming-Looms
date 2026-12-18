@@ -129,17 +129,524 @@ var notice_label: Label
 var notice_panel: PanelContainer
 var urgency_tween: Tween
 var urgent_sound: AudioStreamPlayer
+const Resident := preload("res://scripts/MingResident.gd")
+const MasterSystemScript := preload("res://scripts/MasterCraftsmanSystem.gd")
+const MasterPanelScript := preload("res://scripts/ui/v11_demo/MasterCraftsmanPanel.gd")
+const CompendiumSystemScript := preload("res://scripts/GarmentCompendiumSystem.gd")
+const CompendiumPanelScript := preload("res://scripts/ui/v11_demo/GarmentCompendiumPanel.gd")
+const DEFAULT_RESIDENT_NAMES_FILE := "user://ming_resident_names.json"
+var resident_names_path := DEFAULT_RESIDENT_NAMES_FILE
+var residents: Array[Resident] = []
+var master_system: MasterSystemScript
+var master_panel: MasterPanelScript
+var master_panel_button: Button
+var compendium_system: CompendiumSystemScript
+var compendium_panel: CompendiumPanelScript
+var compendium_button: Button
+var resident_card: PanelContainer
+var resident_text: Label
+var resident_hint: Label
+var hovered_resident: Resident
+var editing_resident: Resident
+var resident_editor: PanelContainer
+var resident_name_input: LineEdit
+var resident_locked_meta: Label
+var resident_error_label: Label
+var resident_reset_button: Button
+var resident_master_button: Button
 
 
 func _ready() -> void:
 	_load_data()
 	_init_economy()
+	compendium_system = CompendiumSystemScript.new()
 	_build_world()
 	_build_ui()
+	_add_residents()
 	_set_era(0, false)
 	_update_water_glow()
 	_update_hud()
 	_update_camera()
+
+
+func set_compendium_storage_path(path: String) -> void:
+	if compendium_system != null:
+		compendium_system.set_storage_path(path, true)
+		_refresh_compendium_panel()
+		_update_hud()
+
+
+func _add_residents() -> void:
+	residents = [
+		Resident.new("official", "沈廷仪", 43, "工部侍郎", -1.65, 4, 1),
+		Resident.new("farmer", "陆阿福", 29, "棉农", -4.95, 8, 1),
+		Resident.new("merchant", "陆怀商", 46, "商行掌柜", 1.65, 7, 1),
+		Resident.new("weaver", "周守仁", 54, "老织工", 4.95, 6, 1),
+		Resident.new("scholar", "谢知远", 23, "书生", -4.95, 5, 1),
+		Resident.new("woman", "吴蕙娘", 34, "卖花娘", 4.95, 9, 1),
+		Resident.new("courtesan", "苏月棠", 26, "歌妓", -1.65, 9, 1),
+		Resident.new("porter", "何顺", 31, "脚夫", 1.65, 10, 1),
+		Resident.new("weaver", "沈素娘", 36, "苏州绣娘", -4.95, 14, 1, true),
+		Resident.new("merchant", "方万和", 48, "布商", -1.65, 17, -1, true),
+		Resident.new("official", "许文修", 51, "工部尚书", 1.65, 20, -1, true),
+		Resident.new("farmer", "顾清和", 49, "染坊师傅", 4.95, 22, -1, true),
+		Resident.new("scholar", "罗景明", 28, "书生", 1.65, 13, 1, true),
+		Resident.new("woman", "董素秋", 42, "果贩", 4.95, 16, -1, true),
+		Resident.new("courtesan", "温玉笙", 29, "乐妓", -4.95, 19, 1, true),
+		Resident.new("porter", "石长庚", 39, "挑夫", -1.65, 21, -1, true),
+	]
+	for person in residents:
+		add_child(person)
+		person.position = _cell_to_world(Vector2i(11, person.row), build_y + 0.08)
+		person.position.x = person.lane
+		person.destination = person.position
+		person.task_completed.connect(_on_resident_task_completed)
+	_load_resident_names()
+	master_system = MasterSystemScript.new()
+	_sync_resident_master_visuals()
+	resident_card = _panel(main_panel, Color("202e29"), Color("e4bc74"))
+	resident_card.mouse_filter = Control.MOUSE_FILTER_STOP
+	resident_card.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	resident_card.gui_input.connect(_on_resident_card_gui_input)
+	resident_card.mouse_entered.connect(func():
+		var card_style := resident_card.get_theme_stylebox("panel") as StyleBoxFlat
+		if card_style:
+			card_style.border_color = Color("ffdf92")
+			card_style.set_border_width_all(2)
+	)
+	resident_card.mouse_exited.connect(func():
+		var card_style := resident_card.get_theme_stylebox("panel") as StyleBoxFlat
+		if card_style:
+			card_style.border_color = Color("e4bc74")
+			card_style.set_border_width_all(1)
+	)
+	var card_box := VBoxContainer.new()
+	card_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card_box.add_theme_constant_override("separation", 4)
+	resident_card.add_child(card_box)
+	resident_text = _label(card_box, "", 18, Color("ffebbf"))
+	resident_text.autowrap_mode = TextServer.AUTOWRAP_OFF
+	resident_text.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	resident_hint = _label(card_box, "点击人物或此框可修改姓名", 12, Color("b9c8a9"))
+	resident_hint.autowrap_mode = TextServer.AUTOWRAP_OFF
+	resident_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	resident_card.hide()
+	_build_resident_editor()
+
+
+func _build_resident_editor() -> void:
+	resident_editor = _panel(main_panel, Color(0.11, 0.16, 0.14, 0.98), Color("f0ca7c"))
+	var panel_style := resident_editor.get_theme_stylebox("panel").duplicate() as StyleBoxFlat
+	panel_style.set_border_width_all(2)
+	panel_style.set_content_margin_all(12)
+	resident_editor.add_theme_stylebox_override("panel", panel_style)
+	resident_editor.custom_minimum_size = Vector2(288, 0)
+	resident_editor.mouse_filter = Control.MOUSE_FILTER_STOP
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 8)
+	resident_editor.add_child(box)
+
+	var header := HBoxContainer.new()
+	header.add_theme_constant_override("separation", 8)
+	box.add_child(header)
+	var title := _label(header, "修改人物姓名", 16, Color("f3d99d"))
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var close_btn := _button(header, "×", _close_resident_editor, true)
+	close_btn.custom_minimum_size = Vector2(30, 26)
+
+	var name_row := HBoxContainer.new()
+	name_row.add_theme_constant_override("separation", 8)
+	box.add_child(name_row)
+	var name_label := _label(name_row, "姓名", 14, Color("eadfca"))
+	name_label.custom_minimum_size.x = 38
+	resident_name_input = LineEdit.new()
+	resident_name_input.max_length = Resident.MAX_NAME_LENGTH
+	resident_name_input.placeholder_text = "输入自定义姓名（最多%d字）" % Resident.MAX_NAME_LENGTH
+	resident_name_input.select_all_on_focus = true
+	resident_name_input.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	resident_name_input.custom_minimum_size = Vector2(180, 34)
+	resident_name_input.add_theme_font_size_override("font_size", 16)
+	resident_name_input.add_theme_color_override("font_color", Color("fff3d4"))
+	resident_name_input.add_theme_color_override("font_placeholder_color", Color("8f9789"))
+	resident_name_input.add_theme_color_override("caret_color", Color("f3d99d"))
+	var input_normal := StyleBoxFlat.new()
+	input_normal.bg_color = Color("18221e")
+	input_normal.border_color = Color("9b8054")
+	input_normal.set_border_width_all(1)
+	input_normal.set_corner_radius_all(5)
+	input_normal.set_content_margin_all(6)
+	var input_focus := input_normal.duplicate() as StyleBoxFlat
+	input_focus.bg_color = Color("1f2d27")
+	input_focus.border_color = Color("f0ca7c")
+	resident_name_input.add_theme_stylebox_override("normal", input_normal)
+	resident_name_input.add_theme_stylebox_override("focus", input_focus)
+	resident_name_input.text_submitted.connect(func(_text: String): _confirm_resident_rename())
+	resident_name_input.gui_input.connect(func(event: InputEvent):
+		if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
+			_close_resident_editor()
+			resident_name_input.accept_event()
+	)
+	resident_name_input.text_changed.connect(func(_text: String):
+		if resident_error_label:
+			resident_error_label.hide()
+	)
+	name_row.add_child(resident_name_input)
+
+	resident_error_label = _label(box, "", 12, Color("f0a396"))
+	resident_error_label.hide()
+
+	var locked_card := _panel(box, Color(0.08, 0.12, 0.10, 0.92), Color("5f543e"))
+	var locked_box := VBoxContainer.new()
+	locked_box.add_theme_constant_override("separation", 3)
+	locked_card.add_child(locked_box)
+	resident_locked_meta = _label(locked_box, "", 14, Color("dcd2ba"))
+	_label(locked_box, "职业与年龄由身份固定，不可修改", 12, Color("99a896"))
+
+	var actions := HBoxContainer.new()
+	actions.add_theme_constant_override("separation", 6)
+	box.add_child(actions)
+	var save_btn := _button(actions, "保存", func(): _confirm_resident_rename(), true)
+	save_btn.custom_minimum_size = Vector2(78, 32)
+	save_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	resident_reset_button = _button(actions, "恢复原名", _reset_editing_resident_name, true)
+	resident_reset_button.custom_minimum_size = Vector2(88, 32)
+	var cancel_btn := _button(actions, "取消", _close_resident_editor, true)
+	cancel_btn.custom_minimum_size = Vector2(68, 32)
+	resident_master_button = _button(box, "进入名匠堂（培养 · 师徒 · 匠首）", func():
+		_close_resident_editor()
+		_open_master_panel()
+	)
+	resident_master_button.hide()
+	resident_editor.hide()
+
+
+func _on_resident_card_gui_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+		if hovered_resident != null:
+			_open_resident_editor(hovered_resident)
+			resident_card.accept_event()
+
+
+func _open_resident_editor(person: Resident) -> void:
+	if person == null or not is_instance_valid(resident_editor):
+		return
+	if design_panel and design_panel.visible:
+		return
+	if master_panel and master_panel.visible:
+		return
+	if compendium_panel and compendium_panel.visible:
+		return
+	editing_resident = person
+	hovered_resident = person
+	if resident_card:
+		resident_card.hide()
+	if hover_mark:
+		hover_mark.hide()
+	resident_name_input.text = person.display_name
+	resident_locked_meta.text = "年龄：%d 岁\n%s：%s" % [person.age, person.job_title_label(), person.job]
+	if not person.activity_text.is_empty():
+		resident_locked_meta.text += "\n当前动态：%s" % person.activity_text
+	if resident_master_button:
+		var is_special := master_system != null and (not master_system.find_master_by_resident(person.resident_id).is_empty() or not master_system.find_mentor_of_resident(person.resident_id).is_empty())
+		resident_master_button.visible = is_special
+	resident_reset_button.disabled = not person.has_custom_name()
+	resident_error_label.hide()
+	resident_editor.show()
+	_position_resident_popup(resident_editor, person)
+	resident_name_input.grab_focus()
+	resident_name_input.select_all()
+
+
+func _close_resident_editor() -> void:
+	editing_resident = null
+	if resident_name_input and resident_name_input.has_focus():
+		resident_name_input.release_focus()
+	if resident_editor:
+		resident_editor.hide()
+	if resident_error_label:
+		resident_error_label.hide()
+
+
+func _confirm_resident_rename() -> bool:
+	if editing_resident == null:
+		return false
+	var target := editing_resident
+	var old_name := target.display_name
+	if not target.rename(resident_name_input.text):
+		resident_error_label.text = "姓名不能为空，请输入至少 1 个字。"
+		resident_error_label.show()
+		_position_resident_popup(resident_editor, target)
+		resident_name_input.grab_focus()
+		return false
+	_save_resident_names()
+	_sync_resident_master_visuals()
+	_refresh_master_panel()
+	var updated_name := target.display_name
+	_close_resident_editor()
+	if resident_text and hovered_resident == target:
+		resident_text.text = target.hover_summary()
+	if updated_name != old_name:
+		_show_notice("已将「%s」改名为「%s」（职业与年龄保持不变）。" % [old_name, updated_name], Color("f1ddb0"))
+	return true
+
+
+func _reset_editing_resident_name() -> void:
+	if editing_resident == null:
+		return
+	var prev := editing_resident.display_name
+	editing_resident.reset_name()
+	_save_resident_names()
+	_sync_resident_master_visuals()
+	_refresh_master_panel()
+	resident_name_input.text = editing_resident.display_name
+	resident_reset_button.disabled = true
+	resident_error_label.hide()
+	resident_name_input.grab_focus()
+	resident_name_input.select_all()
+	if prev != editing_resident.display_name:
+		_show_notice("已恢复原名「%s」。" % editing_resident.display_name, Color("d9e9c2"))
+
+
+func _on_resident_task_completed(person: Node3D, building_type: String, task_label: String) -> void:
+	if master_system == null or person == null:
+		return
+	master_system.record_resident_work(str(person.resident_id), building_type, task_label)
+	_sync_resident_master_visuals()
+	if master_panel and master_panel.visible:
+		_refresh_master_panel()
+
+
+func _sync_resident_master_visuals() -> void:
+	if master_system == null:
+		return
+	for person in residents:
+		var master := master_system.find_master_by_resident(person.resident_id)
+		var is_master := not master.is_empty()
+		var is_chief := is_master and not String(master.get("chief_post", "")).is_empty()
+		var badge := master_system.resident_badge_text(person.resident_id, residents)
+		person.set_master_highlight(is_master, is_chief, badge)
+
+
+func _open_master_panel() -> void:
+	_close_resident_editor()
+	if is_instance_valid(compendium_panel) and compendium_panel.visible:
+		compendium_panel.close_panel()
+	if design_panel and design_panel.visible and design_panel.has_method("close_panel"):
+		design_panel.call("close_panel")
+	if not is_instance_valid(master_panel):
+		return
+	_refresh_master_panel()
+	master_panel.open_panel()
+
+
+func _open_compendium_panel(prefer_key: String = "") -> void:
+	_close_resident_editor()
+	if is_instance_valid(master_panel) and master_panel.visible:
+		master_panel.close_panel()
+	if design_panel and design_panel.visible and design_panel.has_method("close_panel"):
+		design_panel.call("close_panel")
+	if not is_instance_valid(compendium_panel) or compendium_system == null:
+		return
+	compendium_panel.refresh_view(compendium_system, prefer_key)
+	compendium_panel.open_panel()
+
+
+func _refresh_compendium_panel(prefer_key: String = "") -> void:
+	if is_instance_valid(compendium_panel) and compendium_system != null:
+		compendium_panel.refresh_view(compendium_system, prefer_key)
+
+
+func _on_compendium_entry_renamed(entry_key: String, new_name: String) -> void:
+	if compendium_system == null:
+		return
+	var res: Dictionary = compendium_system.rename_entry(entry_key, new_name)
+	if not bool(res.get("ok", false)):
+		_show_notice(String(res.get("reason", "命名保存失败。")), Color("e4b0a2"))
+		return
+	_refresh_compendium_panel(entry_key)
+	_show_notice("《大明衣冠图鉴》已将藏品题名为「%s」。" % String(res.get("name", new_name)), Color("f1ddb0"))
+
+
+func _on_compendium_entry_name_reset(entry_key: String) -> void:
+	if compendium_system == null:
+		return
+	var res: Dictionary = compendium_system.reset_entry_name(entry_key)
+	if bool(res.get("ok", false)):
+		_refresh_compendium_panel(entry_key)
+
+
+func _current_craftsman_signature() -> String:
+	if master_system == null:
+		return "织造局匠户"
+	var chiefs: Array[String] = []
+	for item in master_system.masters:
+		var post := String(item.get("chief_post", ""))
+		if not post.is_empty():
+			var post_label := String(MasterSystemScript.CHIEF_POSTS.get(post, {}).get("label", "匠首"))
+			var mname := master_system.resident_display_name(String(item["resident_id"]), residents, String(item["fallback_name"]))
+			chiefs.append("%s %s" % [post_label, mname])
+	if not chiefs.is_empty():
+		return " · ".join(chiefs)
+	var core: Array[String] = []
+	for item in master_system.masters:
+		var spec := String(item.get("specialty", ""))
+		if spec in ["embroidery", "weaving"]:
+			core.append(master_system.resident_display_name(String(item["resident_id"]), residents, String(item["fallback_name"])))
+	return "织造局匠户（%s协理）" % "、".join(core) if not core.is_empty() else "织造局匠户"
+
+
+func _record_to_compendium(design: Dictionary, route: String, material_id: String, price: float, order_title: String = "", rank: int = 9) -> Dictionary:
+	if compendium_system == null:
+		return {}
+	var ctx := {
+		"material_id": material_id,
+		"price": price,
+		"quality": float(design.get("quality", quality_current)),
+		"era_label": String(_current_era().get("label", "永乐 · 礼乐初定")),
+		"year": _current_year(),
+		"craftsman": _current_craftsman_signature(),
+		"route": route,
+		"order_title": order_title,
+		"rank": rank,
+	}
+	var rec: Dictionary = compendium_system.record_garment(design, ctx)
+	if is_instance_valid(compendium_panel) and compendium_panel.visible:
+		var entry: Dictionary = rec.get("entry", {})
+		_refresh_compendium_panel(String(entry.get("key", "")))
+	return rec
+
+
+func _refresh_master_panel() -> void:
+	if is_instance_valid(master_panel) and master_system != null:
+		master_panel.refresh_view(master_system, residents, silver, String(_current_era().get("label", "")))
+
+
+func _on_master_train_requested(master_id: String) -> void:
+	if master_system == null:
+		return
+	var res := master_system.train_master(master_id, silver, residents)
+	if not bool(res.get("ok", false)):
+		_show_notice(String(res.get("reason", "无法培养名匠。")), Color("e4b0a2"))
+		return
+	silver -= float(res.get("cost", 0.0))
+	_sync_resident_master_visuals()
+	_refresh_master_panel()
+	_update_hud()
+	_show_notice(String(res.get("message", "名匠技艺精进。")), Color("f3db98"))
+
+
+func _on_master_chief_toggled(master_id: String, post_id: String) -> void:
+	if master_system == null:
+		return
+	var res := master_system.set_chief_post(master_id, post_id, residents)
+	if not bool(res.get("ok", false)):
+		_show_notice(String(res.get("reason", "匠首任免失败。")), Color("e4b0a2"))
+		return
+	_sync_resident_master_visuals()
+	_refresh_master_panel()
+	_update_hud()
+	_show_notice(String(res.get("message", "匠首职位已调整。")), Color("f1ddb0"))
+
+
+func _on_master_apprentice_selected(master_id: String, apprentice_resident_id: String) -> void:
+	if master_system == null:
+		return
+	var res := master_system.assign_apprentice(master_id, apprentice_resident_id, residents)
+	if not bool(res.get("ok", false)):
+		_show_notice(String(res.get("reason", "师徒安排失败。")), Color("e4b0a2"))
+		_refresh_master_panel()
+		return
+	_sync_resident_master_visuals()
+	_refresh_master_panel()
+	_show_notice(String(res.get("message", "师徒关系已更新。")), Color("d9e9c2"))
+
+
+func _focus_resident_by_id(resident_id: String) -> void:
+	if is_instance_valid(master_panel):
+		master_panel.close_panel()
+	for person in residents:
+		if person.resident_id == resident_id:
+			camera_target = Vector3(person.position.x, build_y + 1.5, person.position.z)
+			camera_distance = 22.0
+			_update_camera()
+			_show_notice("寻访「%s」：%s" % [person.display_name, person.activity_text], Color("f1ddb0"))
+			return
+
+
+func _load_resident_names() -> void:
+	if resident_names_path.is_empty() or not FileAccess.file_exists(resident_names_path):
+		return
+	var saved := _read_json(resident_names_path)
+	if saved.is_empty():
+		return
+	for person in residents:
+		if saved.has(person.resident_id):
+			person.rename(String(saved[person.resident_id]))
+
+
+func _save_resident_names() -> void:
+	if resident_names_path.is_empty():
+		return
+	var saved: Dictionary = {}
+	for person in residents:
+		if person.has_custom_name():
+			saved[person.resident_id] = person.display_name
+	var file := FileAccess.open(resident_names_path, FileAccess.WRITE)
+	if file == null:
+		push_warning("无法保存人物姓名配置：" + resident_names_path)
+		return
+	file.store_string(JSON.stringify(saved, "\t"))
+
+
+func _position_resident_popup(popup: Control, person: Resident) -> void:
+	if not camera or not is_instance_valid(popup) or person == null:
+		return
+	popup.reset_size()
+	var view_size := get_viewport().get_visible_rect().size
+	var min_pos := Vector2(8.0, 82.0)
+	var bottom_margin := 142.0 if popup == resident_editor else 8.0
+	var limit := Vector2(maxf(min_pos.x, view_size.x - popup.size.x - 8.0), maxf(min_pos.y, view_size.y - popup.size.y - bottom_margin))
+	var world_anchor := person.position + Vector3.UP * 1.7
+	var pos: Vector2
+	if camera.is_position_behind(world_anchor):
+		pos = (view_size - popup.size) * 0.5
+	else:
+		var screen := camera.unproject_position(world_anchor)
+		pos = screen + Vector2(18, -28)
+		if pos.x > limit.x:
+			pos.x = screen.x - popup.size.x - 18
+	popup.position = pos.clamp(min_pos, limit)
+
+
+func _cursor_in_resident_bridge(mouse: Vector2, person: Resident) -> bool:
+	if not camera or person == null or not resident_card or not resident_card.visible:
+		return false
+	var world_anchor := person.position + Vector3.UP * 1.7
+	if camera.is_position_behind(world_anchor):
+		return false
+	var screen := camera.unproject_position(world_anchor)
+	var card_rect := resident_card.get_rect()
+	var bridge_left := minf(screen.x, card_rect.position.x)
+	var bridge_right := maxf(screen.x, card_rect.end.x)
+	if card_rect.position.x >= screen.x:
+		bridge_right = card_rect.position.x
+	else:
+		bridge_left = card_rect.end.x
+	var bridge := Rect2(Vector2(bridge_left, minf(screen.y - 28.0, card_rect.position.y)), Vector2(maxf(0.0, bridge_right - bridge_left), maxf(card_rect.end.y, screen.y + 28.0) - minf(screen.y - 28.0, card_rect.position.y)))
+	return bridge.has_point(mouse)
+
+
+func _pick_resident(mouse: Vector2) -> Resident:
+	var origin := camera.project_ray_origin(mouse)
+	var ray := camera.project_ray_normal(mouse)
+	var nearest: Resident
+	var distance := INF
+	for person in residents:
+		var hit := person.hit_distance(origin, ray)
+		if hit < distance:
+			nearest = person
+			distance = hit
+	return nearest
 
 
 func _load_data() -> void:
@@ -270,7 +777,7 @@ func _build_terrain() -> void:
 			]))
 			normals.append_array(PackedVector3Array([Vector3.UP, Vector3.UP, Vector3.UP, Vector3.UP]))
 			colors.append_array(PackedColorArray([color, color, color, color]))
-			indices.append_array(PackedInt32Array([base_index, base_index + 3, base_index + 2, base_index, base_index + 2, base_index + 1]))
+			indices.append_array(PackedInt32Array([base_index, base_index + 1, base_index + 2, base_index, base_index + 2, base_index + 3]))
 	var arrays: Array = []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = vertices
@@ -280,8 +787,9 @@ func _build_terrain() -> void:
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	var ground_material := StandardMaterial3D.new()
+	ground_material.albedo_color = Color("c3c3c3")
 	ground_material.vertex_color_use_as_albedo = true
-	ground_material.vertex_color_is_srgb = false
+	ground_material.vertex_color_is_srgb = true
 	ground_material.roughness = 0.9
 	mesh.surface_set_material(0, ground_material)
 	var tiles := MeshInstance3D.new()
@@ -521,9 +1029,15 @@ func _set_era(index: int, show_event: bool = true) -> void:
 		_set_official_order(1)
 	else:
 		_set_official_order(2)
+	var legacy_events: Array[String] = []
+	if master_system != null and era_index > 0:
+		legacy_events = master_system.handle_era_transition(era_index, String(ERA_DATA[era_index]["label"]), residents)
+		_sync_resident_master_visuals()
+		_refresh_master_panel()
 	if show_event:
 		var events := ["奉旨设局，织造朝会与祭礼冠服。", "土木堡急报，军礼敕令转催京营衣袍。", "张居正考成法行，御用大典严核工料。"]
-		_show_notice(events[era_index], Color("eed89e"))
+		var msg: String = legacy_events[0] if not legacy_events.is_empty() else String(events[era_index])
+		_show_notice(msg, Color("eed89e"))
 		_update_water_glow()
 	_update_hud()
 
@@ -595,6 +1109,20 @@ func _set_official_order(order_index: int) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
+		if editing_resident != null:
+			if event.keycode == KEY_ESCAPE:
+				_close_resident_editor()
+				get_viewport().set_input_as_handled()
+				return
+			if resident_name_input and resident_name_input.has_focus():
+				return
+		if is_instance_valid(compendium_panel) and compendium_panel.visible:
+			if event.keycode == KEY_ESCAPE:
+				compendium_panel.close_panel()
+				get_viewport().set_input_as_handled()
+				return
+			if compendium_panel.is_name_editing():
+				return
 		if event.ctrl_pressed and event.shift_pressed and event.keycode in [KEY_1, KEY_2, KEY_3]:
 			_jump_era(event.keycode - KEY_1)
 			get_viewport().set_input_as_handled()
@@ -607,6 +1135,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			_show_notice("朝向已旋转 %d°" % (selected_rotation * 90), Color("dfd2af"))
 		elif event.keycode == KEY_B:
 			_show_notice("点选下方作坊，再点击空地建造；右键拆除。", Color("dfd2af"))
+		elif event.keycode == KEY_ESCAPE and master_panel and master_panel.visible:
+			master_panel.close_panel()
+			get_viewport().set_input_as_handled()
 		elif event.keycode == KEY_ESCAPE and design_panel and design_panel.visible:
 			if design_panel.has_method("close_panel"):
 				design_panel.call("close_panel")
@@ -638,6 +1169,9 @@ func _process(delta: float) -> void:
 	if paused:
 		return
 	var game_delta := delta * time_speed
+	for person in residents:
+		if person != hovered_resident and person != editing_resident:
+			person.advance(game_delta, occupied, cell_size, residents)
 	run_elapsed += game_delta
 	era_elapsed += game_delta
 	debuff_time = maxf(0.0, debuff_time - game_delta)
@@ -731,11 +1265,14 @@ func _produce_for(type_id: String, record: Dictionary, cell: Vector2i) -> void:
 				warehouse["ramie_yarn"] = int(warehouse["ramie_yarn"]) - 1
 				warehouse["ramie_cloth"] = int(warehouse.get("ramie_cloth", 0)) + 1
 			elif current_phase >= 3 and int(warehouse.get("raw_silk", 0)) > 0 and int(warehouse.get("plant_dye", 0)) > 0:
-				warehouse["raw_silk"] = int(warehouse["raw_silk"]) - 1
+				var saved_silk := master_system != null and master_system.roll_silk_saved()
+				if not saved_silk:
+					warehouse["raw_silk"] = int(warehouse["raw_silk"]) - 1
 				warehouse["plant_dye"] = int(warehouse["plant_dye"]) - 1
 				warehouse["robe_fabric"] = int(warehouse.get("robe_fabric", 0)) + 1
 				var dyed_batches: Dictionary = warehouse.get("robe_fabric_color_batches", {"qing_liaolan": 0})
-				dyed_batches["official_blue"] = int(dyed_batches.get("official_blue", 0)) + 1
+				var dye_extra := 1 if (master_system != null and master_system.roll_special_dye_bonus()) else 0
+				dyed_batches["official_blue"] = int(dyed_batches.get("official_blue", 0)) + 1 + dye_extra
 				warehouse["robe_fabric_color_batches"] = dyed_batches
 		"silk_wash":
 			if int(warehouse.get("silkworm_cocoons", 0)) > 0 and current_phase >= 3:
@@ -747,8 +1284,9 @@ func _produce_for(type_id: String, record: Dictionary, cell: Vector2i) -> void:
 			if int(warehouse.get("plant_dye", 0)) > 0 and int(warehouse.get(input_key, 0)) > 0:
 				warehouse[input_key] = int(warehouse[input_key]) - 1
 				warehouse["plant_dye"] = int(warehouse["plant_dye"]) - 1
-				warehouse["colored_cloth"] = int(warehouse.get("colored_cloth", 0)) + 1
-				quality_current = minf(100.0, quality_current + (15.0 if _has_water_bonus(cell) else 0.0))
+				var special_dye := master_system != null and master_system.roll_special_dye_bonus()
+				warehouse["colored_cloth"] = int(warehouse.get("colored_cloth", 0)) + (2 if special_dye else 1)
+				quality_current = minf(100.0, quality_current + (15.0 if _has_water_bonus(cell) else 0.0) + (5.0 if special_dye else 0.0))
 		"embroidery_tailor":
 			if current_phase >= 3 and int(warehouse.get("raw_silk", 0)) > 0 and int(warehouse.get("plant_dye", 0)) > 0:
 				warehouse["raw_silk"] = int(warehouse["raw_silk"]) - 1
@@ -758,9 +1296,12 @@ func _produce_for(type_id: String, record: Dictionary, cell: Vector2i) -> void:
 					warehouse["gold_badge"] = int(warehouse.get("gold_badge", 0)) + 1
 				else:
 					warehouse["badge"] = int(warehouse.get("badge", 0)) + 1
+				if master_system != null and master_system.embroidery_quality_bonus() > 0.0:
+					quality_current = minf(100.0, quality_current + master_system.embroidery_quality_bonus() * 0.4)
 		"jacquard_loom":
 			if int(warehouse.get("raw_silk", 0)) >= 2 and int(warehouse.get("plant_dye", 0)) > 0:
-				warehouse["raw_silk"] = int(warehouse["raw_silk"]) - 2
+				var silk_cost := 1 if (master_system != null and master_system.roll_silk_saved()) else 2
+				warehouse["raw_silk"] = int(warehouse["raw_silk"]) - silk_cost
 				warehouse["plant_dye"] = int(warehouse["plant_dye"]) - 1
 				if int(warehouse.get("gold_thread", 0)) > 0:
 					warehouse["gold_thread"] = int(warehouse["gold_thread"]) - 1
@@ -805,14 +1346,19 @@ func _complete_official_order(order: Dictionary, design: Dictionary) -> void:
 		court_performance = minf(100.0, court_performance + exam_gain)
 		ritual_reputation += float(order.get("prestige", 0))
 		silver += payout
-		_show_notice("物勒工名 · 落印交旨。拨银 %.2f 两，考成 +%d。" % [payout, int(exam_gain)], Color("f3db98"))
+		var rec := _record_to_compendium(design, "official", String(design.get("material_id", "robe_fabric")), payout, String(order.get("name", "")), int(order.get("rank", 5)))
+		var book_tip := " 已载入《大明衣冠图鉴》！" if bool(rec.get("is_new", false)) else ""
+		_show_notice("物勒工名 · 落印交旨。拨银 %.2f 两，考成 +%d。%s" % [payout, int(exam_gain), book_tip], Color("f3db98"))
 		_update_hud()
 		return
 	var performance_bonus := 15.0 if finished_quality >= required_quality + 10.0 else 10.0
 	court_performance = minf(100.0, court_performance + performance_bonus)
 	ritual_reputation += 10.0
-	silver += float(order.get("payout", 18.0))
-	_show_notice("物勒工名 · 落印交旨。考成 +%d，礼序声望 +10。" % int(performance_bonus), Color("f3db98"))
+	var std_payout := float(order.get("payout", 18.0))
+	silver += std_payout
+	var rec2 := _record_to_compendium(design, "official", String(design.get("material_id", "robe_fabric")), std_payout, String(order.get("name", "")), int(order.get("rank", 3)))
+	var book_tip2 := " 已载入《大明衣冠图鉴》！" if bool(rec2.get("is_new", false)) else ""
+	_show_notice("物勒工名 · 落印交旨。考成 +%d，礼序声望 +10。%s" % [int(performance_bonus), book_tip2], Color("f3db98"))
 	_update_hud()
 
 
@@ -927,6 +1473,17 @@ func _unlock_phase(type_id: String) -> int:
 
 
 func _handle_world_click(screen_position: Vector2, remove: bool) -> void:
+	var picked := _pick_resident(screen_position)
+	if editing_resident != null:
+		if not remove and picked != null:
+			_open_resident_editor(picked)
+		else:
+			_close_resident_editor()
+		return
+	if picked != null:
+		if not remove:
+			_open_resident_editor(picked)
+		return
 	var origin := camera.project_ray_origin(screen_position)
 	var direction := camera.project_ray_normal(screen_position)
 	var hit: Variant = Plane(Vector3.UP, build_y).intersects_ray(origin, direction)
@@ -1218,6 +1775,11 @@ func _official_design_seed() -> Dictionary:
 
 
 func _open_design_panel(design: Dictionary, order: Dictionary = {}) -> void:
+	_close_resident_editor()
+	if is_instance_valid(master_panel) and master_panel.visible:
+		master_panel.close_panel()
+	if is_instance_valid(compendium_panel) and compendium_panel.visible:
+		compendium_panel.close_panel()
 	if design_panel == null:
 		_notify_build_error("衣冠设计台尚未准备完成。")
 		return
@@ -1309,7 +1871,9 @@ func _process_practice_design(design: Dictionary) -> void:
 		_show_notice("练习判卷未过：订单要求四方平定巾。未影响经营数值。", Color("e4b0a2"))
 		return
 	practice_complete = true
-	_show_notice("练习单判卷通过。库存、库银、考成与声望均未变化。现在可接受永乐岁造敕令。", Color("d9e9c2"))
+	var rec := _record_to_compendium(design, "practice", String(design.get("material_id", "cotton_cloth")), 0.0, String(practice_order.get("title", "试制样衣 · 士人道袍")))
+	var book_tip := " 并收录入《大明衣冠图鉴》。" if bool(rec.get("is_new", false)) else ""
+	_show_notice("练习单判卷通过。库存、库银、考成与声望均未变化。现在可接受永乐岁造敕令。%s" % book_tip, Color("d9e9c2"))
 	_update_hud()
 
 
@@ -1401,7 +1965,8 @@ func _process_official_design(design: Dictionary) -> void:
 		_show_notice("礼部驳回：文官当用文禽边类补子，考成 −3。", Color("e4b0a2"))
 		_update_hud()
 		return
-	var design_quality := float(design.get("quality", quality_current))
+	var embroidery_bonus := master_system.embroidery_quality_bonus() if master_system != null else 0.0
+	var design_quality := minf(100.0, float(design.get("quality", quality_current)) + embroidery_bonus)
 	var required_quality := float(order.get("quality_min", order.get("quality", 70)))
 	if design_quality < required_quality:
 		_show_notice("品质不足：当前 %d，敕令要求 ≥%d。" % [roundi(design_quality), int(order.get("quality", 70))], Color("e4b0a2"))
@@ -1426,6 +1991,7 @@ func _process_official_design(design: Dictionary) -> void:
 	garment_job_route = "official"
 	garment_job_order = order.duplicate(true)
 	garment_job_design = design.duplicate(true)
+	garment_job_design["quality"] = design_quality
 	garment_job_material = fabric
 	garment_job_remaining = _production_seconds("embroidery_tailor")
 	_show_notice("礼制核验通过，样衣送裁绣坊。成衣后方可落印交旨。", Color("f3db98"))
@@ -1437,6 +2003,8 @@ func _deliver_civilian_order(order: Dictionary, design: Dictionary, material_id:
 	var preferences: Dictionary = order.get("preferences", {})
 	var price: float
 	var prestige_gain := 2.0
+	var embroidery_bonus := master_system.embroidery_quality_bonus() if master_system != null else 0.0
+	var quality := minf(100.0, float(design.get("quality", quality_current)) + embroidery_bonus)
 	if bool(order.get("sample_order", false)):
 		var costume_fit := float(pricing.get("fit_match", {}).get("costume", 1.25)) if String(design.get("shape_id", "")) == String(order.get("form", "")) else 1.0
 		var color_fit := float(pricing.get("fit_mismatch", {}).get("color", 0.85))
@@ -1449,7 +2017,6 @@ func _deliver_civilian_order(order: Dictionary, design: Dictionary, material_id:
 			fabric_fit = float(pricing.get("fit_match", {}).get("fabric", 1.10))
 		var bounds: Array = pricing.get("fit_clamp", [0.6, 1.6])
 		var fit := clampf(costume_fit * color_fit * fabric_fit, float(bounds[0]), float(bounds[1]))
-		var quality := float(design.get("quality", quality_current))
 		var quality_factor := 0.75 + quality * 0.007
 		var fashion := float(pricing.get("era_trend", 1.05))
 		price = snappedf(float(pricing.get("base_price_liang", 6.0)) * fit * quality_factor * fashion, 0.01)
@@ -1458,14 +2025,20 @@ func _deliver_civilian_order(order: Dictionary, design: Dictionary, material_id:
 		sample_civilian_complete = true
 		civilian_order_accepted = false
 	else:
-		var quality_factor := float(design.get("quality_multiplier", clampf(float(design.get("quality", quality_current)) / 70.0, 0.8, 1.45)))
+		var quality_factor := float(design.get("quality_multiplier", clampf(quality / 70.0, 0.8, 1.45)))
 		var fit := float(design.get("customer_fit", 1.2))
 		var fashion := float(design.get("era_fashion_multiplier", [1.0, 1.08, 1.15][era_index]))
 		price = float(design.get("estimated_price", float(order.get("payout", 36.0)) * fit * quality_factor * fashion))
+	var commerce_mult := master_system.civilian_revenue_multiplier() if master_system != null else 1.0
+	if commerce_mult > 1.0:
+		price = snappedf(price * commerce_mult, 0.01)
 	silver += price
 	ritual_reputation += prestige_gain
 	civilian_order_index += 1
-	_show_notice("民单成交：%s +%.2f 两%s。" % [_resource_name(material_id), price, "，礼序声望 +%d" % int(prestige_gain) if prestige_gain > 0.0 else ""], Color("f1ddb0"))
+	var rec := _record_to_compendium(design, "civilian", material_id, price, String(order.get("name", "")))
+	var bonus_tag := "（含名匠增益）" if (embroidery_bonus > 0.0 or commerce_mult > 1.0) else ""
+	var book_tag := " · 新收录《大明衣冠图鉴》" if bool(rec.get("is_new", false)) else ""
+	_show_notice("民单成交：%s +%.2f 两%s%s%s。" % [_resource_name(material_id), price, "，礼序声望 +%d" % int(prestige_gain) if prestige_gain > 0.0 else "", bonus_tag, book_tag], Color("f1ddb0"))
 	var next_orders := [
 		{"name": "士人冠礼 · 交领道袍", "form": "scholar_dao_robe", "payout": 43.0, "identity": "scholar"},
 		{"name": "百姓四时 · 素布衣", "form": "commoner_plain_clothes", "payout": 31.0, "identity": "commoner"},
@@ -1559,6 +2132,7 @@ func _build_ui() -> void:
 	ui_layer.layer = 20
 	add_child(ui_layer)
 	main_panel = Control.new()
+	main_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	main_panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	ui_layer.add_child(main_panel)
 	_build_header()
@@ -1578,6 +2152,20 @@ func _build_ui() -> void:
 			design_panel.connect("design_confirmed", _on_design_confirmed)
 	else:
 		_show_notice("衣冠设计台资源仍在整理，请稍候。", Color("e4b0a2"))
+	master_panel = MasterPanelScript.new()
+	master_panel.name = "MasterCraftsmanPanel"
+	master_panel.visible = false
+	ui_layer.add_child(master_panel)
+	master_panel.train_requested.connect(_on_master_train_requested)
+	master_panel.chief_toggled.connect(_on_master_chief_toggled)
+	master_panel.apprentice_selected.connect(_on_master_apprentice_selected)
+	master_panel.focus_resident_requested.connect(_focus_resident_by_id)
+	compendium_panel = CompendiumPanelScript.new()
+	compendium_panel.name = "GarmentCompendiumPanel"
+	compendium_panel.visible = false
+	ui_layer.add_child(compendium_panel)
+	compendium_panel.entry_renamed.connect(_on_compendium_entry_renamed)
+	compendium_panel.entry_name_reset.connect(_on_compendium_entry_name_reset)
 
 
 func _panel(parent: Control, fill: Color = Color(0.12, 0.16, 0.14, 0.94), edge: Color = Color(0.67, 0.53, 0.32)) -> PanelContainer:
@@ -1693,6 +2281,10 @@ func _build_left_panel() -> void:
 	var divider := HSeparator.new()
 	box.add_child(divider)
 	_button(box, "衣冠设计台", func(): _open_civilian_design())
+	master_panel_button = _button(box, "名匠堂 · 师徒与匠首", func(): _open_master_panel())
+	master_panel_button.modulate = Color("f6e3b3")
+	compendium_button = _button(box, "大明衣冠图鉴", func(): _open_compendium_panel())
+	compendium_button.modulate = Color("e8dfbe")
 	_button(box, "采买当前阶段原料", func(): _open_market())
 	var controls := HBoxContainer.new()
 	controls.add_theme_constant_override("separation", 4)
@@ -1725,7 +2317,7 @@ func _build_right_panel() -> void:
 	official_order_button = _button(box, "接受朱批岁造敕令", func(): _open_office_panel())
 	civilian_order_button = _button(box, "承接女子常服民单", func(): _open_civilian_design())
 	_label(box, "操作", 15, Color("d1bb89"))
-	_label(box, "左键落建造 · 右键拆除\n中键拖动镜头 · 滚轮缩放\nR 旋转建筑 · Ctrl+Shift+1/2/3 跳幕", 12, Color("c7c8b9"))
+	_label(box, "左键落建造 · 右键拆除\n点击人物或信息框可改名\n中键拖动镜头 · 滚轮缩放\nR 旋转建筑 · Ctrl+Shift+1/2/3 跳幕", 12, Color("c7c8b9"))
 
 
 func _build_toolbar() -> void:
@@ -1809,7 +2401,34 @@ func _update_camera() -> void:
 func _update_hover() -> void:
 	if not camera or not hover_mark:
 		return
+	if editing_resident != null:
+		hovered_resident = editing_resident
+		if resident_card:
+			resident_card.hide()
+		hover_mark.hide()
+		_position_resident_popup(resident_editor, editing_resident)
+		return
 	var mouse := get_viewport().get_mouse_position()
+	var hovered_ui := get_viewport().gui_get_hovered_control()
+	var on_resident_card := hovered_ui != null and resident_card != null and (hovered_ui == resident_card or resident_card.is_ancestor_of(hovered_ui))
+	var previous := hovered_resident
+	hovered_resident = null
+	var modal_open := (design_panel and design_panel.visible) or (master_panel and master_panel.visible) or (compendium_panel and compendium_panel.visible)
+	if not mouse_pan and not modal_open:
+		if hovered_ui == null:
+			var picked := _pick_resident(mouse)
+			if picked != null:
+				hovered_resident = picked
+			elif previous != null and _cursor_in_resident_bridge(mouse, previous):
+				hovered_resident = previous
+		elif on_resident_card and previous != null:
+			hovered_resident = previous
+	resident_card.visible = hovered_resident != null
+	if hovered_resident:
+		hover_mark.hide()
+		resident_text.text = hovered_resident.hover_summary()
+		_position_resident_popup(resident_card, hovered_resident)
+		return
 	var origin := camera.project_ray_origin(mouse)
 	var direction := camera.project_ray_normal(mouse)
 	var hit: Variant = Plane(Vector3.UP, build_y + 0.05).intersects_ray(origin, direction)
@@ -1895,6 +2514,9 @@ func _update_hud() -> void:
 	if is_instance_valid(civilian_order_button):
 		civilian_order_button.disabled = sample_civilian_complete
 		civilian_order_button.text = "女子常服 · 已完工" if sample_civilian_complete else ("继续民单画样" if civilian_order_accepted else "承接女子常服民单")
+	if is_instance_valid(compendium_button) and compendium_system != null:
+		var count := compendium_system.entries.size()
+		compendium_button.text = "大明衣冠图鉴（%d）" % count if count > 0 else "大明衣冠图鉴"
 	for type_id in build_buttons:
 		var info: Dictionary = building_types[type_id]
 		var level := int(info.get("unlock_phase", 1))
