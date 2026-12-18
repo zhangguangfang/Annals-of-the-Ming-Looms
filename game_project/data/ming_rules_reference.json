@@ -1,0 +1,93 @@
+{
+  "meta": {
+    "description": "明代官营织造核心工艺与冠服礼制真实规则参考底座（供讨论定案后直接接入 Godot 规则引擎）",
+    "sources": [
+      "明·宋应星《天工开物·乃服》",
+      "明·宋应星《天工开物·彰施》",
+      "《大明会典·礼部·冠服》",
+      "《明史·舆服志》",
+      "《大明会典·工部·织造》"
+    ]
+  },
+  "craft_rules": {
+    "degumming_required": {
+      "name": "练丝脱胶前置校验",
+      "rule": "生丝入染缸前须先经灰水煮练与活水漂清，否则发灰掉色、品质强制降档",
+      "source": "《天工开物·乃服·练丝》"
+    },
+    "drawloom_two_workers": {
+      "name": "花楼提花机双人协同",
+      "rule": "织造暗花绫罗、妆花缎、织金锦必须同时指派「挽花工」与「织手」两人协同，单人无法开机",
+      "source": "《天工开物·乃服·花机式》"
+    },
+    "workmanship_signature": {
+      "name": "物勒工名验看制度",
+      "rule": "官织匹帛成布须验看长宽幅面与色泽、署明提督与匠户名号，次品退织追责",
+      "source": "《大明会典·工部·织造》"
+    }
+  },
+  "dye_recipes": [
+    {
+      "id": "scarlet_feihong",
+      "name": "绯红 / 大红",
+      "hex": "#9E2A22",
+      "primary_dye": "茜草 / 红花",
+      "mordant": "明矾 / 乌梅水",
+      "steps": 1,
+      "rank_usage": "一至四品公服/常服",
+      "source": "《天工开物·彰施》"
+    },
+    {
+      "id": "azure_qing",
+      "name": "官青 / 鸦青",
+      "hex": "#223A52",
+      "primary_dye": "蓼蓝（蓝淀复浸）",
+      "mordant": "碱水发酵 + 活水复漂",
+      "steps": 1,
+      "rank_usage": "五至七品官服、士人道袍",
+      "source": "《天工开物·彰施》"
+    },
+    {
+      "id": "official_green",
+      "name": "官绿 / 松花绿",
+      "hex": "#3B6B52",
+      "primary_dye": "槐花（黄） + 蓼蓝（蓝）套染",
+      "mordant": "明矾媒染 + 双步套染",
+      "steps": 2,
+      "rank_usage": "八至九品官服、常服",
+      "source": "《天工开物·彰施》"
+    },
+    {
+      "id": "deep_black_xuan",
+      "name": "玄色 / 皂色",
+      "hex": "#1F2024",
+      "primary_dye": "橡碗子 / 五倍子",
+      "mordant": "绿矾（青矾）媒染",
+      "steps": 1,
+      "rank_usage": "礼服缘边、靴履、庄重常服",
+      "source": "《天工开物·彰施》"
+    },
+    {
+      "id": "imperial_yellow",
+      "name": "明黄（御用禁色）",
+      "hex": "#D9A426",
+      "primary_dye": "栀子 / 槐花 / 黄檗",
+      "mordant": "明矾媒染",
+      "steps": 1,
+      "rank_usage": "仅限御用特诏，臣民擅用即僭越违制",
+      "forbidden_for_commoners": true,
+      "source": "《大明会典·冠服》"
+    }
+  ],
+  "rank_dress_code": [
+    { "rank": 1, "robe_color": "scarlet_feihong", "civil_badge": "仙鹤", "military_badge": "狮子", "belt": "玉带" },
+    { "rank": 2, "robe_color": "scarlet_feihong", "civil_badge": "锦鸡", "military_badge": "狮子", "belt": "花犀带" },
+    { "rank": 3, "robe_color": "scarlet_feihong", "civil_badge": "孔雀", "military_badge": "虎豹", "belt": "金钑花带" },
+    { "rank": 4, "robe_color": "scarlet_feihong", "civil_badge": "云雁", "military_badge": "虎豹", "belt": "素金带" },
+    { "rank": 5, "robe_color": "azure_qing", "civil_badge": "白鹇", "military_badge": "熊罴", "belt": "银钑花带" },
+    { "rank": 6, "robe_color": "azure_qing", "civil_badge": "鹭鸶", "military_badge": "彪", "belt": "素银带" },
+    { "rank": 7, "robe_color": "azure_qing", "civil_badge": "鸂鶒", "military_badge": "彪", "belt": "素银带" },
+    { "rank": 8, "robe_color": "official_green", "civil_badge": "黄鹂", "military_badge": "犀牛", "belt": "乌角带" },
+    { "rank": 9, "robe_color": "official_green", "civil_badge": "鹌鹑/练雀", "military_badge": "海马", "belt": "乌角带" }
+  ]
+}
