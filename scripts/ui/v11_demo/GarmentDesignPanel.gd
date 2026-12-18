@@ -599,6 +599,9 @@ func _apply_defaults() -> void:
 
 
 func _apply_design(design: Dictionary) -> void:
+	gold_thread_toggle.set_pressed_no_signal(gold_thread_available and design.get("gold_thread", false))
+	if design.has("material_id"):
+		_select_item_by_metadata(material_select, "id", str(design.material_id))
 	_select_item_by_metadata(shape_select, "id", str(design.get("shape_id", "")))
 	_select_item_by_metadata(color_select, "id", str(design.get("color_id", "")))
 	_select_item(rank_select, "%d 品" % int(design.get("rank", 9)))
@@ -646,6 +649,11 @@ func _refresh_design() -> void:
 	quote_label.visible = is_civilian_order
 	if is_civilian_order and bool(design.quote_available):
 		quote_label.text = _quote_description(design)
+		if current_era_index > 0:
+			var extra := 16 if current_era_index == 1 and design.gold_thread else 0
+			var factor := 1.3 if order_requirements.get("partner", false) else 1.0
+			if extra or factor > 1:
+				quote_label.text = "原价 %.2f 两 × 商约 %.1f + 织金 %d 两，预计成交 %.2f 两" % [design.estimated_price, factor, extra, design.estimated_price * factor + extra]
 	elif is_civilian_order:
 		quote_label.text = "估价待接入本批袍料品质与料工值。"
 	else:
@@ -1209,7 +1217,7 @@ func _validate_design(design: Dictionary) -> Dictionary:
 		return {"valid": false, "reason": "订单核验：所选颜色不在本单允许范围内。"}
 	if not _order_catalog_value_allowed("material", {"id": material_id, "name": str(design.material_name), "base_name": str(design.material_base_name)}):
 		return {"valid": false, "reason": "订单核验：所选袍料不在本单允许范围内。"}
-	if not _order_catalog_value_allowed("badge", {"id": str(design.badge_id), "name": str(design.badge)}):
+	if not _order_catalog_value_allowed("badge", {"id": str(design.badge_id), "name": str(design.badge), "badge_side": design.badge_side}):
 		return {"valid": false, "reason": "订单核验：所选补子不在本单允许范围内。"}
 	if not _order_catalog_value_allowed("headwear", str(design.headwear)):
 		return {"valid": false, "reason": "订单核验：所选冠帽不在本单允许范围内。"}
@@ -1218,7 +1226,32 @@ func _validate_design(design: Dictionary) -> Dictionary:
 	if bool(design.motif_forbidden):
 		return {"valid": false, "reason": "礼制核验：所选纹样属于禁用纹样，不能落印。"}
 	if has_sample_checks:
-		return {"valid": true, "reason": "练习画样已提交，由本单检查项判定结果。"}
+		if order_type == "官府敕令" and current_era_index > 0:
+			var era_name := "弘治" if current_era_index == 1 else "万历"
+			var required_form := str(order_requirements.get("garment_form_id", order_requirements.get("shape_id", "")))
+			if required_form != "" and str(design.shape_id) != required_form:
+				return {"valid": false, "reason": "%s官单的服装形制与敕令不符。" % era_name}
+			var required_rank := int(order_requirements.get("rank", 0))
+			if required_rank > 0 and int(design.rank) != required_rank:
+				return {"valid": false, "reason": "%s官单须按敕令品级：%d 品。" % [era_name, required_rank]}
+			var required_color := str(order_requirements.get("required_color_id", ""))
+			if required_color != "" and not _color_matches(required_color, str(design.color_id)):
+				return {"valid": false, "reason": "%s官单的袍色与敕令不符。" % era_name}
+			var required_side := str(order_requirements.get("required_badge_class", ""))
+			var badge := "tiger" if current_era_index == 1 else "crane"
+			if (required_side != "" and design.badge_class != required_side) or design.badge_id != badge:
+				return {"valid": false, "reason": "%s须%s。" % [era_name, "武官虎补" if current_era_index == 1 else "文官仙鹤补"]}
+			var minimum_quality := int(order_requirements.get("minimum_quality", 0))
+			if int(design.quality) < minimum_quality:
+				return {"valid": false, "reason": "%s官单袍料品质须达 %d 分。" % [era_name, minimum_quality]}
+			if current_era_index == 1 and material_id != "robe_fabric":
+				return {"valid": false, "reason": "弘治官单须用普通袍料，锦缎与金线留作奢靡之戒。"}
+			if current_era_index == 2:
+				if material_id != "gold_brocade_robe_fabric" or not design.gold_thread:
+					return {"valid": false, "reason": "御用朝服须用织金袍料并勾选金线。"}
+				if not gold_thread_available:
+					return {"valid": false, "reason": "库存没有金线，暂不能制作御用织金袍料。"}
+		return {"valid": true, "reason": "确认后按本单要求验收。"}
 	if order_type == "官府敕令" and role == "民间礼俗":
 		return {"valid": false, "reason": "礼制核验：官府敕令需指定文官、武官或京营将士身份。"}
 	if role == "命妇/昏礼" and order_type == "官府敕令":

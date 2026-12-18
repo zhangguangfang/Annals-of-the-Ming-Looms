@@ -51,6 +51,7 @@ func _run() -> void:
 	_test_era_jump_preserves_state(demo)
 	_test_loaded_scene_has_no_stage_flow(disposable_scene)
 	await _test_order_sample_catalogs()
+	await _test_three_era_economy()
 
 	_finish(disposable_scene)
 
@@ -377,6 +378,342 @@ func _test_order_sample_catalogs() -> void:
 		_expect_order_option_values(panel, order_type, options)
 	panel.call("set_order_catalog_filters", {}, {})
 	panel.queue_free()
+
+
+func _test_three_era_economy() -> void:
+	var packed_scene := load(DEMO_SCENE_PATH) as PackedScene
+	if packed_scene == null:
+		_expect(false, "三朝经营测试可加载 demo 场景")
+		return
+	var scene := packed_scene.instantiate()
+	root.add_child(scene)
+	await process_frame
+	await process_frame
+	var demo := scene.get_node_or_null("MingZhizaoDemo")
+	if demo == null:
+		_expect(false, "三朝经营测试场景实例已就绪")
+		scene.queue_free()
+		return
+	demo.set_process(false)
+	_test_era_yongle_founding(demo)
+	_test_era_hongzhi_assessment(demo)
+	_test_era_hongzhi_trade_and_audit(demo)
+	_test_era_wanli_finance(demo)
+	_test_era_panel_orders(demo)
+	scene.queue_free()
+
+
+func _test_era_yongle_founding(demo: Node) -> void:
+	var ledger: Variant = demo.get("ledger")
+	var era: Dictionary = demo.call("_current_era")
+	_expect(int(demo.get("era_index")) == 0 and str(era.get("id", "")) == "yongle" and not bool(ledger.get("founded")), "永乐开局为礼制重建且三坊尚未复工")
+	for item in [[Vector2i(0, 9), "farm"], [Vector2i(1, 9), "loom"], [Vector2i(2, 9), "embroidery_tailor"]]:
+		demo.call("_try_build", item[0], item[1])
+	_expect(bool(demo.call("_has_workshop", "farm")) and bool(demo.call("_has_workshop", "loom")) and bool(demo.call("_has_workshop", "embroidery_tailor")), "永乐可在可建格建成农圃、织机坊与裁绣坊")
+	_expect(is_equal_approx(float(demo.call("_production_seconds", "farm")), 8.0) and is_equal_approx(float(demo.call("_production_seconds", "loom")), 12.0) and is_equal_approx(float(demo.call("_production_seconds", "embroidery_tailor")), 8.0), "作坊生产周期按规格取 8/12/8 秒")
+	var silver_before := float(demo.get("silver"))
+	var artisans_before := int(demo.get("artisans"))
+	var grain_before := int((demo.get("warehouse") as Dictionary).get("grain", 0))
+	ledger.call("tick", demo)
+	_expect(not bool(ledger.get("founded")) and is_equal_approx(float(demo.get("silver")), silver_before), "永乐未出布时三坊复工不结算")
+	var warehouse: Dictionary = demo.get("warehouse")
+	warehouse["cotton_cloth"] = int(warehouse.get("cotton_cloth", 0)) + 1
+	ledger.call("tick", demo)
+	_expect(bool(ledger.get("founded")) and int(warehouse.get("grain", 0)) == grain_before - 2, "永乐备齐三坊与一匹布后拨粮 2 份复工")
+	_expect(int(demo.get("artisans")) == artisans_before + 1 and is_equal_approx(float(demo.get("silver")), silver_before + 24.0), "永乐三坊复工招匠 1 名并获拨银 24 两")
+	ledger.call("tick", demo)
+	_expect(is_equal_approx(float(demo.get("silver")), silver_before + 24.0) and int(demo.get("artisans")) == artisans_before + 1, "永乐三坊复工奖励只结算一次")
+	_expect(str(ledger.call("summary", demo)).contains("礼制重建") and str(ledger.call("details", demo)).contains("三坊"), "永乐账簿写明三坊复工目标")
+
+
+func _test_era_hongzhi_assessment(demo: Node) -> void:
+	var ledger: Variant = demo.get("ledger")
+	demo.call("_jump_era", 1)
+	var era: Dictionary = demo.call("_current_era")
+	_expect(int(demo.get("era_index")) == 1 and str(era.get("id", "")) == "hongzhi" and int(demo.get("current_phase")) == 3, "跳幕进入弘治·务本崇俭并开放丝染阶段")
+	var order: Dictionary = demo.get("active_official_order")
+	_expect(str(order.get("form", "")) == "military_official_ye_sa" and int(order.get("rank", 0)) == 4 and str(order.get("badge", "")) == "tiger" and str(order.get("color", "")) == "fei_qiancao", "弘治官单为四品绯色武官曳撒虎补")
+	_expect(not bool(order.get("gold", false)) and is_equal_approx(float(era.get("seconds_per_year", 0.0)), 20.0), "弘治官单不要求金线且每 20 秒一年")
+	var seed_design: Dictionary = demo.call("_official_design_seed")
+	_expect(str(seed_design.get("material_id", "")) == "robe_fabric" and not bool(seed_design.get("gold_thread", false)), "弘治官单画样种子用普通袍料且不勾金线")
+	_expect(int(demo.call("_current_year")) == 1488, "弘治纪年自 1488 年起")
+
+	ledger.set("reviews", 0)
+	ledger.set("support", 0)
+	demo.set("era_elapsed", 0.0)
+	var warehouse: Dictionary = demo.get("warehouse")
+	warehouse["grain"] = 5
+	demo.set("court_performance", 65.0)
+	demo.set("artisans", 5)
+	ledger.call("tick", demo)
+	_expect(int(ledger.get("reviews")) == 0 and int(warehouse.get("grain", 0)) == 5, "弘治未满 90 秒不查粮")
+	demo.set("era_elapsed", 185.0)
+	ledger.call("tick", demo)
+	_expect(int(ledger.get("reviews")) == 2 and int(ledger.get("support")) == 2, "弘治第 90、180 秒各查粮一次并记民心")
+	_expect(int(warehouse.get("grain", 0)) == 1 and is_equal_approx(float(demo.get("court_performance")), 71.0), "弘治两次足粮拨粮 4 份并加考成 6")
+	_expect(int(demo.get("artisans")) == 6, "弘治民心达 2 时乡民荐匠 1 名")
+	warehouse["grain"] = 0
+	demo.set("era_elapsed", 270.0)
+	ledger.call("tick", demo)
+	_expect(int(ledger.get("reviews")) == 3 and int(ledger.get("support")) == 2 and is_equal_approx(float(demo.get("court_performance")), 67.0), "弘治缺粮查粮扣考成 4 且不加民心")
+	demo.set("era_elapsed", 400.0)
+	ledger.call("tick", demo)
+	_expect(int(ledger.get("reviews")) == 4 and is_equal_approx(float(demo.get("court_performance")), 63.0), "弘治四次查粮后不再结算")
+	var details := str(ledger.call("details", demo))
+	_expect(details.contains("查粮 4/4") and details.contains("套裁") and details.contains("赶工"), "弘治账簿写明查粮进度与套裁/赶工规则")
+	_expect(str(ledger.call("summary", demo)).contains("节用考核"), "弘治账簿摘要显示节用考核")
+
+
+func _test_era_hongzhi_trade_and_audit(demo: Node) -> void:
+	var ledger: Variant = demo.get("ledger")
+	demo.set("era_elapsed", 0.0)
+	demo.set("court_performance", 70.0)
+	ledger.set("thrift", 0)
+	ledger.set("waste", 0)
+	ledger.set("sales", 0)
+	ledger.set("partner", false)
+	ledger.set("audit_note", "")
+	var thrifty := {"quality": 80, "gold_thread": false, "pieces_used": 1}
+	ledger.call("record_delivery", demo, thrifty, "cotton_cloth", false)
+	_expect(int(ledger.get("thrift")) == 1 and is_equal_approx(float(demo.get("court_performance")), 74.0) and str(ledger.get("audit_note")).contains("节材优作"), "弘治节材优作加考成 4")
+	ledger.call("record_delivery", demo, {"quality": 70, "gold_thread": false, "pieces_used": 1}, "ramie_cloth", false)
+	_expect(int(ledger.get("thrift")) == 1 and is_equal_approx(float(demo.get("court_performance")), 74.0) and str(ledger.get("audit_note")).contains("品质不足 75"), "弘治品质不足 75 不获节用奖")
+	ledger.call("record_delivery", demo, {"quality": 85, "gold_thread": false, "pieces_used": 2}, "cotton_cloth", false)
+	_expect(int(ledger.get("thrift")) == 1 and is_equal_approx(float(demo.get("court_performance")), 74.0) and str(ledger.get("audit_note")).contains("赶工多用一匹"), "弘治赶工多用一匹不获节用奖")
+	var gold_order := {"quality": 85, "gold_thread": true, "pieces_used": 1}
+	ledger.call("record_delivery", demo, gold_order, "cotton_cloth", false)
+	_expect(int(ledger.get("waste")) == 1 and is_equal_approx(float(demo.get("court_performance")), 74.0), "弘治首单贵料只记档不扣考成")
+	ledger.call("record_delivery", demo, {"quality": 85, "gold_thread": false, "pieces_used": 1}, "brocade_robe_fabric", false)
+	_expect(int(ledger.get("waste")) == 2 and is_equal_approx(float(demo.get("court_performance")), 69.0) and str(ledger.get("audit_note")).contains("御史质疑"), "弘治贵料第二单起扣考成 5")
+	ledger.call("record_delivery", demo, gold_order, "robe_fabric", true)
+	_expect(int(ledger.get("waste")) == 3 and is_equal_approx(float(demo.get("court_performance")), 64.0), "弘治民单用丝袍料也记贵料")
+	ledger.call("record_delivery", demo, thrifty, "colored_cloth", false)
+	ledger.call("record_delivery", demo, thrifty, "colored_cloth", false)
+	_expect(int(ledger.get("thrift")) == 3 and is_equal_approx(float(demo.get("court_performance")), 72.0), "弘治节材奖励最多累计三单")
+	ledger.call("record_delivery", demo, thrifty, "colored_cloth", false)
+	_expect(int(ledger.get("thrift")) == 3 and is_equal_approx(float(demo.get("court_performance")), 72.0) and str(ledger.get("audit_note")).contains("节用奖励已满"), "弘治节材三单后不再加考成")
+
+	ledger.set("thrift", 0)
+	ledger.set("waste", 0)
+	ledger.set("sales", 0)
+	ledger.set("partner", false)
+	ledger.set("careful_cut", true)
+	demo.set("court_performance", 70.0)
+	demo.set("silver", 100.0)
+	demo.set("era_elapsed", 0.0)
+	demo.set("quality_current", 80.0)
+	demo.set("sample_civilian_complete", false)
+	demo.set("civilian_order_accepted", true)
+	demo.set("garment_job_remaining", -1.0)
+	demo.set("garment_job_route", "")
+	var warehouse: Dictionary = demo.get("warehouse")
+	warehouse["cotton_cloth"] = 4
+	warehouse["gold_thread"] = 2
+	warehouse["robe_fabric"] = 0
+	warehouse["robe_fabric_color_batches"] = {"fei_qiancao": 0, "official_blue": 0}
+	var design_one := {"material_id": "cotton_cloth", "shape_id": "womens_daily_attire", "color_id": "ouhe", "motif_id": "small_lotus", "quality": 78}
+	var silver_before := float(demo.get("silver"))
+	demo.call("_process_civilian_design", design_one)
+	_expect(float(demo.get("garment_job_remaining")) > 7.9 and int(warehouse.get("cotton_cloth", 0)) == 3 and int(ledger.get("sales")) == 0, "弘治民单落印先扣一匹套裁布且完工前不结算")
+	demo.call("_process_garment_queue", 8.1)
+	_expect(int(ledger.get("sales")) == 1 and int(ledger.get("thrift")) == 1 and is_equal_approx(float(demo.get("court_performance")), 74.0), "弘治民单完工后记商单并获节材加考成")
+	_expect(is_equal_approx(float(demo.get("silver")), silver_before + _expected_sample_civilian_price(78.0, 0.9)), "弘治棉布民单按品质与契合结算 10.56 两")
+	_expect(not bool(demo.get("sample_civilian_complete")) and not bool(demo.get("civilian_order_accepted")), "弘治民单完工后可再次承接")
+	_expect(bool(demo.call("_accept_civilian_order")), "弘治民单可重复承接")
+	var design_two := {"material_id": "cotton_cloth", "shape_id": "womens_daily_attire", "color_id": "ouhe", "motif_id": "small_lotus", "quality": 80, "gold_thread": true}
+	silver_before = float(demo.get("silver"))
+	demo.call("_process_civilian_design", design_two)
+	_expect(float(demo.get("garment_job_remaining")) > 7.9 and int(warehouse.get("cotton_cloth", 0)) == 2 and int(warehouse.get("gold_thread", 0)) == 1, "弘治织金民单扣棉布一匹与金线一轴")
+	demo.call("_process_garment_queue", 8.1)
+	_expect(int(ledger.get("sales")) == 2 and int(ledger.get("waste")) == 1, "弘治第二笔民单记商单与贵料")
+	_expect(is_equal_approx(float(demo.get("silver")), silver_before + _expected_sample_civilian_price(80.0, 0.9) + 16.0), "弘治加金线民单加价 16 两")
+	_expect(str(ledger.get("audit_note")).contains("商人邀约已到"), "弘治交满两笔民单触发商人邀约")
+	ledger.call("trade", demo, "partner")
+	_expect(not bool(ledger.get("partner")), "未建绸缎市集不能与商行签约")
+	demo.call("_try_build", Vector2i(3, 9), "silk_market")
+	_expect(bool(demo.call("_has_workshop", "silk_market")), "弘治可建绸缎市集")
+	ledger.call("trade", demo, "partner")
+	_expect(bool(ledger.get("partner")), "交满两笔民单并建绸缎市集后可签约")
+	var gold_before := int(warehouse.get("gold_thread", 0))
+	var silver_before_gold := float(demo.get("silver"))
+	ledger.call("trade", demo, "gold")
+	_expect(int(warehouse.get("gold_thread", 0)) == gold_before + 1 and is_equal_approx(float(demo.get("silver")), silver_before_gold - 9.0), "签约后账簿购金线每轴 9 两")
+	_expect(bool(demo.call("_accept_civilian_order")), "签约后弘治民单仍可承接")
+	var design_three := {"material_id": "cotton_cloth", "shape_id": "womens_daily_attire", "color_id": "ouhe", "motif_id": "small_lotus", "quality": 80, "gold_thread": true}
+	silver_before = float(demo.get("silver"))
+	demo.call("_process_civilian_design", design_three)
+	demo.call("_process_garment_queue", 8.1)
+	_expect(int(ledger.get("sales")) == 3 and is_equal_approx(float(demo.get("silver")), silver_before + _expected_sample_civilian_price(80.0, 0.9) * 1.3 + 16.0), "签约后弘治民单加价三成并仍加织金 16 两")
+	_expect(int(ledger.get("waste")) == 2, "弘治第三笔金线民单继续记贵料")
+	ledger.set("careful_cut", false)
+	warehouse["cotton_cloth"] = 1
+	_expect(bool(demo.call("_accept_civilian_order")), "弘治赶工测试可承接民单")
+	demo.call("_process_civilian_design", {"material_id": "cotton_cloth", "shape_id": "womens_daily_attire", "color_id": "ouhe", "motif_id": "small_lotus", "quality": 80})
+	_expect(float(demo.get("garment_job_remaining")) < 0.0 and int(warehouse.get("cotton_cloth", 0)) == 1, "弘治赶工须同类布两匹且不足时不落印")
+	warehouse["cotton_cloth"] = 2
+	demo.call("_process_civilian_design", {"material_id": "cotton_cloth", "shape_id": "womens_daily_attire", "color_id": "ouhe", "motif_id": "small_lotus", "quality": 80})
+	_expect(float(demo.get("garment_job_remaining")) > 3.9 and float(demo.get("garment_job_remaining")) < 4.1 and int(warehouse.get("cotton_cloth", 0)) == 0, "弘治赶工用两匹布且工时减半")
+	demo.call("_process_garment_queue", 4.1)
+	_expect(int(ledger.get("sales")) == 4 and str(ledger.get("audit_note")).contains("赶工多用一匹"), "弘治赶工完工后计商单但不获节用奖")
+	ledger.set("careful_cut", true)
+
+
+func _test_era_wanli_finance(demo: Node) -> void:
+	var ledger: Variant = demo.get("ledger")
+	demo.call("_jump_era", 2)
+	var era: Dictionary = demo.call("_current_era")
+	_expect(int(demo.get("era_index")) == 2 and str(era.get("id", "")) == "wanli" and int(demo.get("current_phase")) == 4, "跳幕进入万历·奢华与财政并开放金线花楼")
+	_expect(str(ledger.call("summary", demo)).contains("岁造") and str(ledger.call("summary", demo)).contains("竞售"), "万历账簿摘要显示岁造与竞售进度")
+	var seed_design: Dictionary = demo.call("_official_design_seed")
+	_expect(str(seed_design.get("shape_id", "")) == "civil_official_round_collar_robe" and str(seed_design.get("color_id", "")) == "fei_qiancao" and str(seed_design.get("badge_id", "")) == "crane" and str(seed_design.get("material_id", "")) == "gold_brocade_robe_fabric" and bool(seed_design.get("gold_thread", false)), "万历官单画样种子为一品仙鹤织金朝服并勾金线")
+	ledger.set("dues", 0)
+	ledger.set("wins", 0)
+	ledger.set("bid_sold", false)
+	ledger.set("thrift", 0)
+	ledger.set("waste", 0)
+	ledger.set("sales", 0)
+	demo.set("era_elapsed", 0.0)
+	demo.set("silver", 100.0)
+	demo.set("court_performance", 70.0)
+	ledger.call("tick", demo)
+	_expect(int(ledger.get("dues")) == 0 and is_equal_approx(float(demo.get("silver")), 100.0), "万历未满 120 秒不征岁造")
+	demo.set("era_elapsed", 125.0)
+	ledger.call("tick", demo)
+	_expect(int(ledger.get("dues")) == 1 and is_equal_approx(float(demo.get("silver")), 70.0) and is_equal_approx(float(demo.get("court_performance")), 70.0), "万历第 120 秒征岁造银 30 两")
+	demo.set("era_elapsed", 250.0)
+	ledger.call("tick", demo)
+	_expect(int(ledger.get("dues")) == 2 and is_equal_approx(float(demo.get("silver")), 40.0), "万历第 240 秒再征岁造银 30 两")
+	ledger.set("dues", 2)
+	demo.set("era_elapsed", 365.0)
+	demo.set("silver", 10.0)
+	ledger.call("tick", demo)
+	_expect(int(ledger.get("dues")) == 3 and float(demo.get("silver")) < 0.0 and is_equal_approx(float(demo.get("court_performance")), 64.0) and str(ledger.get("tax_note")).contains("亏空扣考成 6"), "万历岁造亏空扣考成 6")
+	demo.set("era_elapsed", 600.0)
+	ledger.call("tick", demo)
+	_expect(int(ledger.get("dues")) == 3, "万历三笔岁造缴清后不再征银")
+
+	ledger.set("dues", 1)
+	ledger.set("wins", 0)
+	ledger.set("bid_sold", false)
+	ledger.set("partner", false)
+	demo.set("era_elapsed", 130.0)
+	demo.set("quality_current", 80.0)
+	demo.set("silver", 50.0)
+	var warehouse: Dictionary = demo.get("warehouse")
+	warehouse["gold_brocade_robe_fabric"] = 2
+	warehouse["brocade_robe_fabric"] = 1
+	ledger.call("trade", demo, "bid")
+	_expect(int(ledger.get("wins")) == 1 and bool(ledger.get("bid_sold")) and is_equal_approx(float(demo.get("silver")), 94.0) and int(warehouse.get("gold_brocade_robe_fabric", 0)) == 1, "万历竞售织金锦按本轮出价 44 两成交")
+	var silver_after_bid := float(demo.get("silver"))
+	ledger.call("trade", demo, "bid")
+	_expect(int(ledger.get("wins")) == 1 and is_equal_approx(float(demo.get("silver")), silver_after_bid), "万历每轮限售一匹织金锦")
+	var brocade_before := int(warehouse.get("brocade_robe_fabric", 0))
+	ledger.call("trade", demo, "brocade")
+	_expect(int(warehouse.get("brocade_robe_fabric", 0)) == brocade_before - 1 and is_equal_approx(float(demo.get("silver")), silver_after_bid + 18.0), "万历妆花锦可售 18 两")
+	ledger.set("dues", 1)
+	demo.set("silver", 100.0)
+	demo.set("era_elapsed", 245.0)
+	ledger.call("tick", demo)
+	_expect(int(ledger.get("dues")) == 2 and not bool(ledger.get("bid_sold")), "万历缴下一笔岁造后竞售换轮")
+	demo.set("quality_current", 84.0)
+	silver_after_bid = float(demo.get("silver"))
+	ledger.call("trade", demo, "bid")
+	_expect(int(ledger.get("wins")) == 1 and is_equal_approx(float(demo.get("silver")), silver_after_bid), "万历品质未达本轮门槛不能竞售")
+	demo.set("quality_current", 85.0)
+	ledger.call("trade", demo, "bid")
+	_expect(int(ledger.get("wins")) == 2 and bool(ledger.get("bid_sold")) and is_equal_approx(float(demo.get("silver")), silver_after_bid + 52.0) and int(warehouse.get("gold_brocade_robe_fabric", 0)) == 0, "万历第二轮以 52 两竞售织金锦")
+	ledger.set("sales", 0)
+	ledger.set("thrift", 0)
+	ledger.set("waste", 0)
+	ledger.call("record_delivery", demo, {"quality": 90, "gold_thread": false, "pieces_used": 1}, "cotton_cloth", true)
+	_expect(int(ledger.get("sales")) == 0 and int(ledger.get("thrift")) == 0 and int(ledger.get("waste")) == 0, "万历不再套用弘治节用考核")
+
+
+func _test_era_panel_orders(demo: Node) -> void:
+	var ledger: Variant = demo.get("ledger")
+	demo.set("era_elapsed", 0.0)
+	demo.set("current_phase", 4)
+	demo.set("official_accepted", false)
+	demo.set("official_complete", false)
+	demo.set("official_failed", false)
+	demo.set("garment_job_remaining", -1.0)
+	demo.set("garment_job_route", "")
+	demo.set("quality_current", 80.0)
+	demo.set("silver", 100.0)
+	demo.set("court_performance", 65.0)
+	demo.set("ritual_reputation", 0.0)
+	var warehouse: Dictionary = demo.get("warehouse")
+	warehouse["gold_thread"] = 1
+	warehouse["gold_brocade_robe_fabric"] = 1
+	warehouse["badge"] = 1
+	warehouse["garment"] = 0
+	demo.call("_open_office_panel")
+	var panel: Control = demo.get("design_panel")
+	_expect(bool(demo.get("official_accepted")) and is_instance_valid(panel) and panel.visible, "万历官单可从织造署接令并打开设计台")
+	var accepted := bool(panel.call("confirm_design")) if is_instance_valid(panel) else false
+	_expect(accepted and str(demo.get("garment_job_route")) == "official", "万历官单默认画样（织金袍料＋金线）可确认落印")
+	_expect(int(warehouse.get("gold_thread", 0)) == 0 and int(warehouse.get("gold_brocade_robe_fabric", 0)) == 0 and int(warehouse.get("badge", 0)) == 0, "万历官单落印扣除织金袍料、官补与金线各一")
+	demo.call("_process_garment_queue", 8.1)
+	_expect(bool(demo.get("official_complete")) and is_equal_approx(float(demo.get("court_performance")), 75.0) and is_equal_approx(float(demo.get("silver")), 118.0), "万历官单完工交旨加考成 10 并拨银 18 两")
+	_expect(int(warehouse.get("garment", 0)) >= 1, "万历官单成衣入库")
+
+	demo.call("_jump_era", 1)
+	demo.set("era_elapsed", 0.0)
+	demo.set("official_accepted", false)
+	demo.set("official_complete", false)
+	demo.set("official_failed", false)
+	demo.set("garment_job_remaining", -1.0)
+	demo.set("garment_job_route", "")
+	demo.set("quality_current", 75.0)
+	demo.set("silver", 100.0)
+	demo.set("court_performance", 65.0)
+	demo.set("ritual_reputation", 0.0)
+	warehouse = demo.get("warehouse")
+	warehouse["robe_fabric"] = 1
+	warehouse["robe_fabric_color_batches"] = {"official_blue": 0, "fei_qiancao": 1}
+	warehouse["badge"] = 1
+	warehouse["gold_thread"] = 0
+	ledger.set("thrift", 0)
+	ledger.set("waste", 0)
+	demo.call("_open_office_panel")
+	panel = demo.get("design_panel")
+	_expect(bool(demo.get("official_accepted")) and is_instance_valid(panel) and panel.visible, "弘治官单可从织造署接令并打开设计台")
+	accepted = bool(panel.call("confirm_design")) if is_instance_valid(panel) else false
+	_expect(accepted and str(demo.get("garment_job_route")) == "official", "弘治官单默认画样（武官曳撒＋普通袍料）可确认落印")
+	_expect(int(warehouse.get("robe_fabric", 0)) == 0 and int((warehouse.get("robe_fabric_color_batches", {}) as Dictionary).get("fei_qiancao", 0)) == 0 and int(warehouse.get("badge", 0)) == 0, "弘治官单落印扣除绯色袍料与官补")
+	demo.call("_process_garment_queue", 8.1)
+	_expect(bool(demo.get("official_complete")) and is_equal_approx(float(demo.get("court_performance")), 79.0) and is_equal_approx(float(demo.get("silver")), 118.0), "弘治官单完工交旨加考成 10 与节材 4、拨银 18 两")
+	_expect(int(ledger.get("thrift")) == 1, "弘治官单完工同时计入节用考核")
+
+	demo.set("sample_civilian_complete", false)
+	demo.set("civilian_order_accepted", false)
+	demo.set("garment_job_remaining", -1.0)
+	demo.set("garment_job_route", "")
+	demo.set("quality_current", 80.0)
+	warehouse["cotton_cloth"] = 1
+	warehouse["gold_thread"] = 1
+	ledger.set("thrift", 0)
+	ledger.set("waste", 0)
+	ledger.set("sales", 0)
+	ledger.set("partner", false)
+	demo.call("_open_civilian_design")
+	panel = demo.get("design_panel")
+	_expect(is_instance_valid(panel) and panel.visible, "弘治民单可从设计台打开画样")
+	if is_instance_valid(panel):
+		panel.call("_select_item_by_metadata", panel.get("material_select"), "id", "cotton_cloth")
+		var gold_toggle: CheckBox = panel.get("gold_thread_toggle")
+		gold_toggle.set_pressed_no_signal(true)
+		accepted = bool(panel.call("confirm_design"))
+		_expect(accepted and float(demo.get("garment_job_remaining")) > 7.9, "弘治民单设计台可勾选金线并落印")
+		_expect(int(warehouse.get("cotton_cloth", 0)) == 0 and int(warehouse.get("gold_thread", 0)) == 0, "弘治金线民单落印扣除棉布与金线")
+		demo.call("_process_garment_queue", 8.1)
+		_expect(int(ledger.get("sales")) == 1 and int(ledger.get("waste")) == 1, "设计台交付的弘治金线民单计入商单与贵料")
+
+
+func _expected_sample_civilian_price(quality: float, fabric_factor: float, era_trend: float = 1.05) -> float:
+	var fit := clampf(1.25 * 1.15 * fabric_factor, 0.6, 1.6)
+	var quality_factor := 0.75 + quality * 0.007
+	return snappedf(6.0 * fit * quality_factor * era_trend, 0.01)
 
 
 func _expect_order_option_values(panel: Control, order_type: String, options: Dictionary) -> void:
