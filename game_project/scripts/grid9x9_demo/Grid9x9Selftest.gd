@@ -19,24 +19,52 @@ func _run_tests() -> void:
 		quit(1)
 		return
 	var demo: Node3D = packed.instantiate()
+	if not demo.has_method("_build_at"):
+		printerr("[FAIL] 主场景未能加载游戏脚本")
+		demo.free()
+		quit(1)
+		return
 	root.add_child(demo)
 	await process_frame
 
-	# 1. 验证初始状态与 3D 建筑套件加载
-	var kit_nodes: Dictionary = demo.get("kit_nodes")
-	_assert_true(kit_nodes.has("Kit_Yamen") and kit_nodes.has("Kit_Granary") and kit_nodes.has("Kit_Farm"), "3D 建筑套件加载成功 (%d 个套件)" % kit_nodes.size())
+	# 1. 验证初始建造栏和资源。
+	var specs: Dictionary = demo.get("building_specs_by_id")
+	_assert_true(not specs.has("waterwheel") and not specs.has("farm"), "建造栏已移除水车和桑棉染料田")
 	_assert_true(float(demo.get("silver")) == 80.0 and float(demo.get("grain")) == 30.0 and int(demo.get("artisans")) == 3 and int(demo.get("artisan_capacity")) == 3, "GDD v2.1 初始四维数值正确 (80两/30粮/3匠/3席)")
+	var landscape := demo.get_node("Terrain9x9/SongtingLandscape") as Node3D
+	_assert_true(landscape.scene_file_path == "res://assets/songting/map.glb", "主场景加载旧 demo 的松汀地形")
+	_assert_true(landscape.get_parent().get_child_count() == 2, "开局地形仅包含原地形和格线，无预置道路、桥或河道")
+	for feature in ["Water", "Ripples"]:
+		var mesh := landscape.find_child(feature, true, false) as MeshInstance3D
+		_assert_true(is_instance_valid(mesh) and not mesh.visible, "开局隐藏原地形的 %s 水景层" % feature)
+	var occupied_at_start: Dictionary = demo.get("occupied")
+	_assert_true(occupied_at_start.size() == 4, "开局仅有 2×2 官营织造署占地")
+	for cell in [Vector2i(1, 4), Vector2i(2, 4), Vector2i(4, 7)]:
+		_assert_true(bool(demo.call("_can_place", cell, "grain_field")["ok"]), "原道路、桥和河道格 %s 可建造" % cell)
+	var camera: Camera3D = demo.get("camera")
+	_assert_true(camera.projection == Camera3D.PROJECTION_PERSPECTIVE, "初始镜头为松汀透视视角")
+	for overhead in [false, true]:
+		demo.call("_set_top_down", overhead)
+		var cell := Vector2i(6, 3)
+		var screen := camera.unproject_position(demo.call("_cell_to_world", cell))
+		_assert_true(demo.call("_raycast_cell", screen) == cell, "透视或正北俯视下的建造坐标正确")
+	_assert_true(camera.projection == Camera3D.PROJECTION_ORTHOGONAL and is_zero_approx(camera.rotation.y), "俯视镜头朝正北")
+	demo.call("_reset_camera")
+	_assert_true(camera.projection == Camera3D.PROJECTION_PERSPECTIVE and is_equal_approx(camera.rotation.y, PI / 4.0), "复位恢复初始透视朝向")
+	_check_build_rotation(demo)
+	_check_networks(demo)
+	_check_free_build(demo)
+	_check_housing_construction(demo)
+	_check_granary(demo)
 
-	# 2. 验证水车临河限制与活水范围
-	var bad_water: Dictionary = demo.call("_can_place", Vector2i(0, 0), "waterwheel")
-	_assert_true(not bool(bad_water["ok"]), "非河岸地块正确禁止建造白浮活水车")
-	_assert_true(bool(demo.call("_build_at", Vector2i(2, 3), "waterwheel")), "河岸 (2,3) 成功建成白浮活水车")
-
-	# 3. 验证稻麦良田 + 水力磨坊 + 四合院建造与活水加成
+	# 2. 验证河道供水与良田、磨坊、四合院的正常建造。
+	_assert_true(bool(demo.call("_build_at", Vector2i(2, 3), "plain_canal")), "可在开局铺设供水河道")
 	_assert_true(bool(demo.call("_build_at", Vector2i(2, 2), "grain_field")), "建成稻麦良田 (2,2)")
 	_assert_true(bool(demo.call("_build_at", Vector2i(3, 3), "mill")), "建成水力磨坊 (3,3)")
-	_assert_true(bool(demo.call("_has_water_bonus", Vector2i(2, 2))) and bool(demo.call("_has_water_bonus", Vector2i(3, 3))), "良田与磨坊均正确享受白浮活水加成")
-	_assert_true(bool(demo.call("_build_at", Vector2i(6, 3), "residence")), "建成匠户四合院 (6,3)，席位增至 5")
+	_assert_true(bool(demo.call("_has_water_bonus", Vector2i(2, 2))) and bool(demo.call("_has_water_bonus", Vector2i(3, 3))), "相邻河道为良田和磨坊提供活水")
+	_assert_true(bool(demo.call("_build_at", Vector2i(6, 3), "residence")), "匠户四合院 (6,3) 开工")
+	_assert_true(int(demo.get("artisan_capacity")) == 3, "施工中的四合院暂未增加匠人席位")
+	demo.call("_process_construction", 5.0)
 	_assert_true(int(demo.get("artisan_capacity")) == 5 and int(demo.get("artisans")) == 3, "四合院仅增加席位，未凭空变人")
 
 	# 4. 验证产粮周期运转
@@ -61,7 +89,7 @@ func _run_tests() -> void:
 	var modal_host: Control = demo.get("modal_host")
 	_assert_true(int(demo.get("total_desertions")) == 2 and int(demo.get("strike_debuff_seasons")) == 1 and float(demo.get("court_exam")) == pre_exam - 15.0 and modal_host.visible, "连续断粮触发【匠户逃亡·罢工喧哗】恶性事件与考成惩罚")
 
-	# 7. 验证设计台打开 + 三幕跳转 + 万历双人花楼升级 + 永乐裁缝铺/鱼灯市集实模
+	# 7. 验证设计台打开、三幕跳转、双人花楼升级与裁缝铺、鱼灯市集建造。
 	modal_host.visible = false
 	demo.set("paused", false)
 	demo.set("silver", 200.0)
@@ -73,10 +101,75 @@ func _run_tests() -> void:
 
 	demo.call("_enter_era", 2, false)
 	_assert_true(int(demo.get("era_index")) == 2 and int(demo.get("current_phase")) == 4, "成功跳转万历第三幕并解锁第 4 阶工艺")
-	_assert_true(bool(demo.call("_build_at", Vector2i(6, 5), "loom")), "建成 1 级织机坊 (6,5)")
+	_assert_true(bool(demo.call("_build_at", Vector2i(6, 5), "loom")), "建成 1 级织作坊 (6,5)")
 	_assert_true(bool(demo.call("_upgrade_to_jacquard", Vector2i(6, 5))), "成功升级为 2 级花楼提花坊")
-	_assert_true(bool(demo.call("_build_at", Vector2i(7, 5), "embroidery_tailor")), "建成裁绣成衣坊 (永乐裁缝铺 3D 实模)")
+	_assert_true(bool(demo.call("_build_at", Vector2i(7, 5), "embroidery_tailor")), "建成裁绣成衣坊")
 	_assert_true(bool(demo.call("_build_at", Vector2i(7, 6), "silk_market")), "建成绸缎市集 (鱼灯楼阁 3D 实模)")
+
+	# 8. 验证旧模型与多格建筑的占地和拆除
+	var buildings: Node3D = demo.get("buildings_root")
+	_assert_true(buildings.get_node("B_grain_field_2_2").get_child(0).scene_file_path.ends_with("grain_field_1x1.glb"), "稻麦良田使用 Downloads 的新地块模型")
+	_assert_true(buildings.get_node("WeavingOffice2x2").get_child(0).scene_file_path.ends_with("yamen_2x2.glb"), "官营织造署使用旧版 2×2 衙署")
+	_assert_true(buildings.get_node("B_mill_3_3").get_child(0).scene_file_path.ends_with("mill_workshop_1x1.glb"), "水力磨坊使用旧版带动画模型")
+	var starting_silver: float = demo.get("silver")
+	for entry in [["academy", Vector2i(7, 0), 2], ["temple", Vector2i(0, 6), 3]]:
+		var id: String = entry[0]
+		var anchor: Vector2i = entry[1]
+		var width: int = entry[2]
+		var last := anchor + Vector2i.ONE * (width - 1)
+		_assert_true(not bool(demo.call("_can_place", Vector2i(8, 8), id)["ok"]), "%s 拒绝越界占地" % id)
+		_assert_true(bool(demo.call("_build_at", anchor, id)), "%s 建成" % id)
+		var occupied: Dictionary = demo.get("occupied")
+		var cells: Array[Vector2i] = demo.call("_footprint", anchor, width)
+		_assert_true(cells.all(func(cell: Vector2i) -> bool: return occupied.get(cell, {}).get("origin") == anchor), "%s 占用完整 %d×%d 地基" % [id, width, width])
+		_assert_true(not bool(demo.call("_can_place", last, "village_house")["ok"]), "多格建筑边角不能叠建")
+		demo.call("_demolish_at", last)
+		_assert_true(cells.all(func(cell: Vector2i) -> bool: return not occupied.has(cell)), "从边角拆除时释放全部占地")
+	_assert_true(float(demo.get("silver")) == starting_silver, "景观建筑建造与拆除不改变库银")
+
+	# 9. 验证新建筑模型、独立作物产出和染坊水口。
+	demo.set("silver", 200.0)
+	var outlet_cell := Vector2i(1, 3)
+	_assert_true(bool(demo.call("_build_at", outlet_cell, "plain_canal")), "建造染坊前先铺设水口旁的河道")
+	for entry in [
+		["dye_workshop", Vector2i(0, 1), "dye_workshop_2x2.glb"],
+		["silk_wash", Vector2i(6, 7), "silk_reeling_yard_1x1.glb"],
+		["tailor_v2", Vector2i(5, 6), "tailor_shop_1x1_v2.glb"],
+		["gold_silver", Vector2i(5, 7), "gold_silver_workshop_1x1.glb"],
+		["painter", Vector2i(5, 8), "painter_workshop_1x1.glb"],
+		["ramie_field", Vector2i(6, 8), "ramie_field_1x1.glb"],
+		["mulberry_field", Vector2i(8, 7), "mulberry_field_1x1.glb"],
+		["spinning_hall", Vector2i(8, 8), "spinning_hall_1x1.glb"],
+		["loom", Vector2i(3, 8), "weaving_hall_1x1.glb"],
+		["wheat_field", Vector2i(4, 8), "wheat_field_1x1.glb"],
+		["embroidery_workshop", Vector2i(0, 8), "embroidery_workshop_1x1.glb"],
+		["kesi_workshop", Vector2i(1, 8), "kesi_workshop_1x1.glb"],
+	]:
+		var cell: Vector2i = entry[1]
+		_assert_true(bool(demo.call("_build_at", cell, entry[0])), "新建筑可建造 %s" % entry[0])
+		var node := buildings.get_node_or_null("B_%s_%d_%d" % [entry[0], cell.x, cell.y])
+		_assert_true(is_instance_valid(node) and node.get_child(0).scene_file_path.ends_with(entry[2]), "实例加载模型 %s" % entry[2])
+	_assert_true(buildings.get_node("B_embroidery_tailor_7_5").get_child(0).scene_file_path.ends_with("tailor_shop_1x1.glb"), "裁绣成衣坊使用新裁缝铺模型")
+	_assert_true(buildings.get_node("B_jacquard_loom_6_5").get_child(0).scene_file_path.ends_with("jacquard_loom_1x1.glb"), "升级提花坊加载 Downloads 的新模型")
+	demo.set("artisans", 20)
+	demo.set("grain_status", "abundant")
+	demo.set("strike_debuff_seasons", 0)
+	demo.call("_recalc_building_staffing")
+	var inventory: Dictionary = demo.get("inv")
+	var prior_ramie := int(inventory["ramie"])
+	var prior_silkworm := int(inventory["silkworm"])
+	demo.call("_process_production", 6.0)
+	_assert_true(int(inventory["ramie"]) > prior_ramie and int(inventory["silkworm"]) > prior_silkworm, "苎麻田和桑园分别产出苎麻、蚕茧")
+	var prior_wheat := int(inventory["raw_grain"])
+	demo.call("_produce_cycle", "wheat_field", false)
+	_assert_true(int(inventory["raw_grain"]) == prior_wheat + 2, "麦田产出的原粮可供磨坊使用")
+	demo.call("_demolish_at", Vector2i(2, 3))
+	_assert_true(not bool(demo.call("_can_place", Vector2i(1, 2), "road")["ok"]), "道路不能覆盖 2×2 染坊非锚点格")
+	var occupied: Dictionary = demo.get("occupied")
+	_assert_true(occupied[outlet_cell]["network_layout"] == Vector2i(1, 0), "河道自动朝北接通草木染坊")
+	_assert_true(bool(demo.call("_has_water_bonus", Vector2i(0, 1))), "染坊接通水口后获得活水加成")
+	demo.call("_demolish_at", Vector2i(1, 2))
+	_assert_true(occupied[outlet_cell]["network_layout"].x == 0, "拆除染坊后，河道闭合成独立水池")
 
 	demo.free()
 	await process_frame
@@ -85,3 +178,297 @@ func _run_tests() -> void:
 	else:
 		print("=== ALL 9x9 GDD v2.1 DEMO CHECKS PASSED ===")
 		quit(0)
+
+
+func _check_build_rotation(demo: Node3D) -> void:
+	var occupied: Dictionary = demo.get("occupied")
+	var key := InputEventKey.new()
+	key.keycode = KEY_R
+	key.pressed = true
+	demo.call("_set_top_down", true)
+	demo.set("selected_build_id", "village_house")
+	demo.call("_unhandled_input", key)
+	_assert_true(demo.get("top_down") and demo.get("build_turn") == 1, "按 R 顺时针转向并保持当前镜头")
+
+	var home := Vector2i(2, 5)
+	demo.call("_update_placement_cursor", home)
+	var preview_root: Node3D = demo.get("hover_model_root")
+	var preview: Node3D = demo.get("hover_model")
+	var preview_mesh := preview.find_children("*", "MeshInstance3D", true, false).front() as GeometryInstance3D
+	_assert_true(preview_root.visible and is_equal_approx(preview_root.rotation.y, -PI * 0.5), "建造预览随所选方向旋转")
+	_assert_true(preview.scene_file_path.ends_with("village_house_1x1.glb") and preview_mesh.transparency > 0.0, "建造预览使用半透明的实际民居模型")
+	demo.call("_update_placement_cursor", home + Vector2i.RIGHT)
+	_assert_true(demo.get("hover_model") == preview, "移动预览位置时复用同一模型")
+	demo.call("_on_cell_clicked", home)
+	var site: Node3D = occupied[home]["node"]
+	_assert_true(is_equal_approx(site.rotation.y, -PI * 0.5), "施工模型按所选方向放置")
+	demo.call("_process_construction", 5.0)
+	var finished: Node3D = occupied[home]["node"]
+	_assert_true(is_equal_approx(finished.rotation.y, -PI * 0.5), "民居完工保留朝向")
+	demo.call("_demolish_at", home)
+
+	demo.set("free_build", true)
+	demo.set("selected_build_id", "dye_workshop")
+	var side := home + Vector2i(-1, 1)
+	var former_outlet := home + Vector2i(1, 2)
+	demo.call("_build_at", former_outlet, "plain_canal")
+	_assert_true(not bool(demo.call("_can_place", home, "dye_workshop")["ok"]), "河道只贴到染坊背面或墙边时不得开工")
+	demo.call("_build_at", side, "plain_canal")
+	demo.call("_on_cell_clicked", home)
+	var workshop: Node3D = occupied[home]["node"]
+	_assert_true(is_equal_approx(workshop.rotation.y, -PI * 0.5) and occupied[home + Vector2i.ONE] == occupied[home], "染坊绕地基中心旋转，仍占用原有 2×2 格")
+	_assert_true(occupied[side]["network_layout"] == Vector2i(1, 1) and occupied[former_outlet]["network_layout"].x == 0, "染坊出水口随模型旋转并连接正确河段")
+	demo.call("_build_at", side + Vector2i.UP, "scenic_canal")
+	_assert_true(occupied[side]["network_layout"].x == 6, "染坊水口旁的河道自动形成弯道")
+	demo.call("_build_at", side + Vector2i.DOWN, "plain_canal")
+	_assert_true(occupied[side]["network_layout"].x == 14, "增加河道后水口旁自动形成三岔")
+	demo.call("_build_at", side + Vector2i.LEFT, "plain_canal")
+	_assert_true(occupied[side]["network_layout"].x == 15, "四边接通时水口旁自动形成十字河口")
+	demo.call("_demolish_at", side)
+	_assert_true(not bool(demo.call("_has_water_bonus", home)), "拆除接口河道后，贴墙河道不提供活水")
+	for cell: Vector2i in [home, former_outlet, side + Vector2i.UP, side + Vector2i.DOWN, side + Vector2i.LEFT]:
+		demo.call("_demolish_at", cell)
+	demo.set("free_build", false)
+
+	demo.set("selected_build_id", "road")
+	demo.call("_unhandled_input", key)
+	_assert_true(demo.get("build_turn") == 1, "自动拼接道路保持由连接关系决定朝向")
+	demo.set("selected_build_id", "grain_field")
+	for _turn in 3:
+		demo.call("_unhandled_input", key)
+	_assert_true(demo.get("build_turn") == 0, "连续旋转四次回到初始朝向")
+	demo.call("_reset_camera")
+
+
+func _check_networks(demo: Node3D) -> void:
+	var center := Vector2i(1, 1)
+	var occupied: Dictionary = demo.get("occupied")
+	var categories: Dictionary = demo.get("cat_btns")
+	categories["networks"].pressed.emit()
+	demo.call("_on_cell_clicked", center)
+	_assert_true(occupied[center]["id"] == "road" and occupied[center]["network_layout"].x == 0, "道路河流菜单可铺设独立道路")
+	demo.call("_on_cell_clicked", center + Vector2i.UP)
+	_assert_true(occupied[center]["network_scene"].resource_path.ends_with("road_end_1x1.glb"), "空旷尽头使用无影壁模型")
+	demo.call("_build_at", center + Vector2i.RIGHT, "village_house")
+	_assert_true(occupied[center]["network_scene"].resource_path.ends_with("road_end_screenwall_1x1.glb"), "尽头侧面建成房屋后切换有影壁模型")
+	demo.call("_demolish_at", center + Vector2i.RIGHT)
+	_assert_true(occupied[center]["network_scene"].resource_path.ends_with("road_end_1x1.glb"), "拆除相邻房屋后恢复无影壁模型")
+	demo.call("_demolish_at", center + Vector2i.UP)
+	for step in [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT]:
+		demo.call("_on_cell_clicked", center + step)
+	_assert_true(occupied[center]["network_layout"].x == 15, "四个方向相邻时拼成十字路口")
+	demo.call("_demolish_at", center + Vector2i.UP)
+	_assert_true(occupied[center]["network_layout"] == Vector2i(14, 0), "拆掉北侧路段后更新为三岔口")
+	demo.call("_demolish_at", center + Vector2i.LEFT)
+	_assert_true(occupied[center]["network_layout"] == Vector2i(6, 0), "拆掉西侧路段后更新为东南转角")
+	for cell in [center, center + Vector2i.RIGHT, center + Vector2i.DOWN]:
+		demo.call("_demolish_at", cell)
+
+	_assert_true(bool(demo.call("_build_at", center, "scenic_canal")), "可放置景观河道")
+	_assert_true(bool(demo.call("_build_at", center + Vector2i.RIGHT, "plain_canal")), "可放置素河道")
+	_assert_true(bool(demo.call("_build_at", center + Vector2i.UP, "road")), "河道旁可铺设道路")
+	_assert_true(occupied[center]["network_layout"] == Vector2i(1, 1), "两种河道互相拼接，且不与道路相连")
+	_assert_true(occupied[center + Vector2i.UP]["network_layout"].x == 0, "道路不向河道开口")
+	demo.call("_demolish_at", center + Vector2i.RIGHT)
+	_assert_true(occupied[center]["network_layout"].x == 0, "拆掉相邻河段后恢复独立水池")
+	for cell in [center, center + Vector2i.UP]:
+		demo.call("_demolish_at", cell)
+	_check_bridges(demo, center)
+	_check_river_dock(demo)
+	_assert_true(occupied.size() == 4 and is_equal_approx(float(demo.get("silver")), 80.0), "铺设和拆除路河无需库银，地块全部释放")
+	categories["livelihood"].pressed.emit()
+
+
+func _check_bridges(demo: Node3D, center: Vector2i) -> void:
+	var occupied: Dictionary = demo.get("occupied")
+	var north := center + Vector2i.UP
+	var south := center + Vector2i.DOWN
+	var east := center + Vector2i.RIGHT
+	var west := center + Vector2i.LEFT
+	var cards: HBoxContainer = demo.get("dock_cards_row")
+	for card: Button in cards.get_children():
+		if not card.is_queued_for_deletion() and card.text.begins_with("桥梁\n"):
+			card.pressed.emit()
+			break
+	_assert_true(demo.get("selected_build_id") == "bridge", "道路河流菜单可选择桥梁")
+	_assert_true(not bool(demo.call("_build_at", center, "bridge")), "空地不能架桥")
+	demo.call("_build_at", center, "plain_canal")
+	_assert_true(not bool(demo.call("_build_at", center, "bridge")), "独立水池不能架桥")
+	demo.call("_build_at", north, "scenic_canal")
+	_assert_true(not bool(demo.call("_build_at", center, "bridge")), "河道端头不能架桥")
+	demo.call("_build_at", east, "plain_canal")
+	_assert_true(not bool(demo.call("_build_at", center, "bridge")), "河道转角不能架桥")
+	demo.call("_demolish_at", east)
+	demo.call("_build_at", south, "plain_canal")
+	demo.call("_build_at", east, "road")
+	demo.call("_on_cell_clicked", center)
+	_assert_true(occupied[center]["network_scene"].resource_path.ends_with("canal_plain_bridge_1x1.glb"), "南北直河道使用素河道桥梁")
+	_assert_true(occupied[center]["network_layout"] == Vector2i(5, 0) and occupied[north]["network_layout"] == Vector2i(1, 2), "架桥后素河道与景观河道仍互通")
+	demo.call("_build_at", west, "road")
+	_assert_true(occupied[east]["network_layout"] == Vector2i(1, 3) and occupied[west]["network_layout"] == Vector2i(1, 1), "架桥前后的道路均可接上东西桥头")
+	_assert_true(not bool(demo.call("_build_at", center, "bridge")), "同一河段只能架一座桥")
+	demo.call("_demolish_at", center)
+	_assert_true(occupied[center]["network_scene"].resource_path.ends_with("canal_plain_straight_1x1.glb"), "拆桥后保留原河道")
+	_assert_true(occupied[east]["network_layout"].x == 0 and occupied[west]["network_layout"].x == 0, "拆桥后两岸道路收回开口")
+	demo.call("_build_at", center, "bridge")
+	demo.call("_demolish_at", north)
+	_assert_true(not occupied[center].get("bridge", false) and occupied[east]["network_layout"].x == 0, "直河道失去一端时拆桥并刷新道路")
+	for cell in [center, south, east, west]:
+		demo.call("_demolish_at", cell)
+
+	demo.call("_build_at", center, "scenic_canal")
+	demo.call("_build_at", east, "plain_canal")
+	demo.call("_build_at", west, "scenic_canal")
+	demo.call("_build_at", north, "road")
+	demo.call("_on_cell_clicked", center)
+	var tile: Node3D = occupied[center]["node"]
+	var model := tile.get_child(0) as Node3D
+	_assert_true(occupied[center]["network_scene"].resource_path.ends_with("canal_bridge_1x1.glb") and is_equal_approx(model.rotation.y, -PI * 0.5), "东西直河道使用旋转后的景观桥梁")
+	_assert_true(occupied[north]["network_layout"] == Vector2i(1, 2), "东西河道上的桥可接南北道路")
+	demo.call("_build_at", south, "plain_canal")
+	_assert_true(not occupied[center].get("bridge", false) and occupied[north]["network_layout"].x == 0, "河道变为三岔口时拆桥并刷新道路")
+	_assert_true(not bool(demo.call("_build_at", center, "bridge")), "三岔河道不能架桥")
+	demo.call("_demolish_at", north)
+	demo.call("_build_at", north, "plain_canal")
+	_assert_true(not bool(demo.call("_build_at", center, "bridge")), "十字河道不能架桥")
+	for cell in [center, north, south, east, west]:
+		demo.call("_demolish_at", cell)
+
+
+func _check_river_dock(demo: Node3D) -> void:
+	var occupied: Dictionary = demo.get("occupied")
+	var first := Vector2i(2, 5)
+	var second := first + Vector2i.DOWN
+	var downstream := second + Vector2i.DOWN
+	var bank := first + Vector2i.RIGHT
+	var opposite := first + Vector2i.LEFT
+	_assert_true(not bool(demo.call("_build_at", first, "river_dock")), "空地不能建造码头")
+	demo.call("_build_at", first, "plain_canal")
+	_assert_true(not bool(demo.call("_build_at", first, "river_dock")), "单格河道无法承载两格水面的码头")
+	demo.call("_build_at", second, "scenic_canal")
+	demo.call("_build_at", downstream, "plain_canal")
+	demo.call("_build_at", second, "bridge")
+	_assert_true(occupied[second].get("bridge", false) and not bool(demo.call("_build_at", first, "river_dock")), "另一格河道有桥时也不能建码头")
+	demo.call("_demolish_at", second)
+	var cards: HBoxContainer = demo.get("dock_cards_row")
+	for card: Button in cards.get_children():
+		if not card.is_queued_for_deletion() and card.text.begins_with("码头\n"):
+			card.pressed.emit()
+			break
+	_assert_true(demo.get("selected_build_id") == "river_dock", "道路河流菜单可选择码头")
+	demo.call("_on_cell_clicked", first)
+	var dock: Dictionary = occupied[first].get("dock", {})
+	_assert_true(not dock.is_empty(), "点击已有无桥河道可建造码头")
+	if dock.is_empty():
+		return
+	var dock_node: Node3D = dock["node"]
+	var model: Node = dock_node.get_child(0)
+	_assert_true(model.scene_file_path.ends_with("dock_2x2.glb") and occupied[bank + Vector2i.DOWN]["dock"] == dock, "码头模型占用两格河道和同侧两格岸地")
+	_assert_true(occupied[first]["id"] == "plain_canal" and occupied[second]["id"] == "scenic_canal", "码头下的两种河道保留原有类型")
+	_assert_true(occupied[downstream]["network_layout"] == Vector2i(1, 0), "下游河段保持与码头连通")
+	_assert_true(not bool(demo.call("_build_at", second, "bridge")), "码头占用的河道不能架桥")
+	demo.call("_build_at", opposite, "plain_canal")
+	_assert_true(occupied[opposite]["network_layout"].x == 0, "码头侧边新增河道保持闭合")
+	demo.call("_demolish_at", bank + Vector2i.DOWN)
+	_assert_true(not occupied[first].has("dock") and not occupied.has(bank) and occupied[opposite]["network_layout"] == Vector2i(1, 1), "从岸地拆码头后恢复河道拼接并释放岸地")
+	for cell: Vector2i in [first, second, downstream, opposite]:
+		demo.call("_demolish_at", cell)
+
+	demo.call("_build_at", first, "plain_canal")
+	demo.call("_build_at", bank, "plain_canal")
+	_assert_true(bool(demo.call("_build_at", first, "river_dock")), "码头也可沿东西向河道建造")
+	var rotated: Node3D = occupied[first]["dock"]["node"]
+	_assert_true(is_equal_approx(rotated.rotation.y, -PI * 0.5), "东西向码头旋转九十度并对齐水面")
+	demo.call("_demolish_at", first)
+	demo.set("hover_cell", first)
+	var key := InputEventKey.new()
+	key.keycode = KEY_R
+	key.pressed = true
+	demo.call("_unhandled_input", key)
+	demo.call("_on_cell_clicked", first)
+	var other_bank: Dictionary = occupied[first]["dock"]
+	_assert_true(other_bank["turn"] == 3 and occupied[first + Vector2i.UP]["dock"] == other_bank, "按 R 将码头切到河道另一侧的空岸")
+	demo.call("_demolish_at", first)
+	demo.call("_demolish_at", first)
+	demo.call("_demolish_at", bank)
+
+
+func _check_housing_construction(demo: Node3D) -> void:
+	var cell := Vector2i(1, 6)
+	var occupied: Dictionary = demo.get("occupied")
+	for house: String in ["village_house", "house_i", "house_l"]:
+		_assert_true(bool(demo.call("_build_at", cell, house)), "%s 开工" % house)
+		var site: Node3D = occupied[cell]["node"]
+		var model: Node = site.get_child(0)
+		_assert_true(model.scene_file_path.ends_with("village_house_construction_1x1.glb"), "开工显示施工模型")
+		demo.call("_process_construction", 2.0)
+		_assert_true(occupied[cell]["node"] == site and not bool(demo.call("_can_place", cell, house)["ok"]), "施工占地且会持续一段时间")
+		demo.call("_process_construction", 3.0)
+		var finished: Node = occupied[cell]["node"]
+		var finished_model: Node = finished.get_child(0)
+		_assert_true(finished_model.scene_file_path.ends_with("%s_1x1.glb" % house), "完工切换到对应民居模型")
+		demo.call("_demolish_at", cell)
+	demo.call("_build_at", cell, "village_house")
+	demo.call("_demolish_at", cell)
+	demo.call("_process_construction", 10.0)
+	_assert_true(not occupied.has(cell), "拆除施工中的民居会取消施工")
+
+
+func _check_granary(demo: Node3D) -> void:
+	var occupied: Dictionary = demo.get("occupied")
+	var stock: Dictionary = demo.get("inv")
+	var old_grain := int(stock.get("raw_grain", 0))
+	var cell := Vector2i(6, 5)
+	var corner := cell + Vector2i.ONE
+	var panel: Control = demo.get("inventory_modal")
+	_assert_true(not panel.visible, "库存窗口默认关闭")
+	_assert_true(not bool(demo.call("_can_place", Vector2i(8, 8), "official_granary")["ok"]), "官仓不能超出地图边界")
+	_assert_true(bool(demo.call("_build_at", cell, "official_granary")), "可以建造官仓")
+	var warehouse: Node = occupied[cell]["node"]
+	var model: Node = warehouse.get_child(0)
+	_assert_true(model.scene_file_path.ends_with("official_granary_2x2.glb") and occupied[corner] == occupied[cell], "官仓使用 2×2 模型且占用完整地基")
+	demo.call("_on_cell_clicked", corner)
+	_assert_true(panel.visible and bool(demo.call("_camera_input_blocked")), "点击官仓的任一角可打开库存窗口")
+	stock["raw_grain"] = 17
+	demo.call("_refresh_all_ui")
+	var labels: Dictionary = demo.get("inventory_labels")
+	_assert_true(labels["raw_grain"].text == "原粮 17" and not labels["gold_thread"].get_parent_control().visible, "库存实时更新，并按工艺阶段显示")
+	var close := panel.find_child("CloseInventory", true, false) as Button
+	close.pressed.emit()
+	_assert_true(not panel.visible and not bool(demo.call("_camera_input_blocked")), "红色关闭按钮关闭库存并恢复地图操作")
+	stock["raw_grain"] = old_grain
+	demo.call("_demolish_at", corner)
+	_assert_true(not occupied.has(cell) and not occupied.has(corner), "从官仓边角拆除后释放全部地块")
+
+
+func _check_free_build(demo: Node3D) -> void:
+	var btn: Button = demo.get("free_build_btn")
+	var categories: Dictionary = demo.get("cat_btns")
+	var status_panel: HBoxContainer = demo.get("dock_cards_row")
+	var home := Vector2i(6, 5)
+	var other := Vector2i(7, 5)
+	categories["weaving"].pressed.emit()
+	var cards := status_panel.get_children()
+	_assert_true(cards.any(func(card: Button) -> bool: return card.disabled), "普通模式有未解锁作坊")
+	demo.set("silver", -5.0)
+	_assert_true(not bool(demo.call("_build_at", home, "loom")), "普通模式下库银赤字会阻止建造")
+	btn.button_pressed = true
+	var active_cards := status_panel.get_children().filter(func(card: Node) -> bool: return not card.is_queued_for_deletion())
+	_assert_true(not active_cards.is_empty() and active_cards.all(func(card: Button) -> bool: return not card.disabled), "自由建造按钮开启后，未解锁作坊均可选择")
+	var specs: Dictionary = demo.get("building_specs_by_id")
+	for b_id in specs:
+		if b_id in ["bridge", "river_dock", "dye_workshop"]:
+			_assert_true(not bool(demo.call("_can_place", Vector2i(6, 6), b_id)["ok"]), "自由建造仍须遵守 %s 的河道建造条件" % b_id)
+		else:
+			_assert_true(bool(demo.call("_can_place", Vector2i(6, 6), b_id)["ok"]), "自由建造可放置 %s" % b_id)
+	_assert_true(bool(demo.call("_build_at", home, "jacquard_loom")), "提花坊可在第一幕直接放置于空地")
+	_assert_true(bool(demo.call("_build_at", other, "loom")), "赤字时也可免费建造织作坊")
+	_assert_true(bool(demo.call("_upgrade_to_jacquard", other)), "自由建造可免费升级已有织作坊")
+	_assert_true(not bool(demo.call("_can_place", home, "residence")["ok"]) and not bool(demo.call("_can_place", Vector2i(8, 8), "temple")["ok"]), "自由建造遵守占地和地图边界")
+	btn.button_pressed = false
+	_assert_true(not bool(demo.call("_can_place", Vector2i(5, 5), "silk_wash")["ok"]), "关闭自由建造恢复阶段门槛")
+	demo.call("_demolish_at", home)
+	demo.call("_demolish_at", other)
+	_assert_true(is_equal_approx(float(demo.get("silver")), -5.0), "自由建造与拆除不会扣银或凭空返还银两")
+	demo.set("silver", 80.0)
+	categories["livelihood"].pressed.emit()
