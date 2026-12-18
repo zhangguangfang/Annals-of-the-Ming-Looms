@@ -9,6 +9,17 @@ func check(ok: bool, message: String) -> void:
 	else:
 		print("[PASS] ", message)
 
+
+func press_nth(host, caption: String, nth: int = 0) -> bool:
+	var found := 0
+	for b in host.find_children("*", "Button", true, false):
+		if b.text == caption and b.is_visible_in_tree():
+			if found == nth:
+				b.pressed.emit()
+				return true
+			found += 1
+	return false
+
 func _initialize() -> void:
 	run.call_deferred()
 
@@ -17,6 +28,8 @@ func run() -> void:
 	var demo = packed.instantiate()
 	root.add_child(demo)
 	await process_frame
+	demo.compendium.set_storage_path("user://ming_compendium_prologue_selftest.json")
+	demo.compendium.clear_all(true)
 	var lesson = demo.prologue
 	var clock: float = demo.court_remaining
 	demo._process(360.0)
@@ -43,9 +56,43 @@ func run() -> void:
 	desk._badge_btns[1].pressed.emit()
 	desk._submit_btn.pressed.emit()
 	check(lesson.step == 7 and demo.silver == 89 and demo.garment_stock.size() == 1, "嘉奖与成衣归档")
+	check(demo.compendium.entries.size() == 1 and String(demo.compendium.entries[0].get("form_id", "")) == "civil_round_collar", "序章成衣自动收入衣冠图鉴")
 	desk._finish_receipt()
 	lesson.action.pressed.emit()
-	check(demo.prologue == null and not demo.court_done and not demo.court_fabric_done, "两封正式敕令保留")
+	check(lesson.step == 8 and demo.production_queue.size() == 2, "礼部嘉奖后进入经营总览教学并生成两批演练单")
+	check(demo.court_action_btn.is_visible_in_tree(), "序章后半段保留敕令条")
+	check(demo.silver_val_lbl.is_visible_in_tree() and demo.era_title_lbl.is_visible_in_tree(), "序章后半段保留资源条与纪年条")
+	check(demo.dock_cards_row.is_visible_in_tree(), "序章后半段保留建造栏")
+	check(demo.drawer_toggle_btn.is_visible_in_tree(), "序章后半段保留侧栏入口")
+	demo.drawer_tab_btns["finance"].pressed.emit()
+	check(demo.ledger_btn.is_visible_in_tree(), "侧栏财政页保留经营总览入口")
+	demo.drawer_toggle_btn.pressed.emit()
+	lesson.action.pressed.emit()
+	await process_frame
+	check(demo.economy_panel.visible and demo.economy_panel.tab == 0, "序章可翻开经营总览")
+	demo.economy_panel.close()
+	check(lesson.step == 9, "合卷后进入排产预测教学")
+	lesson.action.pressed.emit()
+	await process_frame
+	check(demo.economy_panel.visible and demo.economy_panel.tab == 1, "排产预测教学打开排产调度页")
+	var rows: Array = demo.economy.forecast()
+	check(rows.size() == 2 and is_equal_approx(rows[0].eta, 6.0) and is_equal_approx(rows[1].eta, 12.0), "演练单预计交期含排队（6 秒 / 12 秒）")
+	demo.economy_panel.close()
+	check(lesson.step == 10, "看完预测进入置顶教学")
+	lesson.action.pressed.emit()
+	await process_frame
+	check(press_nth(demo.economy_panel.body, "置顶", 0), "排产页提供置顶按钮")
+	check(lesson.step == 11 and is_same(demo.production_queue[0], lesson.tutorial_jobs[1]), "置顶后乙批抢先且教学推进")
+	demo.economy_panel.show_tab(1)
+	await process_frame
+	check(press_nth(demo.economy_panel.body, "撤单试算", 0), "排产页提供撤单试算")
+	await process_frame
+	check(press_nth(demo.economy_panel.body, "确认撤单", 0), "撤单试算后需确认")
+	check(lesson.step == 12 and demo.production_queue.size() == 1, "置顶与撤单教学完成")
+	demo.economy_panel.close()
+	check(lesson.step == 12 and demo.court_action_btn.is_visible_in_tree(), "收合总览后保持 HUD 进入终章")
+	lesson.action.pressed.emit()
+	check(demo.prologue == null and not demo.court_done and not demo.court_fabric_done and demo.production_queue.is_empty(), "接掌后保留两封正式敕令并清空演练单")
 	demo._process(1.0)
 	check(demo.court_remaining < clock, "正式计时恢复")
 	demo._locate_material("robe_fabric")

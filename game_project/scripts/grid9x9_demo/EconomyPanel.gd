@@ -1,5 +1,7 @@
 extends Control
 
+signal closed
+
 var game
 var ledger
 var body := VBoxContainer.new()
@@ -33,10 +35,12 @@ func setup(host) -> void:
 	box.add_theme_constant_override("separation", 14)
 	panel.add_child(box)
 	var title := HBoxContainer.new()
+	title.add_theme_constant_override("separation", 12)
 	box.add_child(title)
 	title.add_child(game._make_seal("松\n汀", game.COL_CINNABAR, Vector2(36, 46), 15))
-	_label(title, "  织造局经营总览", 26, game.COL_TEAL)
-	tip = _label(title, "", 16)
+	_label(title, "织造局经营总览", 25, game.COL_TEAL)
+	tip = _label(title, "", 14)
+	tip.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_button(title, "返回沙盘  Esc", close)
 	box.add_child(nav)
 	nav.add_theme_constant_override("separation", 8)
@@ -66,8 +70,15 @@ func _label(parent, message: String, px := 16, ink := Color("47372d")) -> Label:
 func _button(parent, caption: String, cb: Callable) -> Button:
 	var b := Button.new()
 	b.text = caption
-	b.custom_minimum_size = Vector2(96,38)
+	b.custom_minimum_size = Vector2(96, 38)
 	b.focus_mode = Control.FOCUS_NONE
+	b.add_theme_font_size_override("font_size", 15)
+	b.add_theme_stylebox_override("normal", game._style_box(game.COL_PAPER_DEEP, game.COL_BORDER, 1, 6, 12, 6))
+	b.add_theme_stylebox_override("hover", game._style_box(game.COL_IVORY, game.COL_GOLD, 1, 6, 12, 6))
+	b.add_theme_stylebox_override("pressed", game._style_box(game.COL_TEAL, game.COL_TEAL, 1, 6, 12, 6))
+	b.add_theme_color_override("font_color", game.COL_INK)
+	b.add_theme_color_override("font_hover_color", game.COL_TEAL)
+	b.add_theme_color_override("font_pressed_color", game.COL_IVORY)
 	b.pressed.connect(cb)
 	parent.add_child(b)
 	return b
@@ -91,14 +102,21 @@ func open() -> void:
 	was_paused = game.paused
 	game.paused = true
 	show()
+	if game.sound != null:
+		game.sound.play("open")
 	show_tab(0)
 
 
 func close() -> void:
+	var was_visible := visible
 	hide()
 	confirming = {}
 	game.paused = was_paused
 	game._refresh_all_ui()
+	if was_visible:
+		if game.sound != null:
+			game.sound.play("confirm", 0.9)
+		closed.emit()
 
 
 func show_tab(i: int) -> void:
@@ -115,9 +133,15 @@ func _render() -> void:
 	for i in nav.get_child_count():
 		var active := i == tab
 		var b := nav.get_child(i)
-		b.add_theme_stylebox_override("normal", game._style_box(game.COL_TEAL if active else game.COL_PAPER_DEEP, game.COL_BORDER))
+		b.add_theme_stylebox_override("normal", game._style_box(game.COL_TEAL if active else game.COL_PAPER_DEEP, game.COL_GOLD if active else game.COL_BORDER, 1, 6, 12, 6))
+		b.add_theme_stylebox_override("hover", game._style_box(game.COL_TEAL if active else game.COL_IVORY, game.COL_GOLD, 1, 6, 12, 6))
 		b.add_theme_color_override("font_color", game.COL_IVORY if active else game.COL_INK)
+		b.add_theme_color_override("font_hover_color", game.COL_IVORY if active else game.COL_TEAL)
 	tip.text = "第 %d 季   ·   库银 %d 两   ·   查账暂停中" % [game.season_count, roundi(game.silver)]
+	if game.prologue != null and game.prologue.has_method("panel_hint"):
+		var hint := String(game.prologue.panel_hint())
+		if not hint.is_empty():
+			tip.text += "   ·   " + hint
 	match tab:
 		0: _overview()
 		1: _queue()

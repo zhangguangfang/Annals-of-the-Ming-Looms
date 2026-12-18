@@ -403,6 +403,9 @@ var map_toolbar: VBoxContainer
 var staff_first := OUTSIDE
 var economy := preload("res://scripts/grid9x9_demo/Economy.gd").new(self)
 var economy_panel := preload("res://scripts/grid9x9_demo/EconomyPanel.gd").new()
+var compendium := preload("res://scripts/grid9x9_demo/Compendium.gd").new()
+var masters := preload("res://scripts/grid9x9_demo/Masters.gd").new()
+var sound := preload("res://scripts/grid9x9_demo/Soundscape.gd").new()
 var ledger_btn := Button.new()
 var market_buttons := {}
 
@@ -421,6 +424,8 @@ func _ready() -> void:
 	_add_residents()
 	add_child(street)
 	street.setup(self, hud_root)
+	add_child(sound)
+	sound.setup(self)
 	_enter_era(0, false)
 	_rebuild_dock_cards()
 	_refresh_all_ui()
@@ -1101,6 +1106,7 @@ func _process(delta: float) -> void:
 	_refresh_hover()
 	_animate_world(delta)
 	street.tick(0.0 if paused else delta * time_speed)
+	sound.recompute_night(delta)
 
 	if toast_timer > 0.0:
 		toast_timer -= delta
@@ -1245,6 +1251,10 @@ func _input(event: InputEvent) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F8:
+		var muted := sound.toggle_mute()
+		_toast("音景已静音（F8 恢复）" if muted else "音景已开启", COL_INK)
+		return
 	if bureau != null and bureau.archive.visible:
 		if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
 			bureau.close_archive()
@@ -1640,6 +1650,7 @@ func _build_at(cell: Vector2i, b_id: String) -> bool:
 	if req_workers > 0 and _recalc_assigned_artisans() < req_workers:
 		msg += "（空闲匠人不足，粮足扩编后自动上岗）"
 	_toast(msg, COL_INK)
+	sound.play("build")
 
 	_recalc_building_staffing()
 	_refresh_all_ui()
@@ -1685,6 +1696,7 @@ func _process_construction(dt: float) -> void:
 		if rec["construction_remaining"] > 0.0:
 			continue
 		rec.erase("construction_remaining")
+		sound.play("build")
 		var site: Node3D = rec["node"]
 		site.hide()
 		site.queue_free()
@@ -2048,6 +2060,7 @@ func _estimated_season_grain_prod() -> float:
 
 func _settle_season() -> void:
 	season_count += 1
+	sound.play("settle")
 	if strike_debuff_seasons > 0: strike_debuff_seasons -= 1
 	if order_fail_debuff_seasons > 0: order_fail_debuff_seasons -= 1
 	if market_penalty_seasons > 0: market_penalty_seasons -= 1
@@ -2366,6 +2379,10 @@ func _enter_era(idx: int, show_popup: bool) -> void:
 	active_trend_id = "jiangnan_poetry" if era_index == 0 else ("hongzhi_thrift" if era_index == 1 else "canal_merchants")
 	trend_seasons_left = 2
 	_refresh_civilian_orders()
+	if masters != null and era_index > 0:
+		for msg in masters.handle_era_transition(era_index, String(era["short"]), residents):
+			_toast(msg, COL_GOLD)
+			_record_history("名匠传承 · " + String(era["short"]), msg)
 	_rebuild_dock_cards()
 
 	if show_popup:
@@ -2398,6 +2415,7 @@ func _process_court_timer(dt: float) -> void:
 
 
 func _trigger_court_failure() -> void:
+	sound.play("reject", 0.8)
 	_cancel_batch(court_order, roundi(court_order.get("fail_silver", 25.0)))
 	court_failed = true
 	var fine := float(court_order.get("fail_silver", 25.0))
@@ -2691,6 +2709,7 @@ func _on_desk_submitted(result: Dictionary) -> void:
 	if prologue:
 		if prologue.step == 6:
 			_archive_delivery(result)
+			_record_compendium(result, {}, roundi(result.get("payout", 0.0)))
 		prologue.submitted(result)
 		return
 	var order := _live_order(result)
@@ -2725,6 +2744,7 @@ func _start_batch(result: Dictionary) -> void:
 	if order.is_empty():
 		return
 	var plan := economy.quote(result)
+	var bonus_note := _apply_master_batch_bonus(plan)
 	if not _blocker(plan).is_empty():
 		return
 	plan.order = order
@@ -2741,7 +2761,7 @@ func _start_batch(result: Dictionary) -> void:
 	economy.post("赶工工钱", -int(plan.fee))
 	economy.bought(plan.buy)
 	production_queue.append(plan)
-	_toast("已排产 · " + _job_status(plan), COL_TEAL)
+	_toast("已排产 · " + _job_status(plan) + ("　" + bonus_note if not bonus_note.is_empty() else ""), COL_TEAL)
 
 
 func _job_status(job: Dictionary) -> String:
@@ -2817,13 +2837,16 @@ func _deliver_batch(job: Dictionary) -> void:
 		crafted_gallery.append("【官造成衣】%s（品质 %d）" % [String(court_order["title"]), roundi(qual)])
 		_toast("物勒工名 · 落印交旨！拨银 +%d 两，考成 +%d！" % [roundi(final_silver), roundi(exam_gain)], COL_GOLD)
 	else:
-		economy.post("民间销售", payout)
+		var civ_mult := float(masters.civilian_revenue_multiplier()) if masters != null else 1.0
+		var final_payout := roundf(payout * civ_mult)
+		economy.post("民间销售", final_payout)
+		garment_stock[0].payout = roundi(final_payout)
 		civilian_sold_count += 1
-		if era_index == 2 and payout >= 45.0:
+		if era_index == 2 and final_payout >= 45.0:
 			wanli_luxury_sold += 1
-		crafted_gallery.append("【民礼】%s·%s（售 %d 两）" % [String(sel.get("dye_label", "")), String(sel["form_label"]), roundi(payout)])
+		crafted_gallery.append("【民礼】%s·%s（售 %d 两）" % [String(sel.get("dye_label", "")), String(sel["form_label"]), roundi(final_payout)])
 		civilian_orders.erase(job.order)
-		_toast("民间礼服成交！获利银 +%d 两（品质 %d）。" % [roundi(payout), roundi(qual)], COL_TEAL)
+		_toast("民间礼服成交！获利银 +%d 两（品质 %d）。" % [roundi(final_payout), roundi(qual)], COL_TEAL)
 
 	economy.record(job, garment_stock[0].payout, "已交付")
 	garment_stock[0]["profit"] = garment_stock[0].payout - job.cost
@@ -2836,6 +2859,9 @@ func _deliver_batch(job: Dictionary) -> void:
 		_record_history("民礼成交 · " + String(sel.get("form_label", "")),
 			"%s，售得 %d 两，品质 %d，本批利润 %+d 两。" % [String(sel.get("fabric_tags", "")), int(garment_stock[0].payout), roundi(qual), int(garment_stock[0].profit)])
 	street.deliver(job)
+	_advance_masters(result)
+	_record_compendium(result, job, int(garment_stock[0].payout))
+	sound.play("deliver")
 	if not result.is_court:
 		_refresh_civilian_orders()
 
@@ -2857,6 +2883,136 @@ func _archive_delivery(result: Dictionary, job: Dictionary = {}) -> void:
 	})
 
 
+func _current_year() -> int:
+	var era: Dictionary = ERAS[era_index]
+	var years := int(era["year_end"]) - int(era["year_start"]) + 1
+	return int(era["year_start"]) + mini(years - 1, floori(years * era_elapsed / float(era["duration"])))
+
+
+func _craftsman_signature() -> String:
+	if masters == null or masters.masters.is_empty():
+		return "织造局匠户"
+	var names := PackedStringArray()
+	for item in masters.masters:
+		if not String(item.get("chief_post", "")).is_empty():
+			names.append(masters.resident_display_name(String(item["resident_id"]), residents, String(item.get("fallback_name", ""))))
+	if names.is_empty():
+		for item in masters.masters:
+			if String(item.get("specialty", "")) in ["embroidery", "weaving"]:
+				names.append(masters.resident_display_name(String(item["resident_id"]), residents, String(item.get("fallback_name", ""))))
+	return "织造局匠户" + (" · " + "、".join(names) if not names.is_empty() else "")
+
+
+func _equipment_text(sel: Dictionary) -> String:
+	var parts := PackedStringArray()
+	for key in ["trim_label", "belt_label", "headwear_label"]:
+		var value := String(sel.get(key, ""))
+		if not value.is_empty() and not value.begins_with("无"):
+			parts.append(value)
+	if bool(sel.get("xiapei", false)):
+		parts.append("霞帔")
+	return "、".join(parts)
+
+
+func _compendium_context(result: Dictionary, actual_payout: int) -> Dictionary:
+	var sel: Dictionary = result.get("selection", {})
+	var fspec: Dictionary = sel.get("fabric_spec", FabricSpec.default_spec())
+	var era: Dictionary = ERAS[era_index]
+	var parts := String(era.get("name", "")).split(" · ")
+	var era_label := ("%s · %s" % [parts[1], parts[2]]) if parts.size() >= 3 else String(era.get("short", "永乐"))
+	var material_name := String(FabricSpec.find_item(FabricSpec.MATERIALS, String(fspec.get("material", "cotton"))).get("label", fspec.get("material", "棉")))
+	var weave_name := String(FabricSpec.find_item(FabricSpec.WEAVES, String(fspec.get("weave", "juan"))).get("label", fspec.get("weave", "绢")))
+	var jacquard_name := String(FabricSpec.find_item(FabricSpec.JACQUARDS, String(fspec.get("jacquard", "none"))).get("label", "无提花"))
+	var embroidery_name := String(FabricSpec.find_item(FabricSpec.EMBROIDERIES, String(fspec.get("embroidery", "none"))).get("label", "无绣"))
+	if jacquard_name != "无" and jacquard_name != "无提花":
+		weave_name += " · " + jacquard_name
+	var color_name := String(sel.get("dye_label", sel.get("dye", "素色")))
+	return {
+		"form_label": String(sel.get("form_label", "")),
+		"category": compendium.category_for(String(sel.get("form", ""))),
+		"material_name": material_name,
+		"weave_name": weave_name,
+		"jacquard_name": jacquard_name,
+		"color_name": color_name,
+		"dye_craft": "草木浸染（%s）" % color_name,
+		"motif_name": String(sel.get("pattern_label", "素面无纹")),
+		"embroidery_name": embroidery_name,
+		"equipment": _equipment_text(sel),
+		"era_label": era_label,
+		"year": _current_year(),
+		"craftsman": _craftsman_signature(),
+		"price": float(actual_payout),
+		"quality": float(result.get("quality", 60.0)),
+		"route": "court" if bool(result.get("is_court", false)) else "civilian",
+		"order_title": String((result.get("order", {}) as Dictionary).get("title", "")),
+	}
+
+
+func _record_compendium(result: Dictionary, _job: Dictionary, actual_payout: int) -> void:
+	if compendium == null:
+		return
+	var sel: Dictionary = result.get("selection", {})
+	var rec: Dictionary = compendium.record_delivery(sel, _compendium_context(result, actual_payout))
+	if rec.is_empty():
+		return
+	var entry: Dictionary = rec.get("entry", {})
+	if bool(rec.get("is_new", false)):
+		_toast("《大明衣冠图鉴》新收录 · " + String(entry.get("custom_name", entry.get("default_name", ""))), COL_GOLD)
+	if bureau != null and bureau.archive.visible and bureau.page == 0:
+		bureau._refresh_archive()
+
+
+func _apply_master_batch_bonus(plan: Dictionary) -> String:
+	if masters == null:
+		return ""
+	var notes := PackedStringArray()
+	var sel: Dictionary = plan.result.get("selection", {})
+	var spec: Dictionary = sel.get("fabric_spec", {})
+	var quality_bonus := float(masters.embroidery_quality_bonus())
+	if quality_bonus > 0.0:
+		notes.append("绣坊名匠 +%.0f 品质" % quality_bonus)
+	if String(spec.get("dye", "plain")) != "plain" and bool(masters.roll_special_dye_bonus()):
+		quality_bonus += 4.0
+		notes.append("染坊名匠 +4 品质")
+	if quality_bonus > 0.0:
+		plan.result["quality"] = minf(100.0, float(plan.result.get("quality", 0.0)) + quality_bonus)
+	if bool(masters.roll_silk_saved()):
+		var saved := false
+		if int(plan.buy.get("raw_silk", 0)) > 0:
+			plan.buy["raw_silk"] = int(plan.buy["raw_silk"]) - 1
+			if int(plan.buy["raw_silk"]) <= 0:
+				plan.buy.erase("raw_silk")
+			var price := int(economy.price("raw_silk"))
+			plan.cost = int(plan.cost) - price
+			plan.full_cost = maxi(0, int(plan.full_cost) - price)
+			saved = true
+		elif int(plan.take.get("raw_silk", 0)) > 0:
+			plan.take["raw_silk"] = int(plan.take["raw_silk"]) - 1
+			if int(plan.take["raw_silk"]) <= 0:
+				plan.take.erase("raw_silk")
+			saved = true
+		if saved:
+			plan.estimated = economy.revenue(plan) - int(plan.cost)
+			notes.append("织造名匠节耗生丝 1 份")
+	return " · ".join(notes)
+
+
+func _advance_masters(result: Dictionary) -> void:
+	if masters == null:
+		return
+	var sel: Dictionary = result.get("selection", {})
+	var spec: Dictionary = sel.get("fabric_spec", {})
+	for item in masters.masters:
+		var spec_id := String(item.get("specialty", ""))
+		var active := spec_id in ["embroidery", "weaving"]
+		if spec_id == "dyeing" and String(spec.get("dye", "plain")) != "plain":
+			active = true
+		if spec_id == "commerce" and not bool(result.get("is_court", false)):
+			active = true
+		if active:
+			masters.record_resident_work(String(item.get("resident_id", "")), "", "")
+
+
 func _on_desk_rejected(reason: String, penalty_exam: float) -> void:
 	if prologue:
 		if not prologue.rescued:
@@ -2867,6 +3023,7 @@ func _on_desk_rejected(reason: String, penalty_exam: float) -> void:
 			desk_modal._eval_lbl.text = reason + "，可改样重试。"
 		return
 	court_exam = maxf(0.0, court_exam - penalty_exam)
+	sound.play("reject", 0.85)
 	_toast("%s（考成 -%d）" % [reason, roundi(penalty_exam)], COL_CINNABAR)
 	_refresh_all_ui()
 
@@ -2925,6 +3082,7 @@ func _market_buy(res_key: String, amount: int = 1) -> void:
 	else:
 		inv[res_key] = int(inv.get(res_key, 0)) + amount
 		_toast("市集急购【%s】+%d（-%d 两）。" % [String(RES_NAMES.get(res_key, res_key)), amount, roundi(price)], COL_TEAL)
+	sound.play("confirm", 1.15)
 	_refresh_all_ui()
 
 
@@ -3977,6 +4135,7 @@ func _show_event_modal(title: String, body: String, actions: Array, border_col: 
 
 func _clear_children(node: Node) -> void:
 	for c in node.get_children():
+		node.remove_child(c)
 		c.queue_free()
 
 

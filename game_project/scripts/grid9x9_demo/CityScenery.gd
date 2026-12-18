@@ -11,6 +11,7 @@ var clock := 0.0
 var sun: DirectionalLight3D
 var environment: Environment
 var last_light := 0.0
+var night := 0.0
 
 
 static func paint(color: Color, glow := 0.0) -> StandardMaterial3D:
@@ -157,6 +158,7 @@ func remove_fixture(cell: Vector2i) -> void:
 
 func advance(dt: float, game, level: int) -> void:
 	clock += dt
+	night = smoothstep(0.05, 0.82, -cos(clock*TAU/48.0))
 	for cell in boats:
 		var b: Dictionary = boats[cell]
 		var phase := clock*0.53 + float(cell.x+cell.y)
@@ -166,7 +168,6 @@ func advance(dt: float, game, level: int) -> void:
 	if not sun:
 		sun = game.find_children("*","DirectionalLight3D",false,false).front()
 		environment = game.camera.get_world_3d().environment
-	var night := smoothstep(0.05,0.82,-cos(clock*TAU/48.0))
 	if absf(night-last_light)>0.005:
 		last_light = night
 		sun.light_energy = lerpf(0.82,0.23,night)

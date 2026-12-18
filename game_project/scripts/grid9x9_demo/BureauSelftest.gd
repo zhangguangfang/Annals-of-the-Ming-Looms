@@ -33,6 +33,14 @@ func press(host, caption: String) -> bool:
 	return false
 
 
+func press_starts(host, prefix: String) -> bool:
+	for b in host.find_children("*", "Button", true, false):
+		if String(b.text).begins_with(prefix) and b.is_visible_in_tree() and not b.disabled:
+			b.pressed.emit()
+			return true
+	return false
+
+
 func send_key(keycode: Key) -> void:
 	var ev := InputEventKey.new()
 	ev.keycode = keycode
@@ -48,6 +56,8 @@ func run() -> void:
 	game = load("res://scenes/Grid9x9Demo.tscn").instantiate()
 	root.add_child(game)
 	await process_frame
+	game.compendium.set_storage_path("user://ming_compendium_bureau_selftest.json")
+	game.compendium.clear_all(true)
 	bureau = game.bureau
 	clock = game.court_remaining
 	check(bureau != null and not game.drawer_open and game.drawer_tab_btns.size() == 6, "侧栏默认收起，含仓市/财政/排产/民单/匠人/时代六页")
@@ -58,6 +68,15 @@ func run() -> void:
 	await process_frame
 	check(bureau.strip.visible and game.map_toolbar.visible and bureau.layers.buttons.size() == 5, "出师后显示进度条与五类地图模式")
 	check(not bureau.alert.visible and bureau.progress.text.begins_with("生产"), "无危机时只显示生产进度")
+	check(game.sound.streams_loaded >= 2 and game.sound.day_player.stream != null and game.sound.night_player.stream != null, "昼夜音轨已加载")
+	game.sound.set_manual_night(1.0)
+	check(game.sound.night_player.volume_db > game.sound.day_player.volume_db, "夜间音景切到夜曲")
+	game.sound.set_manual_night(0.0)
+	check(game.sound.day_player.volume_db > game.sound.night_player.volume_db, "白昼音景切回日曲")
+	check(game.sound.play("confirm") and game.sound.last_sfx == "confirm", "确认音效可播放")
+	game.sound.toggle_mute()
+	check(not game.sound.play("confirm"), "静音后停止音效")
+	game.sound.toggle_mute()
 
 	# 侧栏六页签
 	game.drawer_tab_btns["warehouse"].pressed.emit()
@@ -78,6 +97,10 @@ func run() -> void:
 	game.drawer_tab_btns["workers"].pressed.emit()
 	await process_frame
 	check(bureau.panels["workers"].visible and "在籍" in bureau.panels["workers"].get_child(0).text, "匠人页：显示在籍、空闲与征调")
+	var worker_entries := {}
+	for b in bureau.panels["workers"].find_children("*", "Button", true, false):
+		worker_entries[b.text] = true
+	check(worker_entries.has("名匠列传") and worker_entries.has("衣冠图鉴"), "匠人页接入衣冠图鉴与名匠列传入口")
 	game.drawer_tab_btns["goals"].pressed.emit()
 	var has_history_entry := false
 	for b in game.tab_goals.find_children("*", "Button", true, false):
@@ -192,14 +215,66 @@ func run() -> void:
 	check(bureau.layers.mode == 1, "M 键循环切换地图模式")
 	bureau.layers.select(0)
 
+	# 官造成衣交付，自动收入图鉴
+	game.current_phase = 3
+	game.base_quality = 85.0
+	game.artisans = 5
+	game.artisan_capacity = 5
+	game._recalc_building_staffing()
+	game.inv["badge"] = 12
+	game.inv["gold_thread"] = 12
+	game._add_fabric_stock(game.court_order.req_fabric_spec, 12, 80)
+	await process_frame
+	game._open_court_desk()
+	game.desk_modal._submit_btn.pressed.emit()
+	check(press(game.modal_host, "确认扣料并排产"), "官造成衣可确认排产")
+	await process_frame
+	for i in 300:
+		if game.production_queue.is_empty():
+			break
+		game._process_production(1.0)
+	check(game.court_done and game.compendium.entries.size() == 1, "官造成衣交付并自动收入衣冠图鉴")
+
 	# 典藏（第三层）
 	bureau.open_archive(0)
 	await process_frame
 	check(bureau.archive.visible and game.paused and bureau.index.item_count == game.DESK_SCRIPT.FORMS.size() and bureau.art.texture != null, "衣冠图鉴列出全部服饰并显示图样")
+	var collected_idx := -1
+	for j in bureau._page_forms.size():
+		if String(bureau._page_forms[j].id) == "civil_round_collar":
+			collected_idx = j
+	bureau.index.select(collected_idx)
+	bureau._read_entry(collected_idx)
+	check(collected_idx >= 0 and bureau.detail.text.contains("材质") and bureau.detail.text.contains("累计"), "图鉴藏品展示五维物料与成交记录")
+	check(bureau.title.text.contains("圆领补服") and "永乐" in bureau.detail.text, "图鉴藏品记录形制与年代")
+	bureau.rename_input.text = "御赐孔雀圆领袍"
+	check(press(bureau.archive_controls, "保存名") and String(game.compendium.find_entry_for_form("civil_round_collar").get("custom_name", "")) == "御赐孔雀圆领袍", "图鉴藏品可改名并保存")
+	check(bureau.index.get_item_text(collected_idx).contains("御赐孔雀圆领袍"), "改名后图鉴列表同步")
+	check(press(bureau.archive_controls, "恢复原名") and not bureau.index.get_item_text(collected_idx).contains("御赐孔雀圆领袍"), "图鉴藏品可恢复原名")
+	bureau._set_compendium_filter("official")
+	check(bureau._page_forms.size() == 4, "图鉴可按官服筛选")
+	bureau._set_compendium_filter("all")
 	await snap("09_archive_costume")
 	bureau.open_archive(1)
 	await process_frame
-	check(bureau.index.item_count == 2 and bureau.title.text.length() > 0, "名匠列传列出坊中织匠绣工")
+	check(bureau.index.item_count == 4 and bureau.title.text.length() > 0, "名匠列传列出四位在册名匠")
+	check(bureau.detail.text.contains("专长") and bureau.detail.text.contains("名匠加成"), "名匠列传展示专长、技艺与全坊加成")
+	bureau.index.select(1)
+	bureau._read_entry(1)
+	var weaving: Dictionary = game.masters.get_master("master_weaving")
+	var silver_before: float = game.silver
+	check(press_starts(bureau.archive_controls, "培养"), "名匠列传提供培养按钮")
+	check(int(weaving.skill_level) == 2 and is_equal_approx(game.silver, silver_before - 16.0) and is_equal_approx(float(game.economy.entries.get("名匠培养", 0.0)), -16.0), "培养名匠扣银升阶并记入经营账簿")
+	check(press_starts(bureau.archive_controls, "授职"), "名匠列传提供授职按钮")
+	check(String(weaving.chief_post) == "weaving_chief" and game.masters.silk_save_chance() > 0.0 and game.masters.summary_line().contains("丝料节耗"), "授职织造匠首后节耗加成生效")
+	check(press_starts(bureau.archive_controls, "卸任") and String(weaving.chief_post).is_empty(), "可卸任匠首")
+	check(press_starts(bureau.archive_controls, "择徒"), "名匠列传提供择徒按钮")
+	check(not String(weaving.apprentice_resident_id).is_empty() and int(weaving.apprentice_progress) >= 20, "择徒后建立师徒关系")
+	bureau.index.select(3)
+	bureau._read_entry(3)
+	check(press_starts(bureau.archive_controls, "授职"), "可授予商行总管")
+	var fake_job := {"result": {"is_court": false, "payout": 100.0, "order": {"title": "测试民单"}}, "cost": 0}
+	check(String(game.masters.get_master("master_commerce").chief_post) == "commerce_chief" and game.economy.revenue(fake_job) > 100, "商行总管提升民单收益并计入排产预测")
 	await snap("10_archive_artisans")
 	bureau.open_archive(2)
 	await process_frame

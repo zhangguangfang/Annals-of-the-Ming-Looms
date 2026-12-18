@@ -1,5 +1,8 @@
 extends RefCounted
 
+signal prioritized(job: Dictionary)
+signal cancelled(job: Dictionary)
+
 const Plan := preload("res://scripts/grid9x9_demo/BatchPlan.gd")
 const BASE := {"grain":3,"cotton":2,"ramie":2,"silkworm":5,"raw_silk":6,"plant_dye":3,"gold_thread":4}
 var game
@@ -50,6 +53,8 @@ func revenue(job: Dictionary) -> int:
 		mult = game._exam_court_payout_mult()
 		if game.unlocked_abilities.has("libu_praise"):
 			mult += 0.20
+	elif game.masters != null:
+		mult *= float(game.masters.civilian_revenue_multiplier())
 	return roundi(job.result.payout * mult)
 
 
@@ -145,6 +150,7 @@ func prioritize(job: Dictionary) -> void:
 		return
 	game.production_queue.erase(job)
 	game.production_queue.push_front(job)
+	prioritized.emit(job)
 
 
 func returns_for(job: Dictionary) -> Dictionary:
@@ -162,6 +168,10 @@ func returns_for(job: Dictionary) -> Dictionary:
 func cancel(job: Dictionary) -> void:
 	if not game.production_queue.has(job):
 		return
+	if bool(job.get("tutorial", false)):
+		game.production_queue.erase(job)
+		cancelled.emit(job)
+		return
 	var refund := returns_for(job)
 	game.production_queue.erase(job)
 	for key in refund.items:
@@ -176,6 +186,7 @@ func cancel(job: Dictionary) -> void:
 		post("解约赔付", -fine)
 		game._refresh_civilian_orders()
 	record(job, -fine, "撤单")
+	cancelled.emit(job)
 
 
 func grain_forecast() -> Dictionary:

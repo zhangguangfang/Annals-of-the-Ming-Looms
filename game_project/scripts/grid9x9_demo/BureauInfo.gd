@@ -20,6 +20,12 @@ var title := Label.new()
 var detail := RichTextLabel.new()
 var nav: Array[Button] = []
 var last_refresh := 0.0
+var archive_controls := HFlowContainer.new()
+var rename_input := LineEdit.new()
+var archive_status := Label.new()
+var compendium_filter := "all"
+var _page_forms: Array = []
+var _page_masters: Array = []
 const HISTORY_LIMIT := 80
 
 func _button(parent: Control, caption: String, action: Callable) -> Button:
@@ -84,6 +90,7 @@ func setup(host, stack: VBoxContainer, bar: VBoxContainer) -> void:
 			box.add_child(game.ledger_btn)
 		if key == "workers":
 			_button(box, "名匠列传", open_archive.bind(1))
+			_button(box, "衣冠图鉴", open_archive.bind(0))
 		if key == "queue":
 			_button(box, "查看生产地图", layers.select.bind(1))
 			_button(box, "排产调度", _dispatch)
@@ -325,6 +332,22 @@ func _build_archive() -> void:
 	detail.add_theme_font_size_override("normal_font_size",19)
 	detail.add_theme_constant_override("line_separation",8)
 	copy.add_child(detail)
+	archive_status.add_theme_font_size_override("font_size",14)
+	archive_status.add_theme_color_override("font_color",game.COL_INK_MUTED)
+	archive_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	copy.add_child(archive_status)
+	archive_controls.add_theme_constant_override("h_separation",8)
+	archive_controls.add_theme_constant_override("v_separation",8)
+	copy.add_child(archive_controls)
+	rename_input.placeholder_text = "为藏品取个雅名（最多 18 字）"
+	rename_input.max_length = 18
+	rename_input.custom_minimum_size = Vector2(210, 34)
+	rename_input.add_theme_font_size_override("font_size",16)
+	rename_input.add_theme_stylebox_override("normal", game._style_box(game.COL_PAPER_DEEP, game.COL_BORDER, 1, 5, 10, 4))
+	rename_input.add_theme_stylebox_override("focus", game._style_box(game.COL_IVORY, game.COL_GOLD, 1, 5, 10, 4))
+	rename_input.add_theme_color_override("font_color", game.COL_INK)
+	rename_input.add_theme_color_override("font_placeholder_color", game.COL_INK_MUTED)
+	rename_input.add_theme_color_override("caret_color", game.COL_TEAL)
 
 func open_archive(section: int) -> void:
 	if game.prologue or game.game_over:
@@ -333,64 +356,294 @@ func open_archive(section: int) -> void:
 		archive_was_paused = game.paused
 		game.paused = true
 	page = section
-	for i in nav.size():
-		nav[i].add_theme_color_override("font_color",game.COL_CINNABAR if page == i else game.COL_INK)
-		nav[i].add_theme_stylebox_override("normal",game._style_box(game.COL_IVORY if page == i else game.COL_PAPER_DEEP,game.COL_GOLD if page == i else game.COL_BORDER))
-	index.clear()
-	match page:
-		0:
-			for form in game.DESK_SCRIPT.FORMS: index.add_item(form.label)
-		1:
-			for person in game.residents:
-				if person.role == "weaver": index.add_item(person.display_name + "　·　" + person.job)
-		2:
-			for entry in history: index.add_item(entry.title)
+	_restyle_nav()
+	_populate_index()
 	archive.show()
 	if index.item_count:
 		index.select(0)
 		index.ensure_current_is_visible()
 	_read_entry(0)
+	game.sound.play("open")
+
+
+func _restyle_nav() -> void:
+	for i in nav.size():
+		nav[i].add_theme_color_override("font_color", game.COL_CINNABAR if page == i else game.COL_INK)
+		nav[i].add_theme_stylebox_override("normal", game._style_box(game.COL_IVORY if page == i else game.COL_PAPER_DEEP, game.COL_GOLD if page == i else game.COL_BORDER))
+
 
 func close_archive() -> void:
 	if not archive.visible:
 		return
 	archive.hide()
 	game.paused = archive_was_paused
+	game.sound.play("confirm", 0.9)
 	game._refresh_all_ui()
 
+
+func _populate_index() -> void:
+	index.clear()
+	_page_forms.clear()
+	_page_masters.clear()
+	match page:
+		0:
+			for form in game.DESK_SCRIPT.FORMS:
+				if compendium_filter != "all" and game.compendium.category_for(String(form.id)) != compendium_filter:
+					continue
+				_page_forms.append(form)
+				var entry: Dictionary = game.compendium.find_entry_for_form(String(form.id))
+				if entry.is_empty():
+					index.add_item("未收录　·　" + String(form.label))
+				else:
+					index.add_item("✓ %s　×%d" % [String(entry.get("custom_name", entry.get("default_name", form.label))), int(entry.get("crafted_count", 1))])
+		1:
+			for item in game.masters.masters:
+				_page_masters.append(item)
+				var mname: String = game.masters.resident_display_name(String(item["resident_id"]), game.residents, String(item.get("fallback_name", "")))
+				var level_idx := clampi(int(item.get("skill_level", 1)) - 1, 0, game.masters.LEVEL_TITLES.size() - 1)
+				var post := String(item.get("chief_post", ""))
+				var post_tag := "【%s】" % String(game.masters.CHIEF_POSTS[post]["label"]) if game.masters.CHIEF_POSTS.has(post) else ""
+				index.add_item("★ %s%s　·　%s" % [post_tag, mname, game.masters.LEVEL_TITLES[level_idx]])
+		2:
+			for entry in history:
+				index.add_item(entry.title)
+
+
+func _refresh_archive() -> void:
+	if not archive.visible:
+		return
+	var keep := index.get_selected_items()
+	var selected := keep[0] if keep.size() > 0 else 0
+	_populate_index()
+	if index.item_count > 0:
+		selected = clampi(selected, 0, index.item_count - 1)
+		index.select(selected)
+		index.ensure_current_is_visible()
+		_read_entry(selected)
+	elif page == 0:
+		_title_default()
+
+
+func _title_default() -> void:
+	art.visible = false
+	title.text = "衣冠图鉴"
+	detail.text = "当前筛选下尚无藏品。交付对应形制成衣后会自动收录。"
+	_clear_controls()
+	_add_filter_controls()
+
+
+func _clear_controls() -> void:
+	for child in archive_controls.get_children():
+		archive_controls.remove_child(child)
+		child.queue_free()
+
+
+func _add_filter_controls() -> void:
+	for category in ["all", "official", "civilian", "wedding"]:
+		var count: int = game.compendium.get_entries(category).size()
+		var caption := "%s %d" % [String(game.compendium.CATEGORY_LABELS.get(category, category)), count]
+		if category == compendium_filter:
+			caption = "【%s】" % caption
+		var b := _button(archive_controls, caption, _set_compendium_filter.bind(category))
+		b.custom_minimum_size = Vector2(0, 32)
+		b.add_theme_font_size_override("font_size", 15)
+		if category == compendium_filter:
+			b.add_theme_stylebox_override("normal", game._style_box(game.COL_TEAL, game.COL_GOLD))
+			b.add_theme_color_override("font_color", game.COL_IVORY)
+
+
+func _set_compendium_filter(category: String) -> void:
+	compendium_filter = category
+	_refresh_archive()
+
+
 func _read_entry(i: int) -> void:
+	_clear_controls()
+	archive_status.text = ""
 	art.visible = page == 0
 	detail.scroll_to_line(0)
 	match page:
 		0:
-			if i < 0 or i >= game.DESK_SCRIPT.FORMS.size():
+			_add_filter_controls()
+			if i < 0 or i >= _page_forms.size():
+				_title_default()
 				return
-			var form: Dictionary = game.DESK_SCRIPT.FORMS[i]
+			var form: Dictionary = _page_forms[i]
+			var entry: Dictionary = game.compendium.find_entry_for_form(String(form.id))
+			art.visible = true
 			art.texture = game._get_costume_tex("templates/%s/preview_default.png" % form.costume_id)
-			title.text = form.label
-			var count := 0
-			var best := 0
-			for entry in game.garment_stock:
-				if entry.costume_id == form.costume_id and entry.order_type == "garment":
-					count += int(entry.get("qty",1))
-					best = maxi(best,entry.quality)
-			detail.text = "%s起可用\n\n%s\n\n%s\n\n%s" % [game.ERAS[form.era_min].short, form.collar_note,
-				"可配胸补" if form.allow_badge else "不配胸补",
-				"本局已交付 %d 件　最高品质 %d" % [count,best] if count else "本局尚未交付"]
-		1:
-			var people: Array = game.residents.filter(func(person): return person.role == "weaver")
-			if i < 0 or i >= people.size():
+			if entry.is_empty():
+				title.text = String(form.label)
+				detail.text = "尚未收录\n\n%s\n\n%s\n\n收录方式：交付一件该形制成衣后自动入鉴，并记录五维物料、染色工艺、名匠与成交价。" % [String(form.collar_note), game.compendium.culture_for(String(form.id))]
+				archive_status.text = "图鉴共收录 %d 类 / %d 件" % [game.compendium.entries.size(), game.compendium.total_crafted_count()]
 				return
-			var person = people[i]
-			title.text = person.display_name
-			var craft := "织作坊把棉麻织成素布。待生丝工艺开通，备足生丝和染料，还能织出官袍用料。" if person.job == "织工" else "裁绣成衣坊承接成衣工序。文官用禽补，武官用兽补，配错补子会被礼部退回。"
-			var extra := "本局尚未着用自制成衣。" if person.outfit.is_empty() else "本局着用：%s · %s · %s缘 · %s。" % [person.outfit.dye_label, person.outfit.form_label, person.outfit.trim_label, person.outfit.pattern_label]
-			detail.text = person.profile + "\n\n传习手记\n" + craft + "\n\n" + extra + "\n\n坊中人物按本局姓名记载。作坊用工请查「匠人」分栏。"
+			title.text = String(entry.get("custom_name", entry.get("default_name", form.label)))
+			var lines := PackedStringArray()
+			lines.append("形制　%s　·　%s" % [String(entry.get("form_name", form.label)), _category_label(String(entry.get("category", "civilian")))])
+			lines.append("材质　%s　｜　织法　%s" % [String(entry.get("material_name", "")), String(entry.get("weave_name", ""))])
+			lines.append("染色　%s　｜　纹样　%s" % [String(entry.get("color_name", "")), String(entry.get("motif_name", "素面无纹"))])
+			lines.append("绣花　%s　｜　补子　%s　｜　金线　%s" % [String(entry.get("embroidery_name", "无绣")), String(entry.get("badge_name", "无补")), "有" if bool(entry.get("gold_thread", false)) else "无"])
+			if not String(entry.get("equipment", "")).is_empty():
+				lines.append("冠带　%s" % String(entry.get("equipment", "")))
+			lines.append("年代　%s　｜　%s 年　｜　匠人　%s" % [String(entry.get("last_era_label", entry.get("era_label", ""))), str(int(entry.get("last_crafted_year", entry.get("crafted_year", 0)))), String(entry.get("last_craftsman", entry.get("craftsman", "")))])
+			lines.append("藏品　最高品质 %d　｜　历史最高成交 %d 两　｜　累计 %d 件" % [int(entry.get("best_quality", 0)), roundi(float(entry.get("highest_price", 0.0))), int(entry.get("crafted_count", 1))])
+			detail.text = "\n".join(lines) + "\n\n" + String(entry.get("culture_intro", ""))
+			rename_input.text = String(entry.get("custom_name", entry.get("default_name", "")))
+			rename_input.placeholder_text = String(entry.get("default_name", "藏品名"))
+			archive_controls.add_child(rename_input)
+			_button(archive_controls, "保存名", _rename_current).custom_minimum_size = Vector2(0, 34)
+			_button(archive_controls, "恢复原名", _reset_current_name).custom_minimum_size = Vector2(0, 34)
+			archive_status.text = "图鉴共收录 %d 类 / %d 件　·　历史最高成交 %d 两" % [game.compendium.entries.size(), game.compendium.total_crafted_count(), roundi(game.compendium.record_highest_price())]
+		1:
+			if i < 0 or i >= _page_masters.size():
+				return
+			var item: Dictionary = _page_masters[i]
+			var mname: String = game.masters.resident_display_name(String(item["resident_id"]), game.residents, String(item.get("fallback_name", "")))
+			var level_idx := clampi(int(item.get("skill_level", 1)) - 1, 0, game.masters.LEVEL_TITLES.size() - 1)
+			var post := String(item.get("chief_post", ""))
+			var post_label := String(game.masters.CHIEF_POSTS[post]["label"]) if game.masters.CHIEF_POSTS.has(post) else "未授"
+			var apprentice_id := String(item.get("apprentice_resident_id", ""))
+			var apprentice_name: String = game.masters.resident_display_name(apprentice_id, game.residents, apprentice_id) if not apprentice_id.is_empty() else "未择徒"
+			title.text = mname + "　·　" + String(item.get("title", "名匠"))
+			var lines := PackedStringArray()
+			lines.append("专长　%s　｜　技艺　%s（%d / %d）　｜　历练 %d" % [String(item.get("specialty_label", "")), game.masters.LEVEL_TITLES[level_idx], int(item.get("skill_level", 1)), game.masters.MAX_SKILL_LEVEL, int(item.get("field_exp", 0))])
+			lines.append("匠首　%s　｜　弟子　%s%s" % [post_label, apprentice_name, ("（传艺 %d%%）" % int(item.get("apprentice_progress", 0))) if not apprentice_id.is_empty() else ""])
+			lines.append("传艺世家　%s" % " → ".join(item.get("lineage", [mname])))
+			lines.append("")
+			lines.append("名匠加成　%s" % game.masters.summary_line())
+			lines.append("")
+			lines.append("名匠手札")
+			for line in game.masters.chronicles.slice(0, 4):
+				lines.append("· " + String(line))
+			if not game.masters.retired_masters.is_empty():
+				var last_retired: Dictionary = game.masters.retired_masters.back()
+				lines.append("")
+				lines.append("荣休记录　%s（%s）→ 继任：%s" % [String(last_retired.get("name", "")), String(last_retired.get("era", "")), String(last_retired.get("successor", ""))])
+			detail.text = "\n".join(lines)
+			_build_master_controls(item)
+			archive_status.text = "名匠培养与授职消耗库银并记入经营账簿；交付订单可推进名匠历练与弟子传艺。"
 		2:
 			if history.is_empty():
 				title.text = "松汀纪事"
-				detail.text = "尚无事件。时代更替和已发生的史事会收录在此。"
+				detail.text = "尚无事件。时代更替、交付、撤单与名匠荣休会收录在此。"
 				return
 			var entry: Dictionary = history[clampi(i, 0, history.size() - 1)]
 			title.text = String(entry.title)
 			detail.text = String(entry.body)
+
+
+func _category_label(cat: String) -> String:
+	return String(game.compendium.CATEGORY_LABELS.get(cat, "民服"))
+
+
+func _rename_current() -> void:
+	var picked := index.get_selected_items()
+	if picked.is_empty() or picked[0] < 0 or picked[0] >= _page_forms.size():
+		return
+	var form: Dictionary = _page_forms[picked[0]]
+	var entry: Dictionary = game.compendium.find_entry_for_form(String(form.id))
+	if entry.is_empty():
+		return
+	var res: Dictionary = game.compendium.rename_entry(String(entry.get("key", "")), rename_input.text)
+	if bool(res.get("ok", false)):
+		game.sound.play("confirm")
+		game._toast("图鉴藏品已改名：" + String(res.get("name", "")), game.COL_TEAL)
+		_refresh_archive()
+	else:
+		archive_status.text = String(res.get("reason", "无法改名。"))
+		game.sound.play("reject", 0.9)
+
+
+func _reset_current_name() -> void:
+	var picked := index.get_selected_items()
+	if picked.is_empty() or picked[0] < 0 or picked[0] >= _page_forms.size():
+		return
+	var form: Dictionary = _page_forms[picked[0]]
+	var entry: Dictionary = game.compendium.find_entry_for_form(String(form.id))
+	if entry.is_empty():
+		return
+	var res: Dictionary = game.compendium.reset_entry_name(String(entry.get("key", "")))
+	if bool(res.get("ok", false)):
+		game.sound.play("confirm", 0.9)
+		_refresh_archive()
+
+
+func _build_master_controls(item: Dictionary) -> void:
+	var mid := String(item.get("id", ""))
+	var level := int(item.get("skill_level", 1))
+	var cost: float = game.masters.train_cost(mid)
+	var train_btn := _button(archive_controls, ("培养 · %s 两" % roundi(cost)) if level < game.masters.MAX_SKILL_LEVEL else "已达五阶国手", _train_master.bind(mid))
+	train_btn.custom_minimum_size = Vector2(0, 34)
+	train_btn.disabled = level >= game.masters.MAX_SKILL_LEVEL or game.silver < cost
+	var post := String(item.get("chief_post", ""))
+	var preferred := String(item.get("preferred_post", ""))
+	var preferred_label := String(game.masters.CHIEF_POSTS.get(preferred, {}).get("label", "匠首"))
+	var chief_action := func() -> void: _toggle_chief(mid, preferred if post.is_empty() else "")
+	var chief_btn := _button(archive_controls, ("卸任 · " + String(game.masters.CHIEF_POSTS.get(post, {}).get("label", "匠首"))) if not post.is_empty() else ("授职 · " + preferred_label), chief_action)
+	chief_btn.custom_minimum_size = Vector2(0, 34)
+	var apprentice_id := String(item.get("apprentice_resident_id", ""))
+	var apprentice_name: String = game.masters.resident_display_name(apprentice_id, game.residents, "未定") if not apprentice_id.is_empty() else "未定"
+	var apprentice_btn := _button(archive_controls, "择徒 · " + apprentice_name, _cycle_apprentice.bind(mid))
+	apprentice_btn.custom_minimum_size = Vector2(0, 34)
+	var locate_btn := _button(archive_controls, "寻访本人", _focus_master.bind(String(item.get("resident_id", ""))))
+	locate_btn.custom_minimum_size = Vector2(0, 34)
+
+
+func _train_master(mid: String) -> void:
+	var res: Dictionary = game.masters.train_master(mid, game.silver, game.residents)
+	if not bool(res.get("ok", false)):
+		archive_status.text = String(res.get("reason", "无法培养。"))
+		game.sound.play("reject", 0.9)
+		return
+	game.economy.post("名匠培养", -float(res.get("cost", 0.0)))
+	game.sound.play("confirm")
+	game._toast(String(res.get("message", "名匠技艺精进。")), game.COL_GOLD)
+	game._record_history("名匠培养", String(res.get("message", "")))
+	_refresh_archive()
+
+
+func _toggle_chief(mid: String, post_id: String) -> void:
+	var res: Dictionary = game.masters.set_chief_post(mid, post_id, game.residents)
+	if not bool(res.get("ok", false)):
+		archive_status.text = String(res.get("reason", "授职失败。"))
+		game.sound.play("reject", 0.9)
+		return
+	game.sound.play("confirm")
+	var msg := String(res.get("message", ""))
+	game._toast(msg, game.COL_GOLD)
+	game._record_history("名匠授职", msg)
+	_refresh_archive()
+
+
+func _cycle_apprentice(mid: String) -> void:
+	var item: Dictionary = game.masters.get_master(mid)
+	if item.is_empty():
+		return
+	var options: Array[String] = [""]
+	for person in game.masters.eligible_apprentices(mid, game.residents):
+		options.append(String(person.resident_id))
+	var current := String(item.get("apprentice_resident_id", ""))
+	var pos := options.find(current)
+	var next := options[(pos + 1) % options.size()] if pos >= 0 else options[0]
+	var res: Dictionary = game.masters.assign_apprentice(mid, next, game.residents)
+	if not bool(res.get("ok", false)):
+		archive_status.text = String(res.get("reason", "择徒失败。"))
+		game.sound.play("reject", 0.9)
+		return
+	game.sound.play("confirm")
+	var msg := String(res.get("message", ""))
+	game._toast(msg, game.COL_TEAL)
+	if not next.is_empty():
+		game._record_history("名匠收徒", msg)
+	_refresh_archive()
+
+
+func _focus_master(resident_id: String) -> void:
+	for person in game.residents:
+		if String(person.resident_id) == resident_id:
+			close_archive()
+			game.cam_target = game._cell_to_world(person.current_cell, game.CAMERA_FOCUS_HEIGHT)
+			game.cam_zoom = 7.0
+			game._update_camera()
+			game._toast("寻访名匠 · " + String(person.display_name), game.COL_GOLD)
+			return
