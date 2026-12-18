@@ -10,7 +10,7 @@ config_version=5
 
 [application]
 
-config/name="大明织造录（原型框架）"
+config/name="大明织造录 v2"
 run/main_scene="res://scenes/Grid9x9Demo.tscn"
 config/features=PackedStringArray("4.7", "Forward Plus")
 
