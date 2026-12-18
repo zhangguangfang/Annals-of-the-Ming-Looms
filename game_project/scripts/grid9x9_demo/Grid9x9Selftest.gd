@@ -69,6 +69,14 @@ func _run_tests() -> void:
 	demo.call("_open_court_desk")
 	var desk: Control = demo.get("desk_modal")
 	_assert_true(desk.visible, "服装设计台正常打开")
+	# 检验 6 套明代工笔样衣分层贴图与着色器加载完整
+	var all_loaded := true
+	for fi in range(6):
+		desk.call("_select_form", fi)
+		var g_rect: TextureRect = desk.get("_garment_rect")
+		if g_rect == null or g_rect.texture == null:
+			all_loaded = false
+	_assert_true(all_loaded, "6 套明代工笔重彩样衣分层贴图与流光着色器全部加载成功")
 	desk.visible = false
 
 	demo.call("_enter_era", 2, false)

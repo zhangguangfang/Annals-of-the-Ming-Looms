@@ -14,7 +14,7 @@ uniform vec4 main_color : source_color = vec4(0.635, 0.212, 0.180, 1.0);
 uniform vec4 trim_color : source_color = vec4(0.227, 0.424, 0.310, 1.0);
 uniform vec4 pattern_color : source_color = vec4(0.965, 0.925, 0.835, 1.0);
 
-uniform float pattern_scale = 3.2;
+uniform float pattern_scale = 4.2;
 uniform float pattern_strength : hint_range(0.0, 1.0) = 0.44;
 uniform float weave_contrast : hint_range(0.5, 1.6) = 1.0;
 uniform float silk_sheen_strength : hint_range(0.0, 1.0) = 0.42;

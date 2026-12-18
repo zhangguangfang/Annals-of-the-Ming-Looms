@@ -120,10 +120,11 @@ const BUILDINGS := [
 ]
 
 const CIVILIAN_TEMPLATES := [
-	{"title": "坊间百姓 · 四季素衣", "desc": "寻常百姓家定做素净常服，喜素棉麻布与本色素白。", "customer_rank": "commoner", "pref_form": "scholar_dao_robe", "pref_fabric": "plain_cloth", "pref_dye": "plain", "era_min": 0},
-	{"title": "国子监生员 · 冠礼道袍", "desc": "士人加冠礼用道袍，偏爱草木彩布与蓼蓝官青，端方儒雅。", "customer_rank": "commoner", "pref_form": "scholar_dao_robe", "pref_fabric": "colored_cloth", "pref_dye": "blue", "era_min": 0},
-	{"title": "京营家眷 · 御寒胖袄", "desc": "秋寒将至，军户订制厚实胖袄，偏爱玄色或绯红彩布。", "customer_rank": "commoner", "pref_form": "military_padded", "pref_fabric": "colored_cloth", "pref_dye": "black", "era_min": 1},
-	{"title": "书香门第 · 昏礼霞帔", "desc": "良家亲迎嘉礼！喜绯红袍料或织金妆花，加金线溢价极高。", "customer_rank": "lady", "pref_form": "lady_wedding", "pref_fabric": "robe_fabric", "pref_dye": "crimson", "era_min": 2},
+	{"title": "坊间百姓 · 四季素衣", "desc": "寻常百姓家定做素净常服，喜素棉麻布与本色素白。", "customer_rank": "commoner", "pref_form": "scholar_dao_robe", "pref_fabric": "plain_cloth", "pref_dye": "plain", "pref_trim": "black", "pref_pattern": "plain", "era_min": 0},
+	{"title": "国子监生员 · 冠礼道袍", "desc": "士人加冠礼用道袍，偏爱草木彩布与蓼蓝官青，端方儒雅。", "customer_rank": "commoner", "pref_form": "scholar_dao_robe", "pref_fabric": "colored_cloth", "pref_dye": "blue", "pref_trim": "black", "pref_pattern": "cloud", "era_min": 0},
+	{"title": "江南闺秀 · 立领马面常服", "desc": "良家女子春游雅服，喜藕荷淡紫长袄配松花绿马面裙与缠枝莲暗纹。", "customer_rank": "lady", "pref_form": "lady_daily", "pref_fabric": "colored_cloth", "pref_dye": "ouhe", "pref_trim": "songhua", "pref_pattern": "small_lotus", "era_min": 0},
+	{"title": "京营家眷 · 御寒胖袄", "desc": "秋寒将至，军户订制厚实胖袄，偏爱玄色或绯红彩布。", "customer_rank": "commoner", "pref_form": "military_padded", "pref_fabric": "colored_cloth", "pref_dye": "black", "pref_trim": "crimson", "pref_pattern": "plain", "era_min": 1},
+	{"title": "书香门第 · 昏礼霞帔", "desc": "良家亲迎嘉礼！喜绯红袍料或织金妆花、大袖衫配点翠凤冠霞帔，加金线溢价极高。", "customer_rank": "lady", "pref_form": "lady_wedding", "pref_fabric": "robe_fabric", "pref_dye": "crimson", "pref_trim": "green", "pref_pattern": "branch_flower", "era_min": 2},
 ]
 
 const RES_NAMES := {
@@ -1724,7 +1725,7 @@ func _on_desk_submitted(result: Dictionary) -> void:
 		civilian_sold_count += 1
 		if era_index == 2 and payout >= 45.0:
 			wanli_luxury_sold += 1
-		crafted_gallery.append("【民礼】%s（售 %d 两）" % [String(sel["form_label"]), roundi(payout)])
+		crafted_gallery.append("【民礼】%s·%s（售 %d 两）" % [String(sel.get("dye_label", "")), String(sel["form_label"]), roundi(payout)])
 		var slot := int((result["order"] as Dictionary).get("_slot_idx", -1))
 		if slot >= 0 and slot < civilian_orders.size():
 			civilian_orders.remove_at(slot)
