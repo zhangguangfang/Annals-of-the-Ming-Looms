@@ -1,5 +1,10 @@
 ; Engine configuration file.
-; Generated for 2026 锦衣黑客松「文脉新生」赛题三·大明风骨（明代官营织造项目）
+; It's best edited using the editor UI and not directly,
+; since the parameters that go here are not all obvious.
+;
+; Format:
+;   [section] ; section goes between []
+;   param=value ; assign values to parameters
 
 config_version=5
 

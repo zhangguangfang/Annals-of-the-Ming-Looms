@@ -1,6 +1,11 @@
 # Godot local cache
-game_project/.godot/
+.godot/
+**/.godot/
 *.import.tmp
+
+# Local code index / IDE metadata
+.codegraph/
+**/.codegraph/
 
 # Build exports, snapshots, and raw video recordings (backed up separately to U-disk / cloud)
 snapshots/
