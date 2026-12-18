@@ -26,6 +26,12 @@ func _run_tests() -> void:
 		return
 	root.add_child(demo)
 	demo.get("prologue").finish()
+	_assert_true(not demo.get("build_window").visible, "默认收起建造窗口")
+	demo.get("build_launcher").pressed.emit()
+	_assert_true(demo.get("build_window").visible, "建造按钮展开左侧窗口")
+	demo.call("_set_build_open", false)
+	_assert_true(not demo.get("hover_mesh").visible and not demo.get("demolish_mode"), "关闭窗口清除建造预览与拆除模式")
+	demo.call("_set_build_open", true)
 	await process_frame
 
 	# ==========================================================================
@@ -41,7 +47,10 @@ func _run_tests() -> void:
 		var mesh := landscape.find_child(feature, true, false) as MeshInstance3D
 		_assert_true(is_instance_valid(mesh) and not mesh.visible, "开局隐藏原地形的 %s 水景层" % feature)
 	var occupied_at_start: Dictionary = demo.get("occupied")
-	_assert_true(occupied_at_start.size() == 4, "开局仅有 2×2 官营织造署占地")
+	_assert_true(occupied_at_start.size() == 5 and occupied_at_start.get(Vector2i(6, 1), {}).get("id") == "warehouse", "开局官署右侧有一座单格仓库")
+	demo.call("_on_cell_clicked", Vector2i(6, 1))
+	_assert_true(demo.get("warehouse_modal").visible and demo.get("warehouse_modal").get("_active_tab") == "all" and not demo.get("inventory_modal").visible, "点击仓库直达库房总账全部总览")
+	demo.get("warehouse_modal").hide()
 	for cell in [Vector2i(1, 4), Vector2i(2, 4), Vector2i(4, 7)]:
 		_assert_true(bool(demo.call("_can_place", cell, "grain_field")["ok"]), "原道路、桥和河道格 %s 可建造" % cell)
 	var camera: Camera3D = demo.get("camera")
@@ -507,7 +516,7 @@ func _check_networks(demo: Node3D) -> void:
 		demo.call("_demolish_at", cell)
 	_check_bridges(demo, center)
 	_check_river_dock(demo)
-	_assert_true(occupied.size() == 4 and is_equal_approx(float(demo.get("silver")), 80.0), "铺设和拆除路河无需库银，地块全部释放")
+	_assert_true(occupied.size() == 5 and is_equal_approx(float(demo.get("silver")), 80.0), "铺设和拆除路河后保留官署和开局仓库")
 	categories["livelihood"].pressed.emit()
 
 
@@ -517,9 +526,9 @@ func _check_bridges(demo: Node3D, center: Vector2i) -> void:
 	var south := center + Vector2i.DOWN
 	var east := center + Vector2i.RIGHT
 	var west := center + Vector2i.LEFT
-	var cards: HBoxContainer = demo.get("dock_cards_row")
+	var cards: VBoxContainer = demo.get("dock_cards_row")
 	for card: Button in cards.get_children():
-		if not card.is_queued_for_deletion() and card.text.begins_with("桥梁\n"):
+		if not card.is_queued_for_deletion() and card.get_meta("building_id") == "bridge":
 			card.pressed.emit()
 			break
 	_assert_true(demo.get("selected_build_id") == "bridge", "道路河流菜单可选择桥梁")
@@ -582,9 +591,9 @@ func _check_river_dock(demo: Node3D) -> void:
 	demo.call("_build_at", second, "bridge")
 	_assert_true(occupied[second].get("bridge", false) and not bool(demo.call("_build_at", first, "river_dock")), "另一格河道有桥时也不能建码头")
 	demo.call("_demolish_at", second)
-	var cards: HBoxContainer = demo.get("dock_cards_row")
+	var cards: VBoxContainer = demo.get("dock_cards_row")
 	for card: Button in cards.get_children():
-		if not card.is_queued_for_deletion() and card.text.begins_with("码头\n"):
+		if not card.is_queued_for_deletion() and card.get_meta("building_id") == "river_dock":
 			card.pressed.emit()
 			break
 	_assert_true(demo.get("selected_build_id") == "river_dock", "道路河流菜单可选择码头")
@@ -652,22 +661,19 @@ func _check_granary(demo: Node3D) -> void:
 	var old_grain := int(stock.get("raw_grain", 0))
 	var cell := Vector2i(6, 5)
 	var corner := cell + Vector2i.ONE
-	var panel: Control = demo.get("inventory_modal")
+	var panel: Control = demo.get("warehouse_modal")
 	_assert_true(not panel.visible, "库存窗口默认关闭")
 	_assert_true(not bool(demo.call("_can_place", Vector2i(8, 8), "official_granary")["ok"]), "官仓不能超出地图边界")
 	_assert_true(bool(demo.call("_build_at", cell, "official_granary")), "可以建造官仓")
 	var warehouse: Node = occupied[cell]["node"]
 	var model: Node = warehouse.get_child(0)
 	_assert_true(model.scene_file_path.ends_with("official_granary_2x2.glb") and occupied[corner] == occupied[cell], "官仓使用 2×2 模型且占用完整地基")
-	demo.call("_on_cell_clicked", corner)
-	_assert_true(panel.visible and bool(demo.call("_camera_input_blocked")), "点击官仓的任一角可打开库存窗口")
 	stock["raw_grain"] = 17
-	demo.call("_refresh_all_ui")
-	var labels: Dictionary = demo.get("inventory_labels")
-	_assert_true(labels["raw_grain"].text == "原粮 17" and not labels["gold_thread"].get_parent_control().visible, "库存实时更新，并按工艺阶段显示")
-	var close := panel.find_child("CloseInventory", true, false) as Button
-	close.pressed.emit()
-	_assert_true(not panel.visible and not bool(demo.call("_camera_input_blocked")), "红色关闭按钮关闭库存并恢复地图操作")
+	demo.call("_on_cell_clicked", corner)
+	_assert_true(panel.visible and panel.get("_active_tab") == "all" and bool(demo.call("_camera_input_blocked")), "点击官仓边角直达库房总账全部总览")
+	_assert_true(panel.get("_inv")["raw_grain"] == 17 and not demo.get("inventory_modal").visible, "总账显示当前库存，跳过简版窗口")
+	panel.hide()
+	_assert_true(not bool(demo.call("_camera_input_blocked")), "关闭总账恢复地图操作")
 	stock["raw_grain"] = old_grain
 	demo.call("_demolish_at", corner)
 	_assert_true(not occupied.has(cell) and not occupied.has(corner), "从官仓边角拆除后释放全部地块")
@@ -676,7 +682,7 @@ func _check_granary(demo: Node3D) -> void:
 func _check_free_build(demo: Node3D) -> void:
 	var btn: Button = demo.get("free_build_btn")
 	var categories: Dictionary = demo.get("cat_btns")
-	var status_panel: HBoxContainer = demo.get("dock_cards_row")
+	var status_panel: VBoxContainer = demo.get("dock_cards_row")
 	var home := Vector2i(6, 5)
 	var other := Vector2i(7, 5)
 	categories["weaving"].pressed.emit()

@@ -74,6 +74,9 @@ func _dispatch() -> void:
 	game.economy_panel.show_tab(1)
 
 func show_tab(key: String) -> void:
+	if key == "civilian":
+		game._toast("点击已建成的绸缎市集查看民单。")
+		return
 	game.active_drawer_tab = key
 	game.drawer_open = true
 	game._refresh_drawer_tabs()
