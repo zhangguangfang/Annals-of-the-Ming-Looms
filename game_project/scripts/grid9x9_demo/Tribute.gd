@@ -2,6 +2,7 @@ extends Node3D
 
 const Resident := preload("res://scripts/grid9x9_demo/SongtingResident.gd")
 const Props := preload("res://scripts/grid9x9_demo/CityScenery.gd")
+const FONT := preload("res://assets/fonts/NotoSansSC-VF.ttf")
 const DIRS := [Vector2i.DOWN,Vector2i.RIGHT,Vector2i.LEFT,Vector2i.UP]
 var pending := []
 var active := false
@@ -106,8 +107,22 @@ func start_event(occupied: Dictionary) -> void:
 	scroll = Props.box(lead.hands,Vector3(0,-0.29,0.89),Vector3(1.22,0.74,0.08),Color("f7ce64"))
 	for sign_dir in [-1,1]:
 		Props.box(scroll,Vector3(sign_dir*0.61,0,0),Vector3(0.09,0.91,0.11),Props.WOOD)
-	for i in range(6):
-		Props.box(scroll,Vector3(i*0.14-0.35,0,0.05),Vector3(0.045,0.39,0.02),Props.RED)
+	for depth in [-0.05,0.05]:
+		for sign_y in [-1,1]:
+			Props.box(scroll,Vector3(0,0.30*sign_y,depth),Vector3(1.08,0.045,0.02),Props.RED)
+		Props.box(scroll,Vector3(0.34,-0.12,depth),Vector3(0.16,0.16,0.022),Color("9b2c1f"))
+		var words := Label3D.new()
+		words.font = FONT
+		words.text = "敕\n谕"
+		words.font_size = 82
+		words.pixel_size = 0.0034
+		words.line_spacing = -8.0
+		words.modulate = Color("4a1d12")
+		words.outline_size = 0
+		words.double_sided = false
+		words.position = Vector3(-0.06,0,0.058 if depth > 0.0 else -0.058)
+		words.rotation.y = 0.0 if depth > 0.0 else PI
+		scroll.add_child(words)
 	scroll.hide()
 	worker = Resident.new("weaver","织工",26,"工匠")
 	add_child(worker)
@@ -165,7 +180,8 @@ func advance(dt: float,occupied: Dictionary) -> void:
 		if leaving:
 			dir = -dir
 		if at_office:
-			dir = (entry + side*0.95 - pos).normalized()
+			# 装箱时面向箱笼；宣旨时转身面向广场与近观镜头，让手中敕谕正对观众。
+			dir = Vector3(0.435,0.0,0.9) if t >= 2.15 and t < 5.15 else (entry + side*0.95 - pos).normalized()
 		actor.rotation.y = lerp_angle(actor.rotation.y,atan2(dir.x,dir.z),minf(1.0,dt*8))
 		var stride := 0.0 if at_office else sin(phase*13.5+i)
 		actor.feet[0].rotation.x = stride*0.44
@@ -200,4 +216,3 @@ func finish() -> void:
 	at_office = false
 	awarded = true
 	caption = ""
-

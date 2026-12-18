@@ -44,6 +44,7 @@ func setup(owner_game, hud: Control) -> void:
 	button.pressed.connect(toggle_view)
 	hud.add_child(button)
 	button.hide()
+	refresh()
 
 
 func materials_for(sel: Dictionary) -> Array:
@@ -242,4 +243,3 @@ func focus(dt: float) -> void:
 	camera.position = camera_anchor
 	camera.look_at(center)
 	view_changed = true
-

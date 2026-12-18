@@ -15,6 +15,16 @@ func check(ok: bool, label: String) -> void:
 	else:
 		print("[PASS] ",label)
 
+func snap(tag: String) -> void:
+	await process_frame
+	await process_frame
+	if DisplayServer.get_name() != "headless" and OS.get_environment("MING_STREET_SHOTS") != "":
+		var dir := OS.get_environment("MING_STREET_SHOTS")
+		DirAccess.make_dir_recursive_absolute(dir)
+		await RenderingServer.frame_post_draw
+		var img := root.get_texture().get_image()
+		img.save_png(dir + "/" + tag + ".png")
+
 func submit() -> bool:
 	desk._submit_btn.pressed.emit()
 	if game.modal_host.visible:
@@ -43,6 +53,7 @@ func prepare() -> void:
 	game.modal_host.hide()
 	street.tick(0.1)
 	check(street.stage == 0,"草创")
+	await snap("00_origin")
 	game._build_at(Vector2i(2,2),"loom")
 	game._build_at(Vector2i(3,2),"embroidery_tailor")
 	game._build_at(Vector2i(5,4),"silk_market")
@@ -68,6 +79,7 @@ func complete() -> void:
 
 func _run() -> void:
 	await prepare()
+	await snap("01_stage1")
 	complete()
 	if street.preferred == null:
 		check(false,"民单未交付")
@@ -76,7 +88,12 @@ func _run() -> void:
 	var buyer = street.preferred
 	check(buyer.role=="scholar" and buyer.outfit.dye=="deep_purple" and buyer.outfit.trim_dye=="green" and buyer.outfit.pattern=="cloud","主色、缘色与云纹")
 	check(street.scenery.fixtures.has(Vector2i(5,4)) and not street.scenery.boats.is_empty(),"市集挂样和行船")
+	await snap("02_fashion")
+	street.toggle_view()
+	await snap("03_follow_buyer")
+	street.stop_view()
 	street.tick(2.5)
+	await snap("04_spread")
 	var first: Dictionary = game.civilian_orders[0]
 	check(first.get("repeat_style",false) and first.pref_fabric_spec == street.current.fabric_spec,"原样追订")
 	check(game.residents[12].outfit == buyer.outfit,"同城书生流行")
@@ -88,16 +105,41 @@ func _run() -> void:
 	check(submit(),"追订排产")
 	complete()
 	check(street.stage==2 and not game.civilian_orders.any(func(o):return o.get("repeat_style",false)),"商贸兴盛且追订不循环")
+	street.refresh()
+	await snap("05_stage2")
 	game._open_court_desk()
 	check(submit(),"官衣排产")
 	complete()
 	street.tick(0.1)
 	var parade = street.tribute
 	check(parade.active and parade.cells.has(Vector2i(4,6)) and street.stage==3,"皇家织造仪仗过桥")
+	await snap("06_tribute_entry")
 	street.toggle_view()
+	await snap("07_tribute_follow")
+	var marked := {}
 	for i in range(900):
-		street.tick(1.0/30.0)
+		var step := 1.0/30.0
+		street.tick(step)
+		if parade.active:
+			var t: float = parade.phase - parade.duration
+			if t >= 0.7 and not marked.has("pack"):
+				marked["pack"] = true
+				await snap("08_pack")
+			if t >= 2.9 and not marked.has("scroll"):
+				marked["scroll"] = true
+				await snap("09_scroll")
+			if t >= 9.9 and not marked.has("leave") and not parade.at_office:
+				marked["leave"] = true
+				await snap("10_leaving")
 	check(not parade.active and parade.awarded and not street.following and street.scenery.fixtures.has(Vector2i(4,1)),"离城、赐匾、镜头复位")
+	game.cam_target = Vector3(3.5,2.8,-14.2)
+	game.cam_yaw = -0.18
+	game.cam_pitch = 0.36
+	game.cam_zoom = 2.3
+	game._update_camera()
+	await snap("11_plaque")
+	game._reset_camera()
+	await snap("12_plaque_wide")
 	game._build_at(Vector2i(1,2),"market_stalls")
 	game._build_at(Vector2i(6,3),"market_stalls")
 	street.court_count = 2
@@ -105,5 +147,13 @@ func _run() -> void:
 	street.refresh()
 	street.tick(24.0)
 	check(street.stage==4 and street.scenery.boats.size()>=2,"江南织造中心")
+	for i in range(32):
+		street.tick(0.5)
+	await snap("13_stage4_night")
+	game.cam_target = Vector3(3.5,1.2,-3.0)
+	game.cam_yaw = -0.35
+	game.cam_pitch = 0.42
+	game.cam_zoom = 4.2
+	game._update_camera()
+	await snap("14_night_market")
 	quit(1 if failed else 0)
-
