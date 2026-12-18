@@ -6,6 +6,10 @@ game_project/.godot/
 snapshots/
 recordings/
 exports/
+!game_project/exports/
+game_project/exports/*
+!game_project/exports/Fuyue_GridCity_BuildingKit.glb
+!game_project/exports/Fuyue_GridCity_BuildingKit.glb.import
 
 # Local secrets / API keys (NEVER commit)
 .env

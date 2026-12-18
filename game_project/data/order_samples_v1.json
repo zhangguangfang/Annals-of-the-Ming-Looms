@@ -1,0 +1,114 @@
+{
+  "_status": "draft_pending_historiography",
+  "_note": "样本结构稿，存于docs/。补子显示名与鸟兽—品级对应未经史实校核，校核前不得将badges启用表复制为data/ming_rules_reference.json的生产启用表；ID在校核后保持不变。明黄、五爪龙纹不进入任何选项池。",
+  "templates": [
+    {"id": "costume_yuanling_bufu", "name": "圆领补服", "era_min": 1},
+    {"id": "costume_daopao", "name": "士人交领道袍", "era_min": 1},
+    {"id": "costume_yisao", "name": "武官曳撒", "era_min": 2},
+    {"id": "costume_zhanpao", "name": "军用战袍胖袄", "era_min": 2},
+    {"id": "costume_nvzi_changfu", "name": "立领长袄+马面裙（常服版）", "era_min": 1},
+    {"id": "costume_nvzi_lifu", "name": "大袖衫+霞帔（礼服版）", "era_min": 3}
+  ],
+  "colors": [
+    {"id": "su_bai", "name": "素白（本白）"},
+    {"id": "qing_liaolan", "name": "菘蓝青（蓼蓝正色）"},
+    {"id": "songhua", "name": "松花绿"},
+    {"id": "ouhe", "name": "藕荷"},
+    {"id": "fei_qiancao", "name": "茜绯（茜草正色）"},
+    {"id": "xuan", "name": "玄（深黑）"},
+    {"id": "lv", "name": "绿（蓝套绿）"}
+  ],
+  "fabrics": [
+    {"id": "cotton_plain", "name": "棉麻布", "era_min": 1},
+    {"id": "su_chou", "name": "素绸", "era_min": 1},
+    {"id": "an_hua_ling", "name": "暗花绫", "era_min": 2},
+    {"id": "robe_silk", "name": "生丝袍料（练丝）", "era_min": 3},
+    {"id": "zhuang_hua_duan", "name": "妆花缎", "era_min": 4},
+    {"id": "zhi_jin_jin", "name": "织金锦", "era_min": 4}
+  ],
+  "badges": [
+    {"id": "wen_01", "side": "civil", "display_name": "文禽补·样一", "historiography": "pending"},
+    {"id": "wen_02", "side": "civil", "display_name": "文禽补·样二", "historiography": "pending"},
+    {"id": "wen_03", "side": "civil", "display_name": "文禽补·样三", "historiography": "pending"},
+    {"id": "wen_04", "side": "civil", "display_name": "文禽补·样四", "historiography": "pending"},
+    {"id": "wen_05", "side": "civil", "display_name": "文禽补·样五", "historiography": "pending"},
+    {"id": "wen_06", "side": "civil", "display_name": "文禽补·样六", "historiography": "pending"},
+    {"id": "wu_01", "side": "military", "display_name": "武兽补·样一", "historiography": "pending"},
+    {"id": "wu_02", "side": "military", "display_name": "武兽补·样二", "historiography": "pending"},
+    {"id": "wu_03", "side": "military", "display_name": "武兽补·样三", "historiography": "pending"},
+    {"id": "wu_04", "side": "military", "display_name": "武兽补·样四", "historiography": "pending"}
+  ],
+  "orders": [
+    {
+      "id": "ord_practice_daopao_01",
+      "type": "practice",
+      "era_min": 1,
+      "title": "试制样衣 · 士人道袍",
+      "brief": "织造局新进学手，先练一袭道袍交差。礼部文书上写得明明白白：交领道袍，松花色，戴四方平定巾。照着做，盖印便算过关。",
+      "costume_id": "costume_daopao",
+      "checks": ["costume", "main_color", "headwear"],
+      "quality_min": 0,
+      "requirements": {"main_color": "songhua", "headwear": "pingdingjin"},
+      "options": {
+        "colors": ["songhua", "su_bai", "fei_qiancao"],
+        "fabrics": ["cotton_plain"],
+        "headwear": ["pingdingjin", "wushamao"]
+      },
+      "costs": [],
+      "economy": {"payout_liang": 0, "exam_pass": 0, "exam_reject": 0, "prestige": 0},
+      "flags": {"counts_toward_exam": false, "counts_toward_prestige": false, "counts_toward_silver": false, "consumes_inventory": false, "production_queue": false}
+    },
+    {
+      "id": "ord_official_first_01",
+      "type": "official",
+      "era_min": 1,
+      "title": "永乐朝会 · 五品文官服",
+      "brief": "礼部岁造：五品文官朝会服一件。依《大明会典》品级服色——五品官青色绫罗，文官配禽补。呈交前自检形制、袍色、补子三项，缺一即驳。",
+      "unlocks_on_accept": ["stage3_silk"],
+      "costume_id": "costume_yuanling_bufu",
+      "checks": ["costume", "main_color", "badge_side"],
+      "quality_min": 60,
+      "requirements": {"rank_label": "五品文官", "main_color": "qing_liaolan", "badge_side": "civil"},
+      "options": {
+        "colors": ["qing_liaolan", "fei_qiancao", "xuan"],
+        "fabrics": ["robe_silk"],
+        "badges": ["wen_02", "wu_01", "wu_03"],
+        "headwear": ["wushamao"]
+      },
+      "costs": [{"item": "robe_silk", "qty": 1, "color_id": "qing_liaolan"}, {"item": "badge_chosen", "qty": 1}],
+      "economy": {"payout_liang": 8.4, "exam_pass": 6, "exam_reject": -3, "prestige": 0},
+      "flags": {"counts_toward_exam": true, "consumes_inventory": true, "production_queue": true},
+      "production": {"building": "tailor_shop", "seconds": 8}
+    },
+    {
+      "id": "ord_civil_nvzi_01",
+      "type": "civilian",
+      "era_min": 1,
+      "title": "富户女眷 · 春日新服",
+      "brief": "城南富户夫人备春日新装：立领长袄配马面裙，颜色要藕荷或松花，料子求素绸，纹样小小缠枝莲便好，太艳太素都不合春日的心意。",
+      "customer": "mingfu",
+      "costume_id": "costume_nvzi_changfu",
+      "checks": [],
+      "quality_min": 0,
+      "options": {
+        "colors": ["ouhe", "songhua", "xuan"],
+        "fabrics": ["su_chou", "cotton_plain", "an_hua_ling"],
+        "patterns": ["small_lotus", "plain"]
+      },
+      "preferences": {"colors": ["ouhe", "songhua"], "fabric": "su_chou", "pattern": "small_lotus"},
+      "pricing": {
+        "base_price_liang": 6.0,
+        "fit_match": {"costume": 1.25, "color": 1.15, "fabric": 1.10},
+        "fit_mismatch": {"color": 0.85, "fabric": 0.90},
+        "fit_clamp": [0.6, 1.6],
+        "era_trend": 1.05,
+        "quality_coef_formula": "0.75 + quality * 0.007",
+        "example_quality": 78,
+        "prestige_rule": {"quality_gte": 75, "prestige": 3}
+      },
+      "costs": [{"item": "fabric_chosen", "qty": 1}],
+      "flags": {"counts_toward_exam": false, "consumes_inventory": true, "production_queue": true},
+      "production": {"building": "tailor_shop", "seconds": 8}
+    }
+  ]
+}

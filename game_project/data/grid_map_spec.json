@@ -1,0 +1,179 @@
+{
+  "version": 3,
+  "title": "《大明织造录》24×24 官营织造坊市",
+  "summary": "24×24 方格地图，7m 单元；河流、石桥、官营织造署、中央官道与可建地块互斥分区。建筑资产复用既有套件，普通建筑开局不预置。",
+  "grid": {
+    "size": 24,
+    "cell_m": 7.0,
+    "build_y": 11.18,
+    "gy_zero": "north",
+    "godot_x_from_cell": "(gx - 11.5) * 7.0",
+    "godot_z_from_cell": "(gy - 11.5) * 7.0",
+    "blender_x_from_cell": "(gx - 11.5) * 7.0",
+    "blender_y_from_cell": "(11.5 - gy) * 7.0",
+    "rotation_step_deg": 90
+  },
+  "categories": {
+    "river": {
+      "label": "活水官河",
+      "row": 12,
+      "cols": [0, 23],
+      "except_cols": [5, 11, 12, 18],
+      "count": 20,
+      "buildable": false
+    },
+    "bridge": {
+      "label": "石桥",
+      "row": 12,
+      "cols": [5, 11, 12, 18],
+      "count": 4,
+      "buildable": false
+    },
+    "office": {
+      "label": "官营织造署",
+      "cols": [11, 12],
+      "rows": [2, 3],
+      "count": 4,
+      "buildable": false,
+      "preplaced": true
+    },
+    "road": {
+      "label": "中央官道",
+      "cols": [11, 12],
+      "rows": [0, 23],
+      "except_rows": [2, 3, 12],
+      "count": 42,
+      "buildable": false
+    },
+    "buildable": {
+      "label": "可建地块",
+      "rule": "all cells not assigned to bridge, river, office, or road, in that priority order",
+      "count": 506,
+      "buildable": true
+    }
+  },
+  "category_priority": ["bridge", "river", "office", "road", "buildable"],
+  "bridges": [5, 11, 12, 18],
+  "office": {
+    "cols": [11, 12],
+    "rows": [2, 3],
+    "footprint": [2, 2]
+  },
+  "road_cols": [11, 12],
+  "building_types": {
+    "office": {
+      "label": "官营织造署",
+      "footprint": [2, 2],
+      "cost": 0,
+      "artisans": 0,
+      "unlock_phase": 1,
+      "production_seconds": null,
+      "kit_node": "Kit_Yamen"
+    },
+    "waterwheel": {
+      "label": "白浮活水车",
+      "footprint": [1, 1],
+      "cost": 20,
+      "artisans": 0,
+      "unlock_phase": 2,
+      "production_seconds": null,
+      "kit_node": null,
+      "scene": "res://Fuyue_City/Baifu.tscn"
+    },
+    "residence": {
+      "label": "匠户四合院",
+      "footprint": [1, 1],
+      "cost": 18,
+      "artisans": 2,
+      "artisan_effect": "adds_capacity",
+      "unlock_phase": 1,
+      "production_seconds": null,
+      "kit_node": "Kit_Residence"
+    },
+    "farm": {
+      "label": "桑棉染料圃",
+      "footprint": [1, 1],
+      "cost": 12,
+      "artisans": 1,
+      "unlock_phase": 1,
+      "production_seconds": 8,
+      "kit_node": "Kit_Farm"
+    },
+    "silk_wash": {
+      "label": "练丝漂洗坊",
+      "footprint": [1, 1],
+      "cost": 22,
+      "artisans": 1,
+      "unlock_phase": 3,
+      "production_seconds": 10,
+      "kit_node": "Kit_Workshop"
+    },
+    "dye_workshop": {
+      "label": "草木染坊",
+      "footprint": [1, 1],
+      "cost": 28,
+      "artisans": 1,
+      "unlock_phase": 2,
+      "production_seconds": 10,
+      "kit_node": "Kit_Workshop"
+    },
+    "loom": {
+      "label": "织机坊",
+      "footprint": [1, 1],
+      "cost": 25,
+      "artisans": 1,
+      "unlock_phase": 1,
+      "production_seconds": 12,
+      "kit_node": "Kit_Workshop"
+    },
+    "jacquard_loom": {
+      "label": "花楼提花坊",
+      "footprint": [1, 1],
+      "cost": 60,
+      "artisans": 2,
+      "unlock_phase": 4,
+      "production_seconds": 20,
+      "kit_node": "Kit_Workshop",
+      "upgrade_of": "loom"
+    },
+    "embroidery_tailor": {
+      "label": "裁绣成衣坊",
+      "footprint": [1, 1],
+      "cost": 30,
+      "artisans": 1,
+      "unlock_phase": 1,
+      "production_seconds": 8,
+      "kit_node": "Kit_Workshop"
+    },
+    "silk_market": {
+      "label": "绸缎市集",
+      "footprint": [1, 1],
+      "cost": 24,
+      "artisans": 0,
+      "unlock_phase": 1,
+      "production_seconds": null,
+      "kit_node": "Kit_Shop"
+    }
+  },
+  "palette_order": [
+    "waterwheel",
+    "residence",
+    "farm",
+    "silk_wash",
+    "dye_workshop",
+    "loom",
+    "jacquard_loom",
+    "embroidery_tailor",
+    "silk_market"
+  ],
+  "initial_buildings": [
+    {
+      "gx": 11,
+      "gy": 2,
+      "type": "office",
+      "rot": 0,
+      "footprint": [2, 2],
+      "occupied_cells": [[11, 2], [12, 2], [11, 3], [12, 3]]
+    }
+  ]
+}

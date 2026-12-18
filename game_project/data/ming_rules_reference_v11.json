@@ -1,0 +1,172 @@
+{
+  "schema_version": "1.1",
+  "title": "《大明织造录》明代冠服核验规则",
+  "scope": "Demo simplification based on GDD v2.0 and v1.1 spec. Rules model the game's listed rank colors, civil/military badge classes, and forbidden yellow/dragon designs.",
+  "sources": [
+    "《大明会典·礼部·冠服》",
+    "《明史·舆服志》",
+    "GDD v2.0: 1–4品绯、5–7品青、8–9品绿；文官禽补、武官兽补；明黄与龙纹列为禁用设计",
+    "v1.1施工规格 §5: 设计台按品级袍色、文禽/武兽补子表及禁用色纹校验"
+  ],
+  "colors": {
+    "vermilion": {"id": "vermilion", "label": "绯红", "hex": "#A63D35", "rank_ranges": [[1, 4]]},
+    "official_blue": {"id": "official_blue", "label": "官青", "hex": "#315A78", "rank_ranges": [[5, 7]]},
+    "official_green": {"id": "official_green", "label": "官绿", "hex": "#42694B", "rank_ranges": [[8, 9]]},
+    "black": {"id": "black", "label": "玄色", "hex": "#292A2A", "rank_ranges": []},
+    "plain": {"id": "plain", "label": "素色", "hex": "#D8CFB8", "rank_ranges": []},
+    "imperial_yellow": {"id": "imperial_yellow", "label": "明黄", "hex": "#E3B638", "rank_ranges": [], "forbidden": true}
+  },
+  "rank_colors": {
+    "1": "vermilion",
+    "2": "vermilion",
+    "3": "vermilion",
+    "4": "vermilion",
+    "5": "official_blue",
+    "6": "official_blue",
+    "7": "official_blue",
+    "8": "official_green",
+    "9": "official_green"
+  },
+  "badge_catalog": {
+    "civil": {
+      "1": {"id": "crane", "label": "仙鹤"},
+      "2": {"id": "golden_pheasant", "label": "锦鸡"},
+      "3": {"id": "peacock", "label": "孔雀"},
+      "4": {"id": "wild_goose", "label": "云雁"},
+      "5": {"id": "silver_pheasant", "label": "白鹇"},
+      "6": {"id": "egret", "label": "鹭鸶"},
+      "7": {"id": "mandarin_duck", "label": "鸂鶒"},
+      "8": {"id": "quail", "label": "鹌鹑"},
+      "9": {"id": "paradise_flycatcher", "label": "练鹊"}
+    },
+    "military": {
+      "1": {"id": "lion", "label": "狮子"},
+      "2": {"id": "lion", "label": "狮子"},
+      "3": {"id": "tiger", "label": "虎"},
+      "4": {"id": "tiger", "label": "虎"},
+      "5": {"id": "bear", "label": "熊"},
+      "6": {"id": "panther", "label": "彪"},
+      "7": {"id": "rhinoceros", "label": "犀牛"},
+      "8": {"id": "rhinoceros", "label": "犀牛"},
+      "9": {"id": "seahorse", "label": "海马"}
+    }
+  },
+  "headwear_table": [
+    {"id": "pingdingjin", "name": "四方平定巾"},
+    {"id": "wushamao", "name": "乌纱帽"}
+  ],
+  "garment_forms": {
+    "civil_official_round_collar_robe": {
+      "label": "文官圆领补服",
+      "wearer_class": "civil_official",
+      "requires_rank": true,
+      "requires_badge_class": "civil",
+      "requires_rank_color": true,
+      "badge_count": 1
+    },
+    "military_official_ye_sa": {
+      "label": "武官曳撒",
+      "wearer_class": "military_official",
+      "requires_rank": true,
+      "requires_badge_class": "military",
+      "requires_rank_color": true,
+      "badge_count": 1
+    },
+    "scholar_dao_robe": {
+      "label": "士人交领道袍",
+      "wearer_class": "scholar",
+      "requires_rank": false,
+      "requires_badge_class": null,
+      "requires_rank_color": false,
+      "badge_count": 0
+    },
+    "commoner_plain_clothes": {
+      "label": "百姓素服",
+      "wearer_class": "commoner",
+      "requires_rank": false,
+      "requires_badge_class": null,
+      "requires_rank_color": false,
+      "badge_count": 0
+    },
+    "military_fat_jacket": {
+      "label": "军用胖袄/战袍",
+      "wearer_class": "military_personnel",
+      "requires_rank": false,
+      "requires_badge_class": null,
+      "requires_rank_color": false,
+      "badge_count": 0
+    },
+    "female_wedding_attire": {
+      "label": "女子昏礼吉服/霞帔",
+      "wearer_class": "civilian_or_mingfu_by_order",
+      "requires_rank": false,
+      "requires_badge_class": null,
+      "requires_rank_color": false,
+      "badge_count": 0
+    }
+  },
+  "forbidden_designs": {
+    "colors": ["imperial_yellow"],
+    "patterns": ["dragon", "five_clawed_dragon"],
+    "official_badges_for_non_official_wearers": true,
+    "authorized_override_supported": false
+  },
+  "validation_rules": [
+    {
+      "id": "official_rank_color_must_match",
+      "applies_to": ["civil_official_round_collar_robe", "military_official_ye_sa"],
+      "condition": "selected_color_id == rank_colors[selected_rank]",
+      "failure_code": "rank_color_mismatch",
+      "message": "袍色与品级不符，请按品级选择绯红、官青或官绿。"
+    },
+    {
+      "id": "badge_class_must_match_wearer",
+      "applies_to": ["civil_official_round_collar_robe", "military_official_ye_sa"],
+      "condition": "selected_badge_class == garment_forms[garment_form_id].requires_badge_class",
+      "failure_code": "badge_class_mismatch",
+      "message": "文官用文禽补，武官用武兽补。"
+    },
+    {
+      "id": "badge_rank_must_match",
+      "applies_to": ["civil_official_round_collar_robe", "military_official_ye_sa"],
+      "condition": "selected_badge_id == badge_catalog[selected_badge_class][selected_rank].id",
+      "failure_code": "badge_rank_mismatch",
+      "message": "补子纹样与所选品级不符。"
+    },
+    {
+      "id": "non_official_wearers_cannot_use_official_badges",
+      "applies_to": ["scholar_dao_robe", "commoner_plain_clothes", "military_fat_jacket", "female_wedding_attire"],
+      "condition": "selected_badge_class == null",
+      "failure_code": "unauthorized_official_badge",
+      "message": "此身份不可使用官员补子。"
+    },
+    {
+      "id": "forbidden_yellow_and_dragon",
+      "applies_to": ["all_garment_forms"],
+      "condition": "selected_color_id not in forbidden_designs.colors and selected_pattern_id not in forbidden_designs.patterns",
+      "failure_code": "forbidden_color_or_pattern",
+      "message": "明黄与龙纹属于禁用纹色，请改选合礼的颜色或纹样。"
+    }
+  ],
+  "official_order_examples": [
+    {
+      "id": "yongle_three_rank_civil_official",
+      "garment_form_id": "civil_official_round_collar_robe",
+      "wearer_class": "civil_official",
+      "rank": 3,
+      "required_color_id": "vermilion",
+      "required_badge_class": "civil",
+      "required_badge_id": "peacock"
+    },
+    {
+      "id": "wanli_first_rank_civil_official",
+      "garment_form_id": "civil_official_round_collar_robe",
+      "wearer_class": "civil_official",
+      "rank": 1,
+      "required_color_id": "vermilion",
+      "required_badge_class": "civil",
+      "required_badge_id": "crane",
+      "requires_gold_thread": true
+    }
+  ]
+}

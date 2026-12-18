@@ -1,0 +1,7 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/v11_demo/GarmentDesignPanel.gd" id="1_panel"]
+
+[node name="GarmentDesignPanel" type="PanelContainer"]
+custom_minimum_size = Vector2(820, 580)
+script = ExtResource("1_panel")

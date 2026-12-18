@@ -1,0 +1,368 @@
+{
+  "schema_version": "1.1",
+  "title": "《大明织造录》v1.1 demo configuration",
+  "source": "大明织造录_v1.1_施工规格与删除清单.md, with order and clothing details from GDD v2.0",
+  "currency": {
+    "id": "silver_taels",
+    "label": "库银",
+    "unit": "两",
+    "denomination_policy": "taels_only"
+  },
+  "run": {
+    "mode": "single_run_three_eras",
+    "duration_seconds": 1140,
+    "time_controls": {
+      "pause": true,
+      "speeds": [1, 2],
+      "era_jump_shortcuts": ["Ctrl+Shift+1", "Ctrl+Shift+2", "Ctrl+Shift+3"],
+      "era_jump_preserves": [
+        "buildings",
+        "inventory",
+        "silver_taels",
+        "court_performance",
+        "ritual_reputation"
+      ],
+      "era_jump_skips_year_end_payroll": true
+    },
+    "eras": [
+      {
+        "id": "yongle",
+        "label": "永乐·礼乐初定",
+        "year_start": 1409,
+        "year_end": 1424,
+        "duration_seconds": 360,
+        "seconds_per_year": 24,
+        "lighting_profile": "jade_morning",
+        "minimum_order_quality": 70
+      },
+      {
+        "id": "jingtai",
+        "label": "景泰·礼兵济急",
+        "year_start": 1449,
+        "year_end": 1457,
+        "duration_seconds": 360,
+        "seconds_per_year": 45,
+        "lighting_profile": "autumn_evening",
+        "minimum_order_quality": 75
+      },
+      {
+        "id": "wanli",
+        "label": "万历·礼奢宁俭",
+        "year_start": 1573,
+        "year_end": 1582,
+        "duration_seconds": 420,
+        "seconds_per_year": 46.6667,
+        "lighting_profile": "festival_gold",
+        "minimum_order_quality": 80
+      }
+    ],
+    "year_end_settlement": {
+      "artisan_wage_taels_per_artisan": 1.5,
+      "pay_frequency": "once_per_in_game_year",
+      "formula": "1.5 * total_artisan_pool"
+    }
+  },
+  "map": {
+    "grid_size": 24,
+    "cell_m": 7.0,
+    "build_y": 11.18,
+    "gy_zero": "north",
+    "world_origin_at_grid_center": true,
+    "godot_world_position": {
+      "x_formula": "(gx - 11.5) * 7.0",
+      "z_formula": "(gy - 11.5) * 7.0"
+    },
+    "blender_world_position": {
+      "x_formula": "(gx - 11.5) * 7.0",
+      "y_formula": "(11.5 - gy) * 7.0"
+    },
+    "rotation_step_degrees": 90,
+    "normal_building_instance_scale": 0.5,
+    "classification_priority": ["bridge", "river", "weaving_office", "official_road", "buildable"],
+    "regions": {
+      "river": {
+        "gy": 12,
+        "gx_range": [0, 23],
+        "bridge_cells_excluded": true,
+        "cell_count": 20,
+        "buildable": false
+      },
+      "bridges": {
+        "cells": [
+          {"gx": 5, "gy": 12},
+          {"gx": 11, "gy": 12},
+          {"gx": 12, "gy": 12},
+          {"gx": 18, "gy": 12}
+        ],
+        "cell_count": 4,
+        "buildable": false
+      },
+      "weaving_office": {
+        "gx_range": [11, 12],
+        "gy_range": [2, 3],
+        "cell_count": 4,
+        "buildable": false,
+        "preplaced": true
+      },
+      "official_road": {
+        "gx_range": [11, 12],
+        "gy_ranges": [[0, 11], [13, 23]],
+        "cell_count": 42,
+        "buildable": false
+      },
+      "buildable": {
+        "cell_count": 506,
+        "buildable": true
+      }
+    },
+    "partition_cell_count": 576,
+    "water_wheel_candidate_cells": {
+      "gy_rows": [11, 13],
+      "exclude_official_road": true,
+      "cell_count": 44
+    },
+    "camera": {
+      "distance_min": 8.0,
+      "distance_play_max": 46.0,
+      "distance_panorama": 320.0,
+      "pan_clamp_x": [-84.0, 84.0],
+      "pan_clamp_z": [-84.0, 84.0],
+      "opening_target": [0.0, 13.18, -28.0],
+      "interior_focus_distance": [9.0, 10.0],
+      "grid_top_distance": 240.0,
+      "grid_top_pitch_degrees": 56.0,
+      "far_clip": 1600.0,
+      "zoom_labels": [
+        {"max_distance": 13.0, "label": "建筑室内"},
+        {"max_distance": 26.0, "label": "街坊近景"},
+        {"max_distance": 46.0, "label": "最小常规视距"}
+      ]
+    }
+  },
+  "starting_state": {
+    "silver_taels": 180,
+    "artisan_pool": 4,
+    "initial_unlocked_resource_ids": ["cotton", "ramie"],
+    "warehouse_shows_unlocked_resources_only": true,
+    "starts_directly_in_management_map": true,
+    "map_selection_enabled": false,
+    "region_unlocks_enabled": false
+  },
+  "hud": {
+    "metrics": [
+      "silver_taels",
+      "artisan_pool",
+      "court_performance",
+      "ritual_reputation"
+    ],
+    "warehouse_panel": true
+  },
+  "metrics": {
+    "court_performance": {
+      "minimum": 0,
+      "maximum": 100,
+      "initial": 65,
+      "bands": [
+        {"minimum": 80, "maximum": 100, "label": "上等钦嘉", "subsidy_multiplier": 1.15},
+        {"minimum": 50, "maximum": 79, "label": "称职"},
+        {"minimum": 25, "maximum": 49, "label": "御史严督", "new_order_deadline_multiplier": 0.9}
+      ],
+      "failure_at_or_below": 0,
+      "wanli_missed_order_failure_below": 40
+    },
+    "ritual_reputation": {
+      "minimum": 0,
+      "initial": 0,
+      "gains_from": ["era_objectives", "high_quality_civilian_orders", "refusing_improper_designs"],
+      "use": "unlock_era_abilities"
+    },
+    "quality": {
+      "minimum": 0,
+      "maximum": 100,
+      "base": 60,
+      "attached_to": ["cloth", "robe_fabric"],
+      "bonuses": {
+        "complete_silk_refining": 15,
+        "active_water_clearance": 15,
+        "flower_loom_or_era_craft": 10
+      },
+      "unrefined_silk_penalty": -25,
+      "clamp_result_to_range": true,
+      "civilian_price_multiplier_range": [0.8, 1.45]
+    }
+  },
+  "resource_phases": [
+    {"phase": 1, "era": "yongle", "resource_ids": ["cotton", "ramie"]},
+    {"phase": 2, "era": "yongle", "resource_ids": ["plant_dye"], "building_ids": ["water_wheel", "plant_dye_workshop"]},
+    {"phase": 3, "era": "yongle", "resource_ids": ["silkworm_cocoons"], "building_ids": ["silk_refining_workshop"], "product_ids": ["raw_silk", "badge"]},
+    {"phase": 4, "era": "wanli", "resource_ids": ["gold_thread"], "building_ids": ["flower_loom_upgrade"]}
+  ],
+  "resources": {
+    "cotton": {"label": "棉花", "market_price_taels": 2, "unlock_phase": 1, "farm_produced": true},
+    "ramie": {"label": "苎麻", "market_price_taels": 2, "unlock_phase": 1, "farm_produced": true},
+    "plant_dye": {
+      "label": "草木染料",
+      "market_price_taels": 3,
+      "unlock_phase": 2,
+      "farm_produced": true,
+      "variants": ["madder", "indigo", "sophora_yellow", "oak_gall"]
+    },
+    "silkworm_cocoons": {"label": "蚕茧", "market_price_taels": 5, "unlock_phase": 3, "farm_produced": true},
+    "gold_thread": {"label": "金线", "market_price_taels": 12, "market_unit": "轴", "unlock_phase": 4, "farm_produced": false}
+  },
+  "buildings": {
+    "weaving_office": {
+      "label": "官营织造署",
+      "footprint": [2, 2],
+      "preplaced": true,
+      "cost_taels": 0,
+      "artisan_slots": 0,
+      "unlock_phase": 1
+    },
+    "water_wheel": {
+      "label": "白浮活水车",
+      "footprint": [1, 1],
+      "cost_taels": 20,
+      "artisan_slots": 0,
+      "unlock_phase": 2,
+      "must_be_on_waterbank": true
+    },
+    "artisan_courtyard": {
+      "label": "匠户四合院",
+      "footprint": [1, 1],
+      "cost_taels": 18,
+      "artisan_capacity_delta": 2,
+      "unlock_phase": 1
+    },
+    "raw_material_farm": {
+      "label": "桑棉染料圃",
+      "footprint": [1, 1],
+      "cost_taels": 12,
+      "artisan_slots": 1,
+      "unlock_phase": 1,
+      "production_cycle_seconds": 8,
+      "resource_modes_by_phase": {
+        "1": ["cotton", "ramie"],
+        "2": ["plant_dye"],
+        "3": ["silkworm_cocoons"]
+      }
+    },
+    "silk_refining_workshop": {
+      "label": "练丝漂洗坊",
+      "footprint": [1, 1],
+      "cost_taels": 22,
+      "artisan_slots": 1,
+      "unlock_phase": 3,
+      "production_cycle_seconds": 10
+    },
+    "plant_dye_workshop": {
+      "label": "草木染坊",
+      "footprint": [1, 1],
+      "cost_taels": 28,
+      "artisan_slots": 1,
+      "unlock_phase": 2,
+      "production_cycle_seconds": 10
+    },
+    "loom_workshop": {
+      "label": "织机坊",
+      "footprint": [1, 1],
+      "cost_taels": 25,
+      "artisan_slots": 1,
+      "unlock_phase": 1,
+      "production_cycle_seconds": 12
+    },
+    "flower_loom_upgrade": {
+      "label": "花楼提花坊升级件",
+      "footprint": [1, 1],
+      "cost_taels": 60,
+      "artisan_slots": 2,
+      "required_roles": ["pattern_lifter", "weaver"],
+      "unlock_phase": 4,
+      "production_cycle_seconds": 20
+    },
+    "garment_workshop": {
+      "label": "裁绣成衣坊",
+      "footprint": [1, 1],
+      "cost_taels": 30,
+      "artisan_slots": 1,
+      "unlock_phase": 1,
+      "production_cycle_seconds": 8
+    },
+    "silk_market": {
+      "label": "绸缎市集",
+      "footprint": [1, 1],
+      "cost_taels": 24,
+      "artisan_slots": 0,
+      "unlock_phase": 1,
+      "civilian_order_slot_bonus_per_opening": 2
+    }
+  },
+  "production": {
+    "automatic_workshop_transfer": true,
+    "farm_raw_resource_yield_per_cycle": 1,
+    "intermediate_products": ["cotton_yarn", "ramie_yarn", "cotton_cloth", "ramie_cloth", "raw_silk", "robe_fabric", "brocade_robe_fabric", "gold_brocade_robe_fabric", "badge", "gold_badge"],
+    "recipes": [
+      {"id": "cotton_to_cloth", "building_id": "loom_workshop", "inputs": {"cotton": 1}, "steps": [{"output": "cotton_yarn"}, {"input": "cotton_yarn", "output": "cotton_cloth"}], "cycle_seconds": 12},
+      {"id": "ramie_to_cloth", "building_id": "loom_workshop", "inputs": {"ramie": 1}, "steps": [{"output": "ramie_yarn"}, {"input": "ramie_yarn", "output": "ramie_cloth"}], "cycle_seconds": 12},
+      {"id": "dye_cotton_cloth", "building_id": "plant_dye_workshop", "input_alternatives": [{"cotton_cloth": 1}, {"ramie_cloth": 1}], "additional_inputs": {"plant_dye": 1}, "outputs": {"colored_cloth": 1}, "cycle_seconds": 10},
+      {"id": "cocoon_to_raw_silk", "building_id": "silk_refining_workshop", "inputs": {"silkworm_cocoons": 1}, "outputs": {"raw_silk": 1}, "cycle_seconds": 10},
+      {"id": "silk_to_robe_fabric", "building_id": "loom_workshop", "inputs": {"raw_silk": 1, "plant_dye": 1}, "outputs": {"robe_fabric": 1}, "cycle_seconds": 12},
+      {"id": "flower_loom_brocade", "building_id": "flower_loom_upgrade", "inputs": {"raw_silk": 2, "plant_dye": 1}, "optional_inputs": {"gold_thread": 1}, "output_by_optional_input": {"gold_thread": {"gold_brocade_robe_fabric": 1}, "default": {"brocade_robe_fabric": 1}}, "cycle_seconds": 20},
+      {"id": "embroider_official_badge", "building_id": "garment_workshop", "inputs": {"raw_silk": 1, "plant_dye": 1}, "outputs": {"badge": 1}, "cycle_seconds": 8},
+      {"id": "embroider_gold_badge", "building_id": "garment_workshop", "inputs": {"raw_silk": 1, "plant_dye": 1, "gold_thread": 1}, "outputs": {"gold_badge": 1}, "cycle_seconds": 8},
+      {"id": "cut_sew_garment", "building_id": "garment_workshop", "inputs": {"matching_fabric": 1}, "optional_inputs": {"matching_badge": 1}, "outputs": {"garment": 1}, "cycle_seconds": 8}
+    ]
+  },
+  "water_clearance": {
+    "id": "active_water_rinsing",
+    "label": "活水漂清",
+    "water_wheel_manhattan_radius": 2,
+    "affected_building_ids": ["raw_material_farm", "silk_refining_workshop", "plant_dye_workshop"],
+    "farm_output_multiplier": 1.25,
+    "silk_and_dye_quality_bonus": 15,
+    "dye_cycle_time_multiplier": 0.8,
+    "recompute_after_wheel_build_or_remove": true,
+    "highlight_affected_buildings": true
+  },
+  "official_order_ui": {
+    "persistent_top_bar": true,
+    "visual_style": "cinnabar_red_with_gold_border",
+    "shows_deadline_progress": true,
+    "shows_required_form_rank_and_quantity": true,
+    "urgent_threshold_remaining_fraction": 0.25,
+    "urgent_pulse": true,
+    "urgent_drum_alert": true,
+    "requires_quality_and_rule_validation": true,
+    "requires_inspection_stamp_before_completion": true
+  },
+  "official_order_failure": {
+    "yongle": {
+      "event_id": "ministry_reprimand",
+      "fine_taels": 25,
+      "court_performance_delta": -20,
+      "workshop_efficiency_delta": -0.2,
+      "debuff_duration": "one_season"
+    },
+    "jingtai": {
+      "event_id": "camp_deadline_censure",
+      "fine_taels": 35,
+      "court_performance_delta": -30,
+      "artisan_pool_delta": -1,
+      "artisan_penalty_duration": "one_season"
+    },
+    "wanli": {
+      "event_id": "evaluation_law_suspension",
+      "fine_taels": 50,
+      "court_performance_delta": -35,
+      "failure_if_performance_below": 40
+    }
+  },
+  "civilian_order_pricing": {
+    "formula": "base_material_labor_value * etiquette_customer_fit * quality * era_fashion",
+    "fit_multiplier_range": [0.7, 1.6],
+    "quality_multiplier_range": [0.8, 1.45],
+    "era_fashion_multiplier_range": [0.9, 1.3],
+    "all_prices_unit": "silver_taels",
+    "improper_or_forbidden_designs_can_be_submitted": false
+  }
+}

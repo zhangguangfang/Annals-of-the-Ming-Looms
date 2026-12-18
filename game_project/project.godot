@@ -6,7 +6,7 @@ config_version=5
 [application]
 
 config/name="大明织造录（原型框架）"
-run/main_scene="res://scenes/Main.tscn"
+run/main_scene="res://scenes/MingZhizaoDemo.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 
 [autoload]
