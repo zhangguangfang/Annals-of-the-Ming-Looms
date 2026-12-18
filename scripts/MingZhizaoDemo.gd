@@ -414,6 +414,7 @@ func _create_hover_marker() -> void:
 func _create_urgent_sound() -> void:
 	urgent_sound = AudioStreamPlayer.new()
 	urgent_sound.volume_db = -9.0
+	add_child(urgent_sound)
 	var candidate := "res://Fuyue_Audio/Drum.ogg"
 	if ResourceLoader.exists(candidate):
 		urgent_sound.stream = load(candidate)
@@ -948,7 +949,16 @@ func _spawn_building(cell: Vector2i, type_id: String, rotation_step: int) -> Nod
 	if canonical == "silk_wash": tint = Color("d5c08b")
 	if canonical == "embroidery_tailor": tint = Color("8d5247")
 	if canonical == "silk_market": tint = Color("bf9958")
-	var node := template.duplicate() as Node3D if template else _make_placeholder(type_id, tint)
+	var node: Node3D
+	if canonical == "waterwheel":
+		var baifu_scene := load("res://Fuyue_City/Baifu.tscn") as PackedScene
+		if baifu_scene:
+			node = baifu_scene.instantiate() as Node3D
+			if node:
+				node.set("town_detail", true)
+				node.set("dynamic_lights", false)
+	if node == null:
+		node = template.duplicate() as Node3D if template else _make_placeholder(type_id, tint)
 	node.name = "Workshop_%s_%d_%d" % [type_id, cell.x, cell.y]
 	building_root.add_child(node)
 	node.position = _cell_to_world(cell, build_y + 0.055)
@@ -957,7 +967,7 @@ func _spawn_building(cell: Vector2i, type_id: String, rotation_step: int) -> Nod
 	if node.has_method("set_active") and canonical == "waterwheel":
 		node.call("set_active", true)
 	if node.has_method("set_town_detail"):
-		node.call("set_town_detail", false)
+		node.call("set_town_detail", canonical == "waterwheel")
 	_add_building_label(node, String(building_types.get(canonical, {}).get("label", type_id)), 5.2)
 	return node
 
@@ -1193,11 +1203,11 @@ func _deliver_civilian_order(order: Dictionary, design: Dictionary, material_id:
 	silver += price
 	ritual_reputation += 2.0
 	civilian_order_index += 1
-	_show_notice("???????%s +%s ?????? +2?" % [_resource_name(material_id), _silver_text(price)], Color("f1ddb0"))
+	_show_notice("民单成交：%s +%s 两，礼序声望 +2。" % [_resource_name(material_id), _silver_text(price)], Color("f1ddb0"))
 	var next_orders := [
-		{"name": "???? ? ????", "form": "scholar_dao_robe", "payout": 43.0, "identity": "scholar"},
-		{"name": "???? ? ????", "form": "commoner_plain_clothes", "payout": 31.0, "identity": "commoner"},
-		{"name": "???? ? ??", "form": "female_wedding_attire", "payout": 54.0, "identity": "wedding"},
+		{"name": "士人冠礼 · 交领道袍", "form": "scholar_dao_robe", "payout": 43.0, "identity": "scholar"},
+		{"name": "百姓四时 · 素布衣", "form": "commoner_plain_clothes", "payout": 31.0, "identity": "commoner"},
+		{"name": "良家昏礼 · 亲迎吉服", "form": "female_wedding_attire", "payout": 54.0, "identity": "wedding"},
 	]
 	active_civilian_order = next_orders[civilian_order_index % next_orders.size()]
 	_update_hud()
@@ -1226,7 +1236,7 @@ func _fail_official_order() -> void:
 	else:
 		if court_performance < 40.0:
 			_end_run()
-	_show_notice("??????? -%d ???? -%d???????" % [int(fine), int(penalty)], Color("fff0cb"))
+	_show_notice("官府敕令逾期！罚银 -%d 两，考成 -%d。问责已启动。" % [int(fine), int(penalty)], Color("fff0cb"))
 	_update_hud()
 
 
@@ -1565,9 +1575,9 @@ func _selection_description(cell: Vector2i, record: Dictionary) -> String:
 func _warehouse_string() -> String:
 	var ids := ["cotton", "ramie"]
 	if current_phase >= 2: ids.append("plant_dye")
-	if current_phase >= 3: ids.append_array(["cocoons", "raw_silk", "robe_fabric", "badge"])
-	if current_phase >= 4: ids.append_array(["gold_thread", "gold_brocade", "gold_badge"])
-	ids.append_array(["cotton_cloth", "ramie_cloth", "dyed_cloth", "garment"])
+	if current_phase >= 3: ids.append_array(["silkworm_cocoons", "raw_silk", "robe_fabric", "badge"])
+	if current_phase >= 4: ids.append_array(["gold_thread", "brocade_robe_fabric", "gold_brocade_robe_fabric", "gold_badge"])
+	ids.append_array(["cotton_cloth", "ramie_cloth", "colored_cloth", "garment"])
 	var lines: Array[String] = []
 	for id in ids:
 		lines.append("%s  %d" % [_resource_name(id), int(warehouse.get(id, 0))])
