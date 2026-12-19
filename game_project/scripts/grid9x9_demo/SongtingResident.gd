@@ -23,14 +23,14 @@ const COATS := {
 
 # 完整映射合作者 ADD 分支的全部新建筑 ID
 const JOBS := {
-	"official": ["office", "official_granary", "temple"],
-	"farmer": ["grain_field", "wheat_field", "ramie_field", "cotton_field", "silkworm_house", "mulberry_field", "mill"],
-	"merchant": ["market_stalls", "river_dock", "official_granary", "gold_silver"],
-	"weaver": ["loom", "jacquard_loom", "embroidery_workshop", "dye_workshop", "silk_wash", "spinning_hall", "kesi_workshop", "embroidery_tailor"],
-	"scholar": ["temple", "residence", "painter"],
-	"woman": ["market_stalls", "residence", "village_house", "house_i", "house_l", "embroidery_workshop"],
-	"courtesan": ["market_stalls", "residence", "painter"],
-	"porter": ["mill", "official_granary", "river_dock", "market_stalls", "warehouse"],
+	"official": ["office", "official_granary", "academy", "temple", "city_god"],
+	"farmer": ["grain_field", "wheat_field", "ramie_field", "cotton_field", "silkworm_house", "mulberry_field", "mill", "city_god"],
+	"merchant": ["silk_market", "market_stalls", "river_dock", "official_granary", "tailor_v2", "gold_silver", "garden"],
+	"weaver": ["loom", "jacquard_loom", "embroidery_workshop", "dye_workshop", "silk_wash", "spinning_hall", "kesi_workshop", "embroidery_tailor", "yongle_tailor", "pagoda"],
+	"scholar": ["academy", "temple", "garden", "residence", "painter", "ink_workshop"],
+	"woman": ["silk_market", "market_stalls", "garden", "pagoda", "residence", "village_house", "house_i", "house_l", "embroidery_workshop"],
+	"courtesan": ["silk_market", "market_stalls", "garden", "academy", "residence", "painter"],
+	"porter": ["mill", "official_granary", "river_dock", "silk_market", "market_stalls", "warehouse", "blacksmith", "porcelain_workshop"],
 }
 
 const CARGO_COLORS := {
@@ -283,7 +283,7 @@ func _update_stop_activity(building_type: String) -> void:
 					_set_cargo("")
 		"dyer":
 			match building_type:
-				"ramie_field", "grain_field", "wheat_field", "cotton_field":
+				"ramie_field", "grain_field", "wheat_field", "cotton_field", "mulberry_field":
 					activity_text = "于圃地采选草木染材"
 					_set_cargo("作坊物料")
 				"dye_workshop", "silk_wash":
@@ -303,7 +303,7 @@ func _update_stop_activity(building_type: String) -> void:
 				activity_text = "搬运织成布匹交付作坊"
 				_set_cargo("")
 		"embroiderer":
-			if building_type in ["embroidery_workshop", "embroidery_tailor"]:
+			if building_type in ["embroidery_workshop", "embroidery_tailor", "yongle_tailor"]:
 				activity_text = "在绣坊制作官补与刺绣"
 				_set_cargo("绣制官补")
 			elif building_type in ["market_stalls", "silk_market"]:
@@ -313,8 +313,8 @@ func _update_stop_activity(building_type: String) -> void:
 				activity_text = "理线描样筹备补子绣纹"
 				_set_cargo("绣制官补")
 		"merchant":
-			if building_type in ["market_stalls", "gold_silver"]:
-				activity_text = "在市集摊位验货采购"
+			if building_type in ["market_stalls", "silk_market", "tailor_v2", "gold_silver", "garden"]:
+				activity_text = "在市集绸庄验货采购"
 				_set_cargo("采购绸缎")
 			elif building_type in ["river_dock", "official_granary"]:
 				activity_text = "于码头官仓核对货账"
@@ -333,7 +333,7 @@ func _update_stop_activity(building_type: String) -> void:
 				activity_text = "巡查坊市核验工料礼制"
 				_set_cargo("官署文书")
 		"scholar":
-			if building_type == "painter":
+			if building_type in ["academy", "painter", "ink_workshop", "garden", "temple"]:
 				activity_text = "于书院雅舍赏鉴衣冠纹样"
 				_set_cargo("新购衣冠")
 			else:
@@ -357,7 +357,7 @@ func _update_stop_activity(building_type: String) -> void:
 				activity_text = "归家打理庭院家务"
 				_set_cargo("")
 		"courtesan":
-			if building_type in ["market_stalls", "painter"]:
+			if building_type in ["market_stalls", "silk_market", "academy", "painter", "garden"]:
 				activity_text = "于市集雅座抚琴品裳"
 				_set_cargo("")
 			else:

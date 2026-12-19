@@ -66,10 +66,11 @@ static func market(root: Node3D, cloth: Material, level: int) -> void:
 		box(root,Vector3(i*1.04,0.68,0.20),Vector3(0.99,0.045,0.05),GOLD)
 	if level >= 4:
 		var light := OmniLight3D.new()
+		light.name = "NightLamp"
 		light.position = Vector3(0,2.9,1.15)
 		light.light_color = Color("ffb459")
 		light.omni_range = 6.0
-		light.light_energy = 2.4
+		light.light_energy = 0.25
 		root.add_child(light)
 
 
@@ -127,7 +128,7 @@ func sync(game, level: int, cloth: Material, awarded: bool) -> void:
 		if rec.origin != cell or not is_instance_valid(rec.get("node")):
 			continue
 		var office: bool = rec.id == "office"
-		if not ((office and awarded) or (rec.id == "market_stalls" and (level>=2 or cloth))):
+		if not ((office and awarded) or (rec.id in ["market_stalls", "silk_market"] and (level >= 2 or cloth))):
 			continue
 		active[cell] = true
 		var key := [rec.node,level,cloth]
@@ -140,6 +141,9 @@ func sync(game, level: int, cloth: Material, awarded: bool) -> void:
 			arch(root,game)
 		else:
 			market(root,cloth,level)
+			var lamp := root.get_node_or_null("NightLamp") as OmniLight3D
+			if lamp != null:
+				lamp.light_energy = lerpf(0.25, 2.4, night)
 		fixtures[cell] = {"key":key,"root":root}
 	for cell in fixtures.keys():
 		if not active.has(cell):
@@ -156,21 +160,27 @@ func remove_fixture(cell: Vector2i) -> void:
 	fixtures.erase(cell)
 
 
-func advance(dt: float, game, level: int) -> void:
+func advance(dt: float, game, _level: int) -> void:
 	clock += dt
 	night = smoothstep(0.05, 0.82, -cos(clock*TAU/48.0))
 	for cell in boats:
 		var b: Dictionary = boats[cell]
 		var phase := clock*0.53 + float(cell.x+cell.y)
 		b.hull.position = game._cell_to_world(cell) + b.axis*(1.74*sin(phase)) + Vector3.UP*(0.19+0.04*sin(phase*5.0))
-	if level < 4:
-		return
 	if not sun:
-		sun = game.find_children("*","DirectionalLight3D",false,false).front()
-		environment = game.camera.get_world_3d().environment
+		sun = game.sun_light if game.sun_light != null else game.find_children("*","DirectionalLight3D",false,false).front()
+		environment = game.world_env.environment if game.world_env != null else game.camera.get_world_3d().environment
+	if sun == null or environment == null:
+		return
 	if absf(night-last_light)>0.005:
 		last_light = night
 		sun.light_energy = lerpf(0.82,0.23,night)
 		sun.light_color = Color("fff4df").lerp(Color("9faad7"),night)
 		environment.ambient_light_color = Color("edece4").lerp(Color("8994ac"),night)
 		environment.background_color = Color("435354").lerp(Color("172338"),night)
+		for f in fixtures.values():
+			var root_node: Node3D = f.get("root")
+			if is_instance_valid(root_node):
+				var lamp := root_node.get_node_or_null("NightLamp") as OmniLight3D
+				if lamp != null:
+					lamp.light_energy = lerpf(0.25, 2.4, night)

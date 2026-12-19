@@ -66,6 +66,11 @@ func prepare() -> void:
 	game._process_construction(game._year_seconds())
 	street.refresh()
 	check(street.stage == 1,"作坊开业")
+	var day_energy: float = game.sun_light.light_energy
+	street.scenery.advance(24.0, game, street.stage)
+	var early_night_energy: float = game.sun_light.light_energy
+	street.scenery.advance(24.0, game, street.stage)
+	check(early_night_energy < 0.35 and game.sun_light.light_energy > 0.75 and day_energy > 0.75, "低阶即同步昼夜光影循环")
 	var order := {"kind":"civilian","title":"江南书生 · 诗会","desc":"深紫云纹道袍","pref_form":"scholar_dao_robe","pref_dye":"deep_purple","pref_fabric":"colored_cloth","pref_trim":"green","pref_pattern":"cloud","audience":[{"group":"scholar","count":5}],"remaining":110.0}
 	game.civilian_orders.clear()
 	game.civilian_orders.append(order)
@@ -143,13 +148,13 @@ func _run() -> void:
 	game._reset_camera()
 	await snap("12_plaque_wide")
 	game._build_at(Vector2i(1,2),"market_stalls")
-	game._build_at(Vector2i(6,3),"market_stalls")
+	game._build_at(Vector2i(6,3),"silk_market")
 	game._process_construction(game._year_seconds())
 	street.court_count = 2
 	game.civilian_sold_count = 4
 	street.refresh()
 	street.tick(24.0)
-	check(street.stage==4 and street.scenery.boats.size()>=2,"江南织造中心")
+	check(street.stage==4 and street.scenery.boats.size()>=2 and street.scenery.fixtures.has(Vector2i(6,3)),"江南织造中心与绸缎市集灯饰")
 	for i in range(32):
 		street.tick(0.5)
 	await snap("13_stage4_night")
