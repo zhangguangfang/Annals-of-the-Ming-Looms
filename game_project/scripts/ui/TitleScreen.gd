@@ -811,7 +811,11 @@ func _build_load_modal() -> void:
 		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		info.add_theme_constant_override("separation", 4)
 		row.add_child(info)
-		var title := _label(String(meta.get("label", slot)), 22, COL_CINNABAR if slot == "auto" else COL_TEAL, true)
+		var slot_title := String(meta.get("label", slot))
+		if exists:
+			var side := int(meta.get("grid_size", 9))
+			slot_title += "　%d×%d" % [side, side]
+		var title := _label(slot_title, 22, COL_CINNABAR if slot == "auto" else COL_TEAL, true)
 		info.add_child(title)
 		var line := _label(_meta_line(meta), 18, COL_INK if exists else COL_INK_MUTED)
 		info.add_child(line)

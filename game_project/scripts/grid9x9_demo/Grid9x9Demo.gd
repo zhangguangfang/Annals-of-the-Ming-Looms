@@ -2005,7 +2005,7 @@ func _on_cell_clicked(cell: Vector2i, is_right_click := false) -> void:
 	if build_window.visible and demolish_mode:
 		_demolish_at(cell)
 		return
-	if build_window.visible and selected_build_id in FIELD_CROPS:
+	if build_window.visible and (selected_build_id in FIELD_CROPS or selected_build_id == "gate"):
 		_build_at(cell, selected_build_id)
 		return
 	if occupied.has(cell):
@@ -2055,7 +2055,7 @@ func _build_at(cell: Vector2i, b_id: String) -> bool:
 
 	economy.post("营建升级", -cost)
 	var under_construction := b_id not in INSTANT_BUILDS
-	var turn := build_turn if _has_manual_build_direction(b_id) else 0
+	var turn := int(check.get("turn", build_turn)) if _has_manual_build_direction(b_id) else 0
 	if b_id == "gate" and occupied.has(cell):
 		occupied[cell].node.queue_free()
 		occupied.erase(cell)
@@ -2836,6 +2836,8 @@ func capture_save_state() -> Dictionary:
 		"resource_month_opening": [resource_month_opening.x, resource_month_opening.y, resource_month_opening.z, resource_month_opening.w],
 		"season_count": season_count, "current_phase": current_phase,
 		"time_speed": time_speed, "game_over": game_over,
+		"previous_speed": previous_speed, "collected_order_notified": collected_order_notified,
+		"debug_orders": debug_console.orders.duplicate(true),
 		"grain_status": grain_status,
 		"consecutive_famine_seasons": consecutive_famine_seasons,
 		"total_desertions": total_desertions, "era_desertions": era_desertions,
@@ -2914,6 +2916,9 @@ func _apply_save_state(state: Dictionary) -> void:
 	season_count = int(state.get("season_count", 1))
 	current_phase = int(state.get("current_phase", 1))
 	time_speed = float(state.get("time_speed", 1.0))
+	previous_speed = float(state.get("previous_speed", 1.0))
+	collected_order_notified = bool(state.get("collected_order_notified", false))
+	debug_console.orders = state.get("debug_orders", {}).duplicate(true)
 	paused = false
 	game_over = bool(state.get("game_over", false))
 	silver = float(state.get("silver", 80.0))
@@ -2923,7 +2928,8 @@ func _apply_save_state(state: Dictionary) -> void:
 	assigned_artisans = int(state.get("assigned_artisans", 0))
 	court_exam = float(state.get("court_exam", 65.0))
 	base_quality = float(state.get("base_quality", 60.0))
-	inv.clear()
+	for key in inv:
+		inv[key] = 0
 	var saved_inv: Dictionary = state.get("inv", {})
 	for key in saved_inv.keys():
 		inv[String(key)] = int(saved_inv[key])
@@ -2980,7 +2986,8 @@ func _apply_save_state(state: Dictionary) -> void:
 	unlocked_abilities = (state.get("unlocked_abilities", {}) as Dictionary).duplicate(true)
 	era_goals_done = (state.get("era_goals_done", {}) as Dictionary).duplicate(true)
 	staff_first = _load_cell(state.get("staff_first", [-99, -99]))
-	_set_free_build(bool(state.get("free_build", false)))
+	free_build = bool(state.get("free_build", false))
+	free_build_btn.set_pressed_no_signal(free_build)
 
 	var saved_masters: Dictionary = state.get("masters", {})
 	masters.masters.clear()
@@ -5398,7 +5405,7 @@ func _event_scroll_style() -> StyleBoxTexture:
 func _show_left_launchers(enabled: bool) -> void:
 	build_launcher.visible = enabled
 	court_launcher.visible = enabled
-	build_hint.visible = enabled and prologue == null
+	build_hint.visible = enabled and prologue == null and bool(Settings.get_value("show_hint_panel"))
 
 
 func _set_build_open(opened: bool) -> void:

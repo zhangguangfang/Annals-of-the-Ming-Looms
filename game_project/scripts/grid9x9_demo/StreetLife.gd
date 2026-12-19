@@ -153,10 +153,11 @@ func _update_stage() -> void:
 
 func refresh() -> void:
 	_update_stage()
+	var show_people := bool(Settings.get_value("show_street_people"))
 	for person in game.residents:
 		if person == game.editing_resident:
 			continue
-		person.visible = not person.outfit.is_empty() or (not person.alternate and person.role in ["weaver","scholar","farmer","woman"]) or stage >= (3 if person.role == "official" else (2 if person.alternate else 1))
+		person.visible = show_people and (not person.outfit.is_empty() or (not person.alternate and person.role in ["weaver","scholar","farmer","woman"]) or stage >= (3 if person.role == "official" else (2 if person.alternate else 1)))
 	var cloth: Material = preferred.robe.material_override if preferred != null else null
 	scenery.sync(game,stage,cloth,tribute.awarded)
 	update_button()

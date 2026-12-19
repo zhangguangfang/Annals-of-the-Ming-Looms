@@ -25,7 +25,7 @@ func _slot_path(slot: String) -> String:
 
 
 func save_game(game, slot: String = "auto", meta: Dictionary = {}) -> Dictionary:
-	if game == null or not game.has_method("capture_save_state"):
+	if game == null or not game.has_method("capture_save_state") or game.demo_session:
 		return {}
 	DirAccess.make_dir_recursive_absolute(SAVE_DIR)
 	var state: Dictionary = game.capture_save_state()
@@ -35,12 +35,19 @@ func save_game(game, slot: String = "auto", meta: Dictionary = {}) -> Dictionary
 		"state": _encode(state),
 	}
 	var path := _slot_path(slot)
-	var file := FileAccess.open(path, FileAccess.WRITE)
+	var temp := path + ".tmp"
+	var file := FileAccess.open(temp, FileAccess.WRITE)
 	if file == null:
 		last_save_message = "无法写入存档：" + path
 		return {}
-	file.store_string(JSON.stringify(payload, "\t"))
+	var written := file.store_string(JSON.stringify(payload, "\t"))
+	file.flush()
+	var ok := written and file.get_error() == OK
 	file.close()
+	if not ok or DirAccess.rename_absolute(temp, path) != OK:
+		DirAccess.remove_absolute(temp)
+		last_save_message = "保存失败，原有进度未改变。"
+		return {}
 	last_save_message = "已保存至「%s」" % String(SLOT_LABELS.get(slot, slot))
 	return payload
 
@@ -48,6 +55,7 @@ func save_game(game, slot: String = "auto", meta: Dictionary = {}) -> Dictionary
 func _build_meta(game, state: Dictionary, slot: String, extra: Dictionary) -> Dictionary:
 	var meta := {
 		"slot": slot,
+		"grid_size": int(state.get("grid_size", 9)),
 		"label": String(SLOT_LABELS.get(slot, slot)),
 		"era_index": int(state.get("era_index", 0)),
 		"era_short": String(game.ERAS[int(state.get("era_index", 0))].short) if game != null else "永乐",
@@ -77,8 +85,12 @@ func read_payload(path: String) -> Dictionary:
 	file.close()
 	if parsed is Dictionary:
 		var payload := parsed as Dictionary
-		if payload.has("state"):
-			payload["state"] = _decode(payload["state"])
+		var state = payload.get("state")
+		if not state is Dictionary or state.is_empty() or not payload.get("meta") is Dictionary:
+			return {}
+		if int(state.get("grid_size", 9)) not in [9, 24] or int(payload.get("schema", 1)) != SCHEMA_VERSION:
+			return {}
+		payload["state"] = _decode(state)
 		return payload
 	return {}
 

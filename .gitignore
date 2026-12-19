@@ -24,3 +24,4 @@ Thumbs.db
 *.bak
 __pycache__/
 *.pyc
+/godot_editor_run.log

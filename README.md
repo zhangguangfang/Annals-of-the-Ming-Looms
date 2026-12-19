@@ -1,18 +1,21 @@
-# 《大明织造录》Annals of the Ming Looms（GDD v2.1 · 9×9 粮匠联动版）
+# 《大明织造录》Annals of the Ming Looms · V4 PRO
 
 - **赛事与赛道**：2026 首届锦衣黑客松「文脉新生」· AI 游戏 · 赛题二《礼乐文明》
 - **引擎版本**：Godot 4.7.2（Vulkan Forward+，2.5D 等距 / 3D 可切换，1440×810）
 - **核心设计文档**：[docs/GDD_大明织造录_终版_v2.1.md](docs/GDD_大明织造录_终版_v2.1.md)
 
-## r1版本
+## V4 PRO
 
-安装 Git LFS 后检出 `r1版本`，运行 `git lfs pull`，在 Godot 4.7.2 中导入 [game_project/project.godot](game_project/project.godot)，按 F5 运行。音频已随项目提供，无需安装 Python。
+默认分支为 `V4-PRO`。安装 Git LFS，检出该分支并运行 `git lfs pull`。用 Godot 4.7.2 打开 [game_project/project.godot](game_project/project.godot)，按 F5 进入标题页。
 
-稻麦良田、麦田、苎麻田、桑园及石板路可立即使用。其余建筑、河道、桥梁、码头和提花坊改建均需一个游戏年。常速下永乐、弘治、万历分别为 22.5、20、42 秒。序章把一年压缩到 2.5 秒演示。施工期间点击建筑可查进度，竣工后才启用功能。桥梁和码头须等河道竣工再建。
+- **新城 24×24** 与 **经典 9×9** 共用三朝经营系统。新游戏可跳过开场，旧版演示档按 9×9 读取。普通存档自动记录地图尺寸。财政页可手动保存到存档一。
+- **建造**包括六类 41 项。先建田地，再原地改种麦、棉或麻。水力磨坊应紧邻竣工河道。直墙可改城门。点击施工中的建筑可查看工期。
+- **操作**可在匠人地图左键增派、右键撤回。纸笔按钮切换 50 倍演示快进，会补充资源并免逾期。F10 打开调试台，可切换自由建造。
+- [三方合并、兼容性与测试记录](docs/V4-PRO.md)
 
 ## 核心玩法亮点
 
-- **9×9 活水青草沙盘**：中轴活水官河、双石拱桥、预置 2×2 官营织造署与宣纸山水画卷背景；白浮活水车赋能周边 2 格农、粮、丝、染建筑（【白浮活水润坊】）。
+- **双尺寸松汀沙盘**可铺设河道、道路、桥梁、码头和城墙，布置树石。草叶与野花随风摆动，建造和拆除同步更新植被。
 - **四维经营与粮匠硬约束**：统筹**库银、粮食、匠人、考成**。兴修**稻麦良田 + 水力磨坊**产粮，余粮充盈时四合院空席自然吸引良匠入籍；缺粮触发【灶冷釜冰】降效，断粮导致**匠人出逃**乃至**【匠户逃亡 · 罢工喧哗】**恶性事件与御史问责。
 - **朱批敕令 + 民间礼俗双轨**：横跨**永乐盛世（1409–1424）、弘治中兴（1488–1505）、万历繁华**三幕朝廷礼服敕令（按样排产、五维物料核算、批量交付），并通过自主服装设计台承接正统民间礼仪定制反哺经营。
 - **经营总览与排产预测**：左侧「经营总览」大面板覆盖**本季收支、排产调度、工坊与行情、交付账簿**四页；实时核算未来 12 季余粮、同坊排队含交期预测、置顶抢占与撤单 80% 退料试算。
@@ -41,24 +44,18 @@
 | `Esc` | 关闭当前弹窗 / 经营总览 / 典藏卷宗并恢复计时 |
 | `1` / `2` / `3` | 演示跳幕（永乐 / 弘治 / 万历，非序章期间） |
 
-## 快速运行与自动化自测
+## 回归验证
 
-1. 使用 Godot 4.7.2 打开 `game_project/project.godot`，按 **`F5`** 直接启动主场景 `res://scenes/Grid9x9Demo.tscn`。
-2. 命令行运行自动化自测（将 `$god` 替换为本机 `Godot_v4.7.2-stable_win64_console.exe` 路径）：
-   ```powershell
-   $god = 'C:\Users\ZhuanZ\Downloads\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64_console.exe'
-   foreach ($s in @('Grid9x9Selftest','BatchSelftest','StreetSelftest','EconomySelftest','EmbroiderySelftest','BureauSelftest','PrologueSelftest','ContentSelftest')) {
-     & $god --headless --path '.\game_project' --script "res://scripts/grid9x9_demo/$s.gd"
-   }
-   ```
-   - `Grid9x9Selftest`：主玩法与粮匠闭环回归（307 项）
-   - `BureauSelftest`：三层信息展示、五类地图模式、图鉴与名匠集成（60 项）
-   - `PrologueSelftest`：全程序章与经营总览教学（36 项）
-   - `ContentSelftest`：图鉴持久化与名匠培养/授职/师徒/换幕继任数据层（29 项）
-   - `BatchSelftest`（28 项）/ `EconomySelftest`（26 项）/ `StreetSelftest`（16 项）/ `EmbroiderySelftest`（1 项）
-3. 截图参数：窗口模式下设置环境变量 `MING_STREET_SHOTS` 可输出街市实景截图；设置 `MING_BUREAU_SHOTS` 可输出界面与典藏截图。
+在 Windows 仓库根目录执行以下命令。请将 `$god` 设为 Godot 4.7.2 的完整路径。首次导入可直接在编辑器完成。
 
-## 实机验收截图与性能概览
+```powershell
+Start-Process -FilePath $god -ArgumentList '--headless --path game_project --import' -WindowStyle Hidden -Wait
+python scripts_tools/test_v4.py $god
+```
+
+测试脚本在独立的临时用户目录内运行各组自测，日志保存在 `snapshots/v4-tests/`。若有测试退出异常、报错或没有通过记录，脚本返回非零退出码。
+
+## 早期版本实机截图与历史性能记录
 
 - **经营总览与序章后半段**：`docs/garment-ui/prologue_econ_step.png`、`docs/garment-ui/econ_01_overview.png` ~ `econ_05_ledger.png`
 - **典藏新版（图鉴 / 名匠 / 历史事件）**：`docs/garment-ui/ui_09_archive_costume.png` ~ `ui_11_archive_history.png`
@@ -71,7 +68,7 @@
 
 ## 目录结构
 
-- `game_project/`：Godot 4.7.2 游戏工程（`scenes/Grid9x9Demo.tscn`、`scripts/grid9x9_demo/`、`Fuyue_City/`、`assets/` 含 `audio/`、`costumes/`、`fonts/`、`songting/`）
+- `game_project/`：Godot 4.7.2 游戏工程（`scenes/TitleScreen.tscn`、`scenes/Grid24x24.tscn`、`scenes/Grid9x9Demo.tscn`、`scripts/grid9x9_demo/`、`Fuyue_City/`、`assets/` 含 `audio/`、`costumes/`、`fonts/`、`songting/`）
 - `docs/`：GDD v2.1、考据速查手册、信息展示层级、城市风尚与交付仪式、演示脚本与实机验收截图
 - `hackathon_records/`：黑客松留痕台账与性能/自测验收记录
 - `scripts_tools/`：打包与导出辅助脚本
