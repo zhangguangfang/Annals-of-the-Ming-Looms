@@ -26,6 +26,7 @@ const COL_GOLD := Color("b08a4f")
 const COL_GOLD_LIGHT := Color("d7b878")
 const COL_BORDER := Color("b9a47c")
 const COL_IVORY := Color("faf4e6")
+const ClothingEncyclopedia := preload("res://scripts/ui/ClothingEncyclopedia.gd")
 
 const MENU_ITEMS := [
 	["new", "新城　24×24"],
@@ -46,6 +47,7 @@ var _era_caption: Label
 var _era_timer: Timer
 var _scroll_root: Control
 var _menu_buttons: Array[Button] = []
+var _encyclopedia: ClothingEncyclopedia
 
 var _modal_layer: Control
 var _modal_panel: PanelContainer
@@ -388,7 +390,7 @@ func _show_era_instant(index: int) -> void:
 
 
 func _advance_era() -> void:
-	if _intro_active or _modal_layer.visible or _intro_done:
+	if _intro_active or _modal_layer.visible or _intro_done or (_encyclopedia != null and _encyclopedia.visible):
 		return
 	var next := (_era_index + 1) % 3
 	_transition_era(next)
@@ -485,7 +487,7 @@ func _on_menu_pressed(item_id: String) -> void:
 		"demo":
 			_open_modal("demo")
 		"credits":
-			_open_modal("credits")
+			_open_encyclopedia()
 		"settings":
 			_open_modal("settings")
 		"quit":
@@ -494,6 +496,22 @@ func _on_menu_pressed(item_id: String) -> void:
 
 func _quit_game() -> void:
 	_go_to_scene("", true)
+
+
+func _open_encyclopedia() -> void:
+	if _encyclopedia == null:
+		_encyclopedia = ClothingEncyclopedia.new()
+		_encyclopedia.closed.connect(func() -> void:
+			_encyclopedia.hide()
+			_play_sfx("close", 1.05)
+		)
+		_encyclopedia.credits_requested.connect(func() -> void:
+			_encyclopedia.hide()
+			_open_modal("credits")
+		)
+		add_child(_encyclopedia)
+	_encyclopedia.show()
+	_play_sfx("open", 0.95)
 
 
 # ==============================================================================
@@ -574,6 +592,8 @@ func _open_modal(kind: String) -> void:
 func _close_modal() -> void:
 	if not _modal_layer.visible:
 		return
+	if _modal_kind == "credits" and _encyclopedia != null:
+		_encyclopedia.show()
 	_modal_layer.visible = false
 	_modal_kind = ""
 	_clear_children(_modal_body)
@@ -908,12 +928,15 @@ func _build_credits_modal() -> void:
 	_credits_section("史料考据",
 		"本作以明代官营织造与衣冠礼制为题材，参考《明史·舆服志》《大明会典》《明太祖实录》等文献，以及明代服饰与江南水乡图像资料。三幕纪年（永乐 1409、弘治 1488、万历 1573）与服饰形制尽量贴近史实；松汀织造局、沈廷仪、柳青禾等人物与具体剧情为艺术化虚构，不作史料原文引用。")
 	_credits_section("制作团队",
-		"唐文涵　核心玩法、礼制规则、程序与集成验收\n欧阳辉　3D 沙盘场景、建筑资产与界面视觉\n张云翼　策划考据、美术精修、音频与演示")
+		"韩炅伶 3D建模、UI设计、资产制作\n"
+		+ "张云翼 故事策划、史实考据、UI制作\n"
+		+ "欧阳辉 城市营建玩法设计、程序制作、UI设计\n"
+		+ "唐文涵 礼制规则玩法设计、程序集成与验收、效果制作")
 	_credits_section("素材与 AI 使用",
 		"3D 建筑与场景资产、2D 事件插画与主视觉、分层服饰与纹样、程序合成配乐与拟音均已登记来源；AI 辅助承担初稿与草稿，由队员完成形制核查、取舍与实机装配。详见随包《02_选题依据与真实出处表》《03_素材来源与授权凭证清单》《04_AI使用与现场人工修改记录》。")
 	_credits_section("版本",
-		"《大明织造录》V4 PRO　·　Godot 4.7.2　·　2026 文脉新生 Hackathon\n三朝主视觉为本次现场新绘/新生成资产；主界面、设置、存档与史料入口为第一版实现。")
-	var back_btn := _make_button("返回", 19, true)
+		"《大明织造录》V4 PRO　·　Godot 4.7.2　·　2026 文脉新生 Hackathon\n三朝主视觉为本次现场新绘/新生成资产。")
+	var back_btn := _make_button("返回百科", 19, true)
 	back_btn.pressed.connect(_close_modal)
 	_modal_footer.add_child(back_btn)
 
