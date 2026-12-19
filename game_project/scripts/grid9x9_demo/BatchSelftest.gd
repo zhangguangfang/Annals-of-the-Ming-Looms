@@ -56,7 +56,7 @@ func _run() -> void:
 	_check(not _submit(true) and game.silver == 210.0, "未建织作坊不能下单，不扣银")
 	game.modal_host.hide()
 	game.paused = false
-	_check(game._build_at(Vector2i(2, 2), "loom") and game._build_at(Vector2i(3, 2), "embroidery_tailor"), "建造织作坊和裁绣成衣坊")
+	_check(game._build_at(Vector2i(2, 2), "loom") and game._build_at(Vector2i(3, 2), "embroidery_tailor"), "建造织作坊和裁缝成衣坊")
 	game._process_construction(game._year_seconds())
 	var blue: Dictionary = game.court_fabric_order.req_fabric_spec
 	var red: Dictionary = game.court_order.req_fabric_spec

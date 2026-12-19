@@ -38,6 +38,23 @@ func _run_tests() -> void:
 	# Part A · 合作者 ADD 分支：松汀地图、镜头、旋转预览、道路河网桥梁码头、施工、官仓、自由建造与 30+ 建筑建模验收
 	# ==========================================================================
 	var specs: Dictionary = demo.get("building_specs_by_id")
+	var categories := {
+		"民生粮匠": "田地 种植麦田 种植棉田 种植麻田 蚕室 仓库 官仓 水力磨坊",
+		"成布工艺": "打线堂 织作坊 缫丝坊 缂丝作 提花坊",
+		"装饰工艺": "草木染坊 绣花房 裁缝成衣坊 金银作坊 画坊",
+		"坊市景观": "市集摊位 孔庙",
+		"居民住房": "匠坊四合院 村宅 I型民房 L型民房",
+		"道路河流": "石板道路 素河道 景观河道 桥梁 码头",
+	}
+	var tabs: Dictionary = demo.get("cat_btns")
+	_assert_true(tabs.size() == 6 and specs.size() == 29, "六类建造共29项")
+	for cat in tabs:
+		var labels := PackedStringArray()
+		for spec in specs.values():
+			if spec.cat == cat:
+				labels.append(spec.label)
+		_assert_true(categories.get(tabs[cat].text) == " ".join(labels), "建造清单 · " + tabs[cat].text)
+	_assert_true(specs.embroidery_workshop.cost == 0 and specs.embroidery_workshop.workers == 0 and specs.embroidery_tailor.cost == 30 and specs.embroidery_tailor.workers == 1, "绣花房保留装饰属性，裁缝成衣坊保留造价与用工")
 	_assert_true(not specs.has("waterwheel") and not specs.has("farm"), "建造栏已移除水车和桑棉染料田")
 	_assert_true(float(demo.get("silver")) == 80.0 and float(demo.get("grain")) == 30.0 and int(demo.get("artisans")) == 3 and int(demo.get("artisan_capacity")) == 3, "GDD v2.1 初始四维数值正确 (80两/30粮/3匠/3席)")
 	var landscape := demo.get_node("Terrain9x9/SongtingLandscape") as Node3D
@@ -81,13 +98,17 @@ func _run_tests() -> void:
 
 	# 验证河道供水与良田、磨坊、四合院的正常建造与粮匠闭环
 	_assert_true(bool(demo.call("_build_at", Vector2i(2, 3), "plain_canal")), "可在开局铺设供水河道")
-	_assert_true(bool(demo.call("_build_at", Vector2i(2, 2), "grain_field")), "建成稻麦良田 (2,2)")
-	_assert_true(bool(demo.call("_build_at", Vector2i(3, 3), "mill")), "开工水力磨坊 (3,3)")
+	_assert_true(bool(demo.call("_build_at", Vector2i(2, 2), "grain_field")), "建成田地 (2,2)")
 	_assert_true(not demo.get("occupied")[Vector2i(2, 2)].has("construction_remaining") and not demo.call("_has_water_bonus", Vector2i(2, 2)), "田地即成，河道施工期间尚不供水")
+	_assert_true(not demo.call("_can_place", Vector2i(3,3), "mill").ok, "未通水的河道旁不可建磨坊")
+	demo.call("_process_construction", demo.call("_year_seconds"))
+	_assert_true(bool(demo.call("_build_at", Vector2i(3, 3), "mill")), "开工水力磨坊 (3,3)")
+	_assert_true(not demo.call("_has_mill_bonus", Vector2i(2,2)), "施工中的磨坊不增产")
 	_assert_true(demo.call("_staffed", "mill") == 0 and demo.call("_shop_rate", "mill") == 0, "施工中的磨坊不占匠人也不产粮")
 	demo.call("_process_construction", demo.call("_year_seconds"))
 	_assert_true(bool(demo.call("_has_water_bonus", Vector2i(2, 2))) and bool(demo.call("_has_water_bonus", Vector2i(3, 3))), "相邻河道为良田和磨坊提供活水")
-	_assert_true(bool(demo.call("_build_at", Vector2i(6, 3), "residence")), "匠户四合院 (6,3) 开工")
+	_assert_true(demo.call("_has_mill_bonus", Vector2i(1,1)) and demo.call("_has_mill_bonus", Vector2i(5,5)) and not demo.call("_has_mill_bonus", Vector2i(6,3)), "磨坊增产范围为含四角的5×5")
+	_assert_true(bool(demo.call("_build_at", Vector2i(6, 3), "residence")), "匠坊四合院 (6,3) 开工")
 	_assert_true(int(demo.get("artisan_capacity")) == 3, "施工中的四合院暂未增加匠人席位")
 	demo.call("_on_cell_clicked", Vector2i(6, 3))
 	_assert_true(inspector.visible and "施工中" in inspector.status.text, "匠户详情显示施工状态")
@@ -256,21 +277,30 @@ func _run_tests() -> void:
 	demo.call("_process_construction", demo.call("_year_seconds"))
 	_assert_true(bool(demo.call("_upgrade_to_jacquard", Vector2i(6, 5))), "成功升级为 2 级花楼提花坊")
 	_assert_true(demo.call("_staffed", "jacquard_loom") == 0 and demo.call("_year_seconds") == 42.0, "万历改建提花坊需一年，竣工前不能排产")
-	_assert_true(bool(demo.call("_build_at", Vector2i(7, 5), "embroidery_tailor")), "建成裁绣成衣坊")
-	_assert_true(bool(demo.call("_build_at", Vector2i(7, 6), "silk_market")), "建成绸缎市集 (鱼灯楼阁 3D 实模)")
+	_assert_true(bool(demo.call("_build_at", Vector2i(7, 5), "embroidery_tailor")), "建成裁缝成衣坊")
+	# 前面的断粮测试留下了信誉惩罚，先检查惩罚有效，再单独验证常态名额。
+	_assert_true(demo.get("market_penalty_seasons") == 1 and demo.get("civilian_orders").size() == 1, "断粮信誉惩罚保底一笔民单")
+	demo.set("market_penalty_seasons", 0)
+	demo.call("_refresh_civilian_orders")
+	var original_slots: int = demo.get("civilian_orders").size()
+	_assert_true(bool(demo.call("_build_at", Vector2i(7, 6), "market_stalls")), "建成市集摊位")
 
 	demo.call("_process_construction", demo.call("_year_seconds"))
+	_assert_true(original_slots == 2 and demo.get("civilian_orders").size() == original_slots + 2, "摊位落成后增加两个民单名额")
+	demo.set("market_penalty_seasons", 1)
+	demo.call("_refresh_civilian_orders")
+	_assert_true(demo.get("civilian_orders").size() == 2, "摊位合并后仍受信誉惩罚扣除两笔民单")
 	demo.call("_on_cell_clicked", Vector2i(7, 6))
-	_assert_true(inspector.visible and inspector.bid == "silk_market" and inspector.action.visible, "点击绸缎市集显示介绍与民单入口")
+	_assert_true(inspector.visible and inspector.bid == "market_stalls" and inspector.action.visible, "点击市集摊位显示介绍与民单入口")
 	inspector.action.pressed.emit()
 	_assert_true(demo.get("market_overlay").visible and not inspector.visible, "市集详情可打开民单并收起详情")
 	demo.get("market_overlay").hide()
 	var buildings: Node3D = demo.get("buildings_root")
-	_assert_true(buildings.get_node("B_grain_field_2_2").get_child(0).scene_file_path.ends_with("grain_field_1x1.glb"), "稻麦良田加载松汀新地块模型")
+	_assert_true(buildings.get_node("B_grain_field_2_2").get_child(0).scene_file_path.ends_with("grain_field_1x1.glb"), "田地加载松汀新地块模型")
 	_assert_true(buildings.get_node("WeavingOffice2x2").get_child(0).scene_file_path.ends_with("yamen_2x2.glb"), "官营织造署加载 2×2 衙署模型")
 	_assert_true(buildings.get_node("B_mill_3_3").get_child(0).scene_file_path.ends_with("mill_workshop_1x1.glb"), "水力磨坊加载带动画模型")
 	var starting_silver: float = demo.get("silver")
-	for entry in [["academy", Vector2i(7, 0), 2], ["temple", Vector2i(0, 6), 3]]:
+	for entry in [["official_granary", Vector2i(7, 0), 2], ["temple", Vector2i(0, 6), 3]]:
 		var id: String = entry[0]
 		var anchor: Vector2i = entry[1]
 		var width: int = entry[2]
@@ -288,26 +318,30 @@ func _run_tests() -> void:
 	demo.set("silver", 200.0)
 	var outlet_cell := Vector2i(1, 3)
 	_assert_true(bool(demo.call("_build_at", outlet_cell, "plain_canal")), "建造染坊前先铺设水口旁的河道")
+	demo.call("_process_construction", demo.call("_year_seconds"))
 	for entry in [
 		["dye_workshop", Vector2i(0, 1), "dye_workshop_2x2.glb"],
 		["silk_wash", Vector2i(6, 7), "silk_reeling_yard_1x1.glb"],
-		["tailor_v2", Vector2i(5, 6), "tailor_shop_1x1_v2.glb"],
+		["embroidery_workshop", Vector2i(5, 6), "embroidery_workshop_1x1.glb"],
 		["gold_silver", Vector2i(5, 7), "gold_silver_workshop_1x1.glb"],
 		["painter", Vector2i(5, 8), "painter_workshop_1x1.glb"],
 		["ramie_field", Vector2i(6, 8), "ramie_field_1x1.glb"],
-		["mulberry_field", Vector2i(8, 7), "mulberry_field_1x1.glb"],
+		["silkworm_house", Vector2i(8, 7), "spinning_hall_1x1.glb"],
 		["spinning_hall", Vector2i(8, 8), "spinning_hall_1x1.glb"],
 		["loom", Vector2i(3, 8), "weaving_hall_1x1.glb"],
 		["wheat_field", Vector2i(4, 8), "wheat_field_1x1.glb"],
-		["embroidery_workshop", Vector2i(0, 8), "embroidery_workshop_1x1.glb"],
+		["cotton_field", Vector2i(0, 8), "mulberry_field_1x1.glb"],
 		["kesi_workshop", Vector2i(1, 8), "kesi_workshop_1x1.glb"],
 	]:
 		var cell: Vector2i = entry[1]
+		if entry[0] in ["wheat_field", "cotton_field", "ramie_field"]:
+			_assert_true(not demo.call("_can_place", cell, entry[0]).ok, "不得直接在空地种植 %s" % entry[0])
+			_assert_true(demo.call("_build_at", cell, "grain_field"), "开垦普通田地")
 		_assert_true(bool(demo.call("_build_at", cell, entry[0])), "新建筑可建造 %s" % entry[0])
 		var node := buildings.get_node_or_null("B_%s_%d_%d" % [entry[0], cell.x, cell.y])
 		_assert_true(is_instance_valid(node) and node.get_child(0).scene_file_path.ends_with(entry[2]), "实例加载模型 %s" % entry[2])
 	demo.call("_process_construction", demo.call("_year_seconds"))
-	_assert_true(buildings.get_node("B_embroidery_tailor_7_5").get_child(0).scene_file_path.ends_with("tailor_shop_1x1.glb"), "裁绣成衣坊使用新裁缝铺模型")
+	_assert_true(buildings.get_node("B_embroidery_tailor_7_5").get_child(0).scene_file_path.ends_with("tailor_shop_1x1.glb"), "裁缝成衣坊使用原成衣坊模型")
 	_assert_true(buildings.get_node("B_jacquard_loom_6_5").get_child(0).scene_file_path.ends_with("jacquard_loom_1x1.glb"), "升级提花坊加载新提花机坊模型")
 
 	demo.set("artisans", 20)
@@ -315,10 +349,14 @@ func _run_tests() -> void:
 	demo.set("strike_debuff_seasons", 0)
 	demo.call("_recalc_building_staffing")
 	var stock_inv: Dictionary = demo.get("inv")
+	_assert_true(buildings.get_node("B_cotton_field_0_8").find_child("CottonBolls", true, false) != null and buildings.get_node("B_silkworm_house_8_7").find_child("Cocoons", true, false) != null, "棉田和蚕室分别加载棉桃、蚕架与蚕茧")
+	var prior_cotton := int(stock_inv["cotton"])
+	demo.call("_produce_cycle", "cotton_field", false)
+	_assert_true(int(stock_inv.cotton) == prior_cotton + 1, "棉田采收棉花入库")
 	var prior_ramie := int(stock_inv["ramie"])
 	var prior_silkworm := int(stock_inv["silkworm"])
 	demo.call("_process_production", 6.0)
-	_assert_true(int(stock_inv["ramie"]) > prior_ramie and int(stock_inv["silkworm"]) > prior_silkworm, "苎麻田和桑园分别产出苎麻、蚕茧")
+	_assert_true(int(stock_inv["ramie"]) > prior_ramie and int(stock_inv["silkworm"]) > prior_silkworm, "麻田和蚕室分别产出苎麻、蚕茧")
 	var prior_wheat := int(stock_inv["raw_grain"])
 	demo.call("_produce_cycle", "wheat_field", false)
 	_assert_true(int(stock_inv["raw_grain"]) == prior_wheat + 2, "麦田产出的原粮可供磨坊使用")
@@ -422,7 +460,7 @@ func _check_residents_and_anti_clipping(demo: Node3D) -> void:
 	demo.call("_build_at", Vector2i(2, 6), "road")
 	demo.call("_build_at", Vector2i(4, 6), "road")
 	demo.call("_build_at", Vector2i(4, 5), "road")
-	demo.call("_build_at", Vector2i(7, 0), "academy") # 2×2 书院测试动态驱离
+	demo.call("_build_at", Vector2i(7, 0), "official_granary") # 2×2 官仓测试动态驱离
 
 	# 验证桥向护栏锁：南北河道上的东西桥 (3,6) 允许从 (2,6)/(4,6) 上桥，严禁从无桥河面或南北桥栏翻越
 	var occupied: Dictionary = demo.get("occupied")
@@ -515,8 +553,11 @@ func _check_build_rotation(demo: Node3D) -> void:
 	var side := home + Vector2i(-1, 1)
 	var former_outlet := home + Vector2i(1, 2)
 	demo.call("_build_at", former_outlet, "plain_canal")
+	demo.call("_process_construction", demo.call("_year_seconds"))
 	_assert_true(not bool(demo.call("_can_place", home, "dye_workshop")["ok"]), "河道只贴到染坊背面或墙边时不得开工")
 	demo.call("_build_at", side, "plain_canal")
+	_assert_true(not demo.call("_can_place", home, "dye_workshop").ok, "未通水时不可建染坊")
+	demo.call("_process_construction", demo.call("_year_seconds"))
 	demo.call("_on_cell_clicked", home)
 	var workshop: Node3D = occupied[home]["node"]
 	_assert_true(is_equal_approx(workshop.rotation.y, -PI * 0.5) and occupied[home + Vector2i.ONE] == occupied[home], "染坊绕地基中心旋转，仍占用原有 2×2 格")
@@ -772,10 +813,17 @@ func _check_free_build(demo: Node3D) -> void:
 	_assert_true(not active_cards.is_empty() and active_cards.all(func(card: Button) -> bool: return not card.disabled), "自由建造按钮开启后，未解锁作坊均可选择")
 	var specs: Dictionary = demo.get("building_specs_by_id")
 	for b_id in specs:
-		if b_id in ["bridge", "river_dock", "dye_workshop"]:
-			_assert_true(not bool(demo.call("_can_place", Vector2i(6, 6), b_id)["ok"]), "自由建造仍须遵守 %s 的河道建造条件" % b_id)
+		if b_id in ["bridge", "river_dock", "dye_workshop", "mill", "wheat_field", "cotton_field", "ramie_field"]:
+			_assert_true(not bool(demo.call("_can_place", Vector2i(6, 6), b_id)["ok"]), "自由建造仍须遵守 %s 的选址条件" % b_id)
 		else:
 			_assert_true(bool(demo.call("_can_place", Vector2i(6, 6), b_id)["ok"]), "自由建造可放置 %s" % b_id)
+	var field := Vector2i(0, 5)
+	for crop in ["wheat_field", "cotton_field", "ramie_field"]:
+		demo.call("_build_at", field, "grain_field")
+		demo.set("selected_build_id", crop)
+		demo.call("_on_cell_clicked", field)
+		_assert_true(demo.get("occupied")[field].id == crop and not demo.call("_can_place", field, crop).ok, "点击普通田地改种且不能叠种 " + crop)
+		demo.call("_demolish_at", field)
 	_assert_true(bool(demo.call("_build_at", home, "jacquard_loom")), "提花坊可在第一幕直接放置于空地")
 	_assert_true(bool(demo.call("_build_at", other, "loom")), "赤字时也可免费建造织作坊")
 	_assert_true(not demo.call("_upgrade_to_jacquard", other), "施工期间不可重复升级")

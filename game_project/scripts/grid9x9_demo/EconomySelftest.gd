@@ -60,9 +60,13 @@ func run() -> void:
 	game.artisans = 5
 	game.artisan_capacity = 5
 	game.grain = 2
+	game._build_at(Vector2i(3, 4), "plain_canal")
+	game._process_construction(game._year_seconds())
 	for item in [[2,"grain_field"],[3,"mill"],[4,"loom"],[5,"embroidery_tailor"]]:
 		check(game._build_at(Vector2i(item[0],3),item[1]),"营建 " + item[1])
 	game._process_construction(game._year_seconds())
+	check(is_equal_approx(game._estimated_season_grain_prod(), 11.7) and book.grain_forecast().short == 0, "通水磨坊周围粮田增产30%，季产和预测一致")
+	game._demolish_at(Vector2i(3,4))
 	check(game._estimated_season_grain_prod()==9 and game._season_grain_need()==10 and book.grain_forecast().short==3, "五人一田一磨每季缺一，存粮两份第三次季结不足")
 	game.occupied[Vector2i(1,3)] = {"id":"plain_canal","origin":Vector2i(1,3)}
 	check(is_equal_approx(game._shop_rate("grain_field"),1.25) and is_equal_approx(game._shop_rate("mill"),1.0), "排产速率计入活水加成")

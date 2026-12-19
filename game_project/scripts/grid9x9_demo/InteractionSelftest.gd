@@ -43,6 +43,8 @@ func run() -> void:
 	game._build_at(Vector2i(3, 5), "grain_field")
 	game._on_cell_clicked(Vector2i(3, 5))
 	check(sound.last_sfx == "field", "田地有谷物和鸟鸣声")
+	game._build_at(Vector2i(2, 4), "plain_canal")
+	game._process_construction(game._year_seconds())
 	game._build_at(Vector2i(3, 4), "mill")
 	check(sound.last_sfx == "build", "开工锤击声")
 	game._process_construction(game._year_seconds() + 0.1)

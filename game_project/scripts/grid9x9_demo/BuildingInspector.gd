@@ -7,19 +7,20 @@ const JADE := Color("174e43")
 const TIPS := {
 	"office": "朝廷把敕令送到这里。对照官样定下用料、织法与纹饰，再安排各坊赶制。交旨有期限，开工前先查库存与匠额。",
 	"grain_field": "稻谷晒干后入仓，每轮收原粮 2 份。原粮不能直接充作口粮，须配一座水力磨坊。沿河开田，收成更快。",
-	"wheat_field": "麦粒脱壳后入仓，每轮收原粮 2 份，与稻麦良田共用粮仓。若仓里有麦而匠户缺粮，先查磨坊是否有人当值。",
-	"mill": "水轮带动石磨，每轮将 2 份原粮磨成 3 份粮食。原粮由稻麦良田或麦田供应。每位匠人每季需粮 2 份。",
+	"wheat_field": "麦粒脱壳后入仓，每轮收原粮 2 份，与田地共用粮仓。若仓里有麦而匠户缺粮，先查磨坊是否有人当值。",
+	"mill": "须紧邻竣工河道。每轮将 2 份原粮磨成 3 份粮食。通水后，以磨坊为中心的 5×5 内田地和麦田增产 30%，多座不叠加。",
 	"residence": "安置匠户的院落。竣工后可多容纳 2 名匠人。留足余粮，才会有新匠人入籍。普通民房不增加匠额。",
 	"warehouse": "坊中存放原料、布匹与成衣的小仓，与各处官仓共用一本总账。接单前可在此核对存货，也可按 I 查账。",
 	"official_granary": "收贮粮食与织造物资的官仓。与小仓共用库存，无须转运。查账时可细看布匹的材质、纹样和品质。",
+	"cotton_field": "在普通田地上改种。每轮收 1 份棉花，供织作坊织素布。",
 	"ramie_field": "剥取麻茎外皮，得纺线用的苎麻。每轮收 1 份，送入织作坊可织素布。棉料用尽后，仍可凭自种的麻维持生产。",
-	"mulberry_field": "采桑叶饲蚕，每轮收蚕茧 1 份。茧须先送缫丝院抽成生丝，才能织官袍、绣补子。",
+	"silkworm_house": "采桑叶饲蚕，每轮收蚕茧 1 份。茧须先送缫丝坊抽成生丝，才能织官袍、绣补子。",
 	"loom": "经纬交织，日常用 1 份棉或苎麻织 1 匹素布。三阶起，备齐生丝与染料各 1 份时优先织官袍料。四阶可升级为提花坊。",
 	"embroidery_tailor": "依官样裁制绣饰。三阶起，每轮用生丝、染料各 1 份绣补子。四阶若有金线且织金补库存不足 2 件，再用 1 份金线绣织金补。",
 	"dye_workshop": "汲水起缸，用 1 匹素布和 1 份草木染料染成 1 匹色布。无布可染或缺料时，染料不足 3 份会自行采萃。水口须接河道。",
-	"silk_wash": "煮茧抽丝，每轮将桑园送来的 1 份蚕茧制成 1 份生丝，供织作坊和裁绣成衣坊使用。临水煮练可提升品质。",
+	"silk_wash": "煮茧抽丝，每轮将蚕室送来的 1 份蚕茧制成 1 份生丝，供织作坊和裁缝成衣坊使用。临水煮练可提升品质。",
 	"jacquard_loom": "挽花工与织手合力提经。每轮用生丝 2 份、染料 1 份织袍料。另有金线时再用 1 份，改织金锦。由织作坊升级而来。",
-	"silk_market": "商贾在此送来民间订单。每座市集增开 2 个民单名额。按客人所求定样排产，交货换取库银。",
+	"market_stalls": "商贾在此送来民间订单。每座市集增开 2 个民单名额。按客人所求定样排产，交货换取库银。",
 	"road": "石板路与邻近路段自动相接。接到桥头，行人便可沿路穿过河道。作坊之间的调料不耗路费。",
 	"plain_canal": "与两类河道相通。隔岸可架桥，直岸可设码头。田地、磨坊紧贴河道便有活水之利，染坊还须将水口朝向河道。",
 	"scenic_canal": "带有岸景的水道，可与素河道连通。引水至田畔可催熟庄稼，接入磨坊可加快磨粮，直河段上可架桥。",
@@ -27,13 +28,9 @@ const TIPS := {
 	"river_dock": "沿岸停船的埠头，占连续两格河面与同侧两格岸地。拆去码头可恢复原有水道。",
 }
 const DECOR := {
-	"market_stalls": "供小贩摆货的摊位。要增加民单名额，请建绸缎市集。",
-	"blacksmith": "炉火与砧台点缀街市，适宜与手工作坊相邻。",
-	"porcelain_workshop": "烧造瓷器的窑坊，可与摊位相邻布置一条市街。",
-	"academy": "坊中读书讲学的院落，适合安置在河岸或静巷。",
+	"embroidery_workshop": "陈列绷架与花样的绣房。要绣官补或缝制成衣，请建裁缝成衣坊。",
 	"temple": "坊中祭孔行礼的庙宇，宜在门前留出一片开阔街道。",
 	"gold_silver": "陈列金银细工的作坊，不生产织造所用的金线。",
-	"embroidery_workshop": "陈列绷架与花样的绣坊。要绣官补，请建裁绣成衣坊。",
 }
 
 var game
@@ -179,16 +176,16 @@ func inspect(target: Vector2i) -> void:
 		if game.free_build and spec.cost:
 			price += "（自由建造免银）"
 		cost.text = "%s　%s\n占地 %d×%d 格 · %s" % [
-			"升级" if bid == "jacquard_loom" else "建造", price, width, width,
+			"升级" if bid == "jacquard_loom" else ("田地改种" if bid in game.FIELD_CROPS else "建造"), price, width, width,
 			"需 %d 名匠人" % int(spec.workers) if spec.workers else "不占匠额"]
 	if TIPS.has(bid):
 		details.text = TIPS[bid]
 	else:
 		var intro: String = DECOR.get(bid, spec.desc)
 		if spec.cat == "housing":
-			intro = "寻常人家的居所，用来布置街巷。若要增添匠额，请建匠户四合院。"
+			intro = "寻常人家的居所，用来布置街巷。若要增添匠额，请建匠坊四合院。"
 		details.text = intro + "仅作景观，不产出物资。"
-	action.text = {"office": "查看敕令", "silk_market": "查看民单", "warehouse": "查看库房总账", "official_granary": "查看库房总账"}.get(bid, "")
+	action.text = {"office": "查看敕令", "market_stalls": "查看民单", "warehouse": "查看库房总账", "official_granary": "查看库房总账"}.get(bid, "")
 	scroll.scroll_vertical = 0
 	show()
 	refresh()
@@ -218,6 +215,8 @@ func refresh() -> void:
 			lines.append("活水接通 · " + {"mill": "磨粮提速 30%", "silk_wash": "生丝品质提升", "dye_workshop": "染布提速 25%，提升品质"}.get(bid, "生长提速 25%"))
 		else:
 			lines.append("未接活水 · 邻接河道可获加成")
+	if bid in ["grain_field", "wheat_field"] and game._has_mill_bonus(cell):
+		lines.append("水力磨坊 · 原粮增产 30%")
 	status.text = "\n".join(lines)
 
 
@@ -228,7 +227,7 @@ func _activate() -> void:
 	match bid:
 		"office": game._open_court_desk()
 		"warehouse", "official_granary": game._open_warehouse_modal("all")
-		"silk_market": game._open_market_orders()
+		"market_stalls": game._open_market_orders()
 
 
 func close() -> void:

@@ -37,7 +37,7 @@ const BRIDGE_MODELS := {
 	"scenic_canal": preload("res://assets/songting/canal_bridge_1x1.glb"),
 }
 const ROAD_SCREENWALL := preload("res://assets/songting/road_end_screenwall_1x1.glb")
-const OPEN_FIELDS := ["grain_field", "wheat_field", "ramie_field", "mulberry_field"]
+const OPEN_FIELDS := ["grain_field", "wheat_field", "ramie_field", "cotton_field"]
 
 
 static func is_canal(kind: String) -> bool:

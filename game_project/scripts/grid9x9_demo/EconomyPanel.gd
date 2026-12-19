@@ -316,7 +316,7 @@ func _shops() -> void:
 		var spec: Dictionary = game.building_specs_by_id.get(rec.id,{})
 		if spec.get("cycle",0) <= 0:
 			continue
-		var speed := float(game._shop_speed(rec.id,game._has_water_bonus(cell)))
+		var speed := float(game._shop_speed(rec.id, game._has_water_bonus(cell), cell))
 		var reason := _reason(rec)
 		var cost: float = 2.0 * spec.workers * spec.cycle / (game.SEASON_SECONDS * speed)
 		var info := "效率 %d%%   ·   每轮 %.1f 秒   ·   工钱 %.2f 两/轮" % [roundi(speed*100),spec.cycle/speed,cost]
