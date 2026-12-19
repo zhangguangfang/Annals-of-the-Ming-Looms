@@ -68,6 +68,30 @@ func _initialize() -> void:
 	call_deferred("run")
 
 
+func check_film(era: int, skip: bool) -> void:
+	var film = game.era_film
+	check(film != null and film.chapter == era - 1, "进入元年播放对应短卷")
+	if film == null:
+		return
+	var food: float = game.grain
+	var deadline: float = game.court_remaining
+	game._process(10.0)
+	film._process(1.0)
+	check(game.paused and game.era_elapsed == 0 and game.grain == food and game.court_remaining == deadline, "短卷期间时间、粮食与交期冻结")
+	check(game.sound.music_era == era and game.sound.day_player.playing and game.sound.night_player.volume_linear == 0 and not game.sound.play("confirm"), "短卷只播放本朝配乐")
+	if skip:
+		var click := InputEventMouseButton.new()
+		click.button_index = MOUSE_BUTTON_LEFT
+		click.pressed = true
+		root.push_input(click, true)
+		film._process(0.2)
+	else:
+		film._process(3.7)
+		check(game.era_film == film, "短卷未被经营倍速加快")
+		film._process(0.11)
+	check(game.era_film == null and not game.sound.in_film and game.paused and game.modal_host.visible, "观毕或跳过后仍需领命")
+
+
 func run() -> void:
 	game = load("res://scenes/Grid9x9Demo.tscn").instantiate()
 	root.add_child(game)
@@ -379,6 +403,7 @@ func run() -> void:
 	check(press_starts(game.modal_host, "倾局供应朝廷"), "正统年间裁决军衣去向")
 	check(bureau.history[0].subtitle.contains("1449年"), "土木堡局志保留事发年份")
 	game._process(2.0)
+	check_film(1, false)
 	check(game.era_index == 1 and game._current_year() == 1488 and press_starts(game.modal_host, "遵旨领命"), "决议后走完过渡才进入弘治元年")
 	await process_frame
 	check(not game.modal_host.visible and bureau.history.filter(func(rec): return rec.title == "土木堡之变").size() == 1, "弘治开局不再补弹土木堡")
@@ -397,12 +422,18 @@ func run() -> void:
 	game._confirm_next_era()
 	check(game._current_year() == 1449 and press_starts(game.modal_host, "优先救济百姓"), "提前换朝也停在土木堡")
 	game._process(0.1)
+	check_film(1, true)
 	check(game.era_index == 1 and press_starts(game.modal_host, "遵旨领命"), "手动快进裁决后进入弘治")
 	game._ask_next_era()
 	game._confirm_next_era()
 	check(game._current_year() == 1537 and game.era_title_lbl.text == "嘉靖" and press_starts(game.modal_host, "谨守服制"), "飞鱼服之辨发生在嘉靖十六年")
 	game._process(0.1)
 	check(game.era_index == 2 and game._current_year() == 1573, "嘉靖抉择后才进入万历")
+	check_film(2, false)
+	check(press_starts(game.modal_host, "遵旨领命"), "万历领命后继续经营")
+	var saved: Dictionary = game.capture_save_state()
+	game._apply_save_state(saved)
+	check(game.era_index == 2 and game.era_film == null, "读取万历存档不重播短卷")
 	game.sound.stop_all()
 	await create_timer(0.3).timeout
 	game.queue_free()

@@ -45,6 +45,14 @@ func _button(parent: Control, caption: String, action: Callable) -> Button:
 	parent.add_child(b)
 	return b
 
+
+func _drawer_button(parent: Control, caption: String, action: Callable) -> Button:
+	var b := _button(parent, caption, action)
+	b.custom_minimum_size = Vector2(0, 44)
+	b.add_theme_font_size_override("font_size", 18)
+	return b
+
+
 func setup(host, stack: VBoxContainer, bar: VBoxContainer) -> void:
 	game = host
 	toolbar = bar
@@ -87,23 +95,24 @@ func setup(host, stack: VBoxContainer, bar: VBoxContainer) -> void:
 		box.add_theme_constant_override("separation", 10)
 		var heading := Label.new()
 		heading.add_theme_color_override("font_color", game.COL_TEAL)
-		heading.add_theme_font_size_override("font_size", 17)
+		heading.add_theme_font_size_override("font_size", 20)
 		heading.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		box.add_child(heading)
 		panels[key] = box
 		var rows := VBoxContainer.new()
-		rows.add_theme_constant_override("separation", 6)
+		rows.add_theme_constant_override("separation", 8)
 		box.add_child(rows)
 		lists[key] = rows
 		if key == "finance":
-			_button(box, "打开经营总览", game.economy_panel.open)
+			_drawer_button(box, "打开经营总览", game.economy_panel.open)
+			_drawer_button(box, "保存当前进度", game._manual_save)
 		if key == "workers":
-			_button(box, "名匠列传", open_archive.bind(1))
-			_button(box, "衣冠图鉴", open_archive.bind(0))
+			_drawer_button(box, "名匠列传", open_archive.bind(1))
+			_drawer_button(box, "衣冠图鉴", open_archive.bind(0))
 		if key == "queue":
-			_button(box, "查看生产地图", layers.select.bind(1))
-			_button(box, "排产调度", _dispatch)
-	_button(game.tab_goals, "历史事件", open_archive.bind(2))
+			_drawer_button(box, "查看生产地图", layers.select.bind(1))
+			_drawer_button(box, "排产调度", _dispatch)
+	_drawer_button(game.tab_goals, "历史事件", open_archive.bind(2))
 	_build_archive()
 
 func _dispatch() -> void:
@@ -254,11 +263,14 @@ func _refresh_details() -> void:
 				var b := Button.new()
 				b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 				b.focus_mode = Control.FOCUS_NONE
-				b.custom_minimum_size.y = 38
+				b.custom_minimum_size.y = 48
+				b.add_theme_font_size_override("font_size", 18)
 				rows.add_child(b)
 			else:
 				var lbl := Label.new()
 				lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+				lbl.add_theme_font_size_override("font_size", 18)
+				lbl.add_theme_constant_override("line_spacing", 2)
 				rows.add_child(lbl)
 		var row = rows.get_child(i)
 		row.text = captions[i]
@@ -266,6 +278,8 @@ func _refresh_details() -> void:
 			for c in row.pressed.get_connections(): row.pressed.disconnect(c.callable)
 			row.pressed.connect(callbacks[i-offset])
 	while rows.get_child_count() > captions.size(): _remove_last(rows)
+	game._fit_drawer_scroll()
+
 
 func _remove_last(rows: VBoxContainer) -> void:
 	var child := rows.get_child(-1)

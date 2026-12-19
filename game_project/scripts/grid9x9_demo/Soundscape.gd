@@ -38,15 +38,15 @@ func _ready() -> void:
 
 func setup(host) -> void:
 	game = host
-	previous_music = _make_player("PreviousMusic", "", true)
-	day_player = _make_player("EraMusic", "", true)
-	night_player = _make_player("NightAmbience", NIGHT_STREAM if ResourceLoader.exists(NIGHT_STREAM) else "res://assets/audio/Cloudrise.ogg", true)
+	previous_music = _make_player("PreviousMusic", "", true, "Music")
+	day_player = _make_player("EraMusic", "", true, "Music")
+	night_player = _make_player("NightAmbience", NIGHT_STREAM if ResourceLoader.exists(NIGHT_STREAM) else "res://assets/audio/Cloudrise.ogg", true, "SFX")
 	set_era(game.era_index)
 	if night_player.stream != null:
 		night_player.play()
 	for key in Interactions.CLIPS + SFX_STREAMS.keys():
 		var path := String(SFX_STREAMS.get(key, "res://assets/audio/foley/%s.wav" % key))
-		var p := _make_player("Sfx_" + key, path, false)
+		var p := _make_player("Sfx_" + key, path, false, "SFX")
 		if p.stream != null:
 			sfx_players[key] = p
 	for button in game.find_children("*", "BaseButton", true, false):
@@ -55,10 +55,10 @@ func setup(host) -> void:
 	recompute_night(0.0)
 
 
-func _make_player(node_name: String, path: String, looped: bool) -> AudioStreamPlayer:
+func _make_player(node_name: String, path: String, looped: bool, bus_name: String = "SFX") -> AudioStreamPlayer:
 	var player := AudioStreamPlayer.new()
 	player.name = node_name
-	player.bus = "Master"
+	player.bus = bus_name
 	var stream: AudioStream = null
 	if not path.is_empty() and ResourceLoader.exists(path):
 		stream = load(path) as AudioStream
@@ -102,7 +102,7 @@ func begin_film(index: int) -> void:
 		film_music.queue_free()
 		film_music = null
 	var track := "hongzhi" if index == 1 else "wanli"
-	film_music = _make_player("EraFilmMusic", "res://assets/audio/eras/%s.ogg" % track, false)
+	film_music = _make_player("EraFilmMusic", "res://assets/audio/eras/%s.ogg" % track, false, "Music")
 	_apply_mix()
 	if film_music.stream != null:
 		film_music.play()

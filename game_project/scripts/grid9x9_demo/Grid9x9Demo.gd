@@ -372,11 +372,20 @@ var cam_target := Vector3(0.0, CAMERA_FOCUS_HEIGHT, 0.0)
 var cam_yaw := HOME_YAW
 var cam_pitch := HOME_PITCH
 var cam_zoom := HOME_ZOOM
+var world_env: WorldEnvironment
+var sun_light: DirectionalLight3D
+var auto_save_last_season := -1
 var dragging_orbit := false
 var drag_start := Vector2.ZERO
 
 # UI 字体与节点
 const HUD_ACTION_FONT_SIZE := 23
+const DRAWER_WIDTH := 452.0
+const DRAWER_WRAP_WIDTH := 392.0
+const DRAWER_TAB_FONT_SIZE := 18
+const DRAWER_TITLE_FONT_SIZE := 20
+const DRAWER_BODY_FONT_SIZE := 17
+const DRAWER_BUTTON_FONT_SIZE := 17
 var font_serif := LABEL_3D_FONT
 var ui_layer: CanvasLayer
 var hud_root: Control
@@ -420,6 +429,7 @@ var lesson_build_cat := ""
 var dock_desc_lbl: Label
 var demolish_tab_btn: Button
 var drawer_body_panel: PanelContainer
+var drawer_scroll: ScrollContainer
 var drawer_slide: Control
 var drawer_motion: Tween
 var drawer_target_open := true
@@ -438,6 +448,7 @@ var warehouse_scene: PackedScene
 var inventory_labels: Dictionary = {}
 var market_grain_btn: Button
 var civilian_box: VBoxContainer
+var market_civilian_box: VBoxContainer
 var goal_lbl: Label
 var ability_box: HBoxContainer
 var toast_panel: PanelContainer
@@ -463,7 +474,18 @@ var era_film: EraTransition
 var ledger_btn := Button.new()
 var market_buttons := {}
 
+func _apply_brush_cursor() -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	var tex := load("res://assets/ui/brush_cursor.png") as Texture2D
+	if tex == null:
+		return
+	Input.set_custom_mouse_cursor(tex, Input.CURSOR_ARROW, Vector2(10, 10))
+	Input.set_custom_mouse_cursor(tex, Input.CURSOR_POINTING_HAND, Vector2(10, 10))
+
+
 func _ready() -> void:
+	_apply_brush_cursor()
 	for b in BUILDINGS:
 		building_specs_by_id[String(b["id"])] = b
 	_init_subdivided_warehouse()
@@ -485,9 +507,18 @@ func _ready() -> void:
 	_rebuild_dock_cards()
 	_refresh_all_ui()
 	_update_camera()
+	Settings.changed.connect(_on_settings_changed)
+	_apply_graphics_settings()
+	_apply_ui_settings()
+	var pending := SaveManager.consume_pending_load()
+	if not pending.is_empty():
+		SaveManager.skip_prologue_first_page = false
+		_apply_save_state(pending.get("state", pending))
+		return
 	prologue = preload("res://scripts/grid9x9_demo/Prologue.gd").new()
 	add_child(prologue)
-	prologue.start(self)
+	prologue.start(self, SaveManager.skip_prologue_first_page)
+	SaveManager.skip_prologue_first_page = false
 
 
 func _setup_lighting() -> void:
@@ -504,7 +535,7 @@ func _setup_lighting() -> void:
 	env.adjustment_enabled = true
 	env.adjustment_saturation = 0.73
 	env.adjustment_contrast = 0.98
-	var world_env := WorldEnvironment.new()
+	world_env = WorldEnvironment.new()
 	world_env.environment = env
 	add_child(world_env)
 
@@ -517,6 +548,38 @@ func _setup_lighting() -> void:
 	sun.shadow_normal_bias = 0.35
 	sun.directional_shadow_max_distance = 28.0 * CELL_M
 	add_child(sun)
+	sun_light = sun
+
+
+func _on_settings_changed() -> void:
+	_apply_graphics_settings()
+	_apply_ui_settings()
+	if camera != null:
+		cam_zoom = minf(cam_zoom, float(Settings.get_value("camera_max_zoom")))
+		_update_camera()
+
+
+func _apply_graphics_settings() -> void:
+	var preset := clampi(int(Settings.get_value("quality_preset")), 0, 2)
+	if world_env != null and world_env.environment != null:
+		world_env.environment.ssao_enabled = preset <= 1
+	if sun_light != null:
+		sun_light.shadow_enabled = preset <= 1
+	var vp := get_viewport()
+	if vp != null:
+		vp.msaa_3d = Viewport.MSAA_2X if preset == 0 else Viewport.MSAA_DISABLED
+		vp.scaling_3d_scale = 0.85 if preset == 2 else 1.0
+
+
+func _apply_ui_settings() -> void:
+	if build_hint != null:
+		build_hint.visible = bool(Settings.get_value("show_hint_panel")) and prologue == null and not build_window.visible
+	if not bool(Settings.get_value("show_street_people")):
+		for person in residents:
+			if is_instance_valid(person):
+				person.visible = false
+	elif street != null and street.game != null:
+		street.refresh()
 
 
 func _setup_camera() -> void:
@@ -552,7 +615,7 @@ func _reset_camera() -> void:
 	cam_target = Vector3(0.0, CAMERA_FOCUS_HEIGHT, 0.0)
 	cam_yaw = HOME_YAW
 	cam_pitch = HOME_PITCH
-	cam_zoom = HOME_ZOOM
+	cam_zoom = minf(HOME_ZOOM, float(Settings.get_value("camera_max_zoom")))
 	_set_top_down(false)
 
 
@@ -1361,9 +1424,22 @@ func _handle_keyboard_pan(delta: float) -> void:
 	if turn != 0:
 		if top_down:
 			_set_top_down(false)
-		cam_yaw = wrapf(cam_yaw + turn * delta * 1.7, 0.0, TAU)
+		cam_yaw = wrapf(cam_yaw + turn * delta * 1.7 * float(Settings.get_value("camera_rotate_speed")), 0.0, TAU)
+	if bool(Settings.get_value("edge_scroll")) and not _modal_blocking():
+		var viewport_size := get_viewport().get_visible_rect().size
+		var mouse := get_viewport().get_mouse_position()
+		if mouse.x >= 0.0 and mouse.y >= 0.0 and mouse.x <= viewport_size.x and mouse.y <= viewport_size.y:
+			var edge := 18.0
+			if mouse.x <= edge:
+				movement.x -= 1.0
+			elif mouse.x >= viewport_size.x - edge:
+				movement.x += 1.0
+			if mouse.y <= edge:
+				movement.y -= 1.0
+			elif mouse.y >= viewport_size.y - edge:
+				movement.y += 1.0
 	if movement != Vector2.ZERO:
-		var speed := clampf(cam_zoom * 0.35, 0.65, 5.5) * CELL_M
+		var speed := clampf(cam_zoom * 0.35, 0.65, 5.5) * CELL_M * float(Settings.get_value("camera_move_speed"))
 		var direction := Vector3(movement.x, 0.0, movement.y).normalized()
 		var displacement := direction.rotated(Vector3.UP, 0.0 if top_down else cam_yaw) * speed * delta
 		cam_target.x = clampf(cam_target.x + displacement.x, -HALF_EXTENT, HALF_EXTENT)
@@ -1561,7 +1637,9 @@ func _unhandled_input(event: InputEvent) -> void:
 					_refresh_hover()
 			MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN:
 				var factor := 0.9 if mb.button_index == MOUSE_BUTTON_WHEEL_UP else 1.0 / 0.9
-				cam_zoom = clampf(cam_zoom * factor, 1.1, 19.0)
+				if bool(Settings.get_value("invert_zoom")):
+					factor = 1.0 / factor
+				cam_zoom = clampf(cam_zoom * factor, 1.1, float(Settings.get_value("camera_max_zoom")))
 				_update_camera()
 			MOUSE_BUTTON_LEFT:
 				_handle_world_click(mb.position, false)
@@ -2461,6 +2539,437 @@ func _settle_season() -> void:
 
 	_recalc_building_staffing()
 	_refresh_civilian_orders()
+	_maybe_autosave()
+
+
+func _maybe_autosave() -> void:
+	if prologue != null or game_over:
+		return
+	var interval := int(Settings.get_value("auto_save_interval"))
+	if interval <= 0:
+		return
+	var due := false
+	match interval:
+		1:
+			due = true
+		2:
+			due = (season_count - 1) % 4 == 0
+		3:
+			due = (season_count - 1) % 12 == 0
+	if not due or auto_save_last_season == season_count:
+		return
+	auto_save_last_season = season_count
+	SaveManager.save_game(self, "auto")
+
+
+func _manual_save() -> void:
+	var payload := SaveManager.save_game(self, "slot_1")
+	if not payload.is_empty():
+		_toast("已保存当前进度至「存档一」。", COL_TEAL)
+	else:
+		_toast("保存失败：无法写入存档。", COL_CINNABAR)
+
+
+func _save_cell(cell: Vector2i) -> Array:
+	return [cell.x, cell.y]
+
+
+func _load_cell(value: Variant) -> Vector2i:
+	if value is Array and value.size() >= 2:
+		return Vector2i(int(value[0]), int(value[1]))
+	return Vector2i(-99, -99)
+
+
+func capture_save_state() -> Dictionary:
+	var buildings: Array = []
+	var seen := {}
+	var docks: Array = []
+	var dock_seen := {}
+	for cell in occupied:
+		var rec: Dictionary = occupied[cell]
+		if rec.has("dock"):
+			var dock: Dictionary = rec["dock"]
+			var dkey := _save_cell(dock.get("origin", Vector2i(-99, -99)))
+			var dkey_str := "%d,%d" % [dkey[0], dkey[1]]
+			if not dock_seen.has(dkey_str):
+				dock_seen[dkey_str] = true
+				var dock_item := {
+					"origin": dkey,
+					"turn": int(dock.get("turn", 0)),
+					"water_cells": [],
+					"bank_cells": [],
+					"active": bool(dock.get("active", true)),
+					"progress": float(dock.get("progress", 0.0)),
+					"paid_cost": float(dock.get("paid_cost", 0.0)),
+				}
+				for wc in dock.get("water_cells", []):
+					dock_item["water_cells"].append(_save_cell(wc))
+				for bc in dock.get("bank_cells", []):
+					dock_item["bank_cells"].append(_save_cell(bc))
+				if dock.has("construction_remaining"):
+					dock_item["construction_remaining"] = float(dock["construction_remaining"])
+					dock_item["construction_id"] = String(dock.get("construction_id", "river_dock"))
+					dock_item["construction_stage"] = String(dock.get("construction_stage", ""))
+				docks.append(dock_item)
+		if cell != rec.get("origin", cell):
+			continue
+		var bid := String(rec.get("id", ""))
+		if bid.is_empty() or bid == "office":
+			continue
+		if bid == "river_dock" and rec.has("dock"):
+			continue
+		var key := _save_cell(rec.get("origin", cell))
+		var key_str := "%d,%d" % [key[0], key[1]]
+		if seen.has(key_str):
+			continue
+		seen[key_str] = true
+		var item := {
+			"id": bid,
+			"origin": key,
+			"turn": int(rec.get("turn", 0)),
+			"paid_cost": float(rec.get("paid_cost", 0.0)),
+			"progress": float(rec.get("progress", 0.0)),
+			"active": bool(rec.get("active", true)),
+			"bridge": bool(rec.get("bridge", false)),
+		}
+		if rec.has("construction_remaining"):
+			item["construction_remaining"] = float(rec["construction_remaining"])
+			item["construction_id"] = String(rec.get("construction_id", bid))
+			item["construction_stage"] = String(rec.get("construction_stage", ""))
+		buildings.append(item)
+
+	var season_name: String = ["春", "夏", "秋", "冬"][(season_count - 1) % 4]
+	var state := {
+		"version": 1,
+		"year": _current_year(),
+		"season_name": season_name,
+		"silver": silver, "grain": grain, "artisans": artisans,
+		"artisan_capacity": artisan_capacity, "assigned_artisans": assigned_artisans,
+		"court_exam": court_exam, "base_quality": base_quality,
+		"inv": inv.duplicate(true),
+		"fabric_stock": fabric_stock.duplicate(true),
+		"garment_stock": garment_stock.duplicate(true),
+		"era_index": era_index, "era_elapsed": era_elapsed,
+		"interlude_date": interlude_date,
+		"flood_time": flood_time,
+		"season_timer": season_timer,
+		"resource_month_timer": resource_month_timer,
+		"resource_month_opening": [resource_month_opening.x, resource_month_opening.y, resource_month_opening.z, resource_month_opening.w],
+		"season_count": season_count, "current_phase": current_phase,
+		"time_speed": time_speed, "game_over": game_over,
+		"grain_status": grain_status,
+		"consecutive_famine_seasons": consecutive_famine_seasons,
+		"total_desertions": total_desertions, "era_desertions": era_desertions,
+		"strike_debuff_seasons": strike_debuff_seasons,
+		"order_fail_debuff_seasons": order_fail_debuff_seasons,
+		"conscripted_artisans": conscripted_artisans, "conscript_seasons": conscript_seasons,
+		"hongzhi_refugee_triggered": hongzhi_refugee_triggered,
+		"market_penalty_seasons": market_penalty_seasons,
+		"court_order": court_order.duplicate(true),
+		"court_fabric_order": court_fabric_order.duplicate(true),
+		"court_fabric_done": court_fabric_done, "court_remaining": court_remaining,
+		"court_done": court_done, "court_failed": court_failed,
+		"court_urgent_played": court_urgent_played,
+		"production_queue": production_queue.duplicate(true),
+		"batch_serial": batch_serial, "funded_phase": funded_phase,
+		"wanli_funded": wanli_funded,
+		"civilian_orders": civilian_orders.duplicate(true),
+		"civilian_sold_count": civilian_sold_count,
+		"civilian_overdue_count": civilian_overdue_count,
+		"wanli_luxury_sold": wanli_luxury_sold,
+		"active_trend_id": active_trend_id, "trend_seasons_left": trend_seasons_left,
+		"triggered_events": triggered_events.duplicate(true),
+		"era_flags": era_flags.duplicate(true),
+		"hongzhi_flood_choice": hongzhi_flood_choice,
+		"crafted_gallery": crafted_gallery.duplicate(),
+		"unlocked_abilities": unlocked_abilities.duplicate(true),
+		"era_goals_done": era_goals_done.duplicate(true),
+		"staff_first": _save_cell(staff_first),
+		"free_build": free_build,
+		"buildings": buildings, "docks": docks,
+		"bureau_history": bureau.history.duplicate(true) if bureau != null else [],
+		"masters": {
+			"masters": masters.masters.duplicate(true),
+			"retired_masters": masters.retired_masters.duplicate(true),
+			"chronicles": masters.chronicles.duplicate(),
+			"last_era_processed": masters.last_era_processed,
+		},
+		"economy": {
+			"entries": economy.entries.duplicate(true),
+			"previous": economy.previous.duplicate(true),
+			"demand": economy.demand.duplicate(true),
+			"supply": economy.supply.duplicate(true),
+			"pressure": economy.pressure.duplicate(true),
+			"orders": economy.orders.duplicate(),
+			"era_stats": economy.era_stats.duplicate(true),
+		},
+		"street": {
+			"stage": street.stage,
+			"court_count": street.court_count,
+			"fever": street.fever,
+			"expires": street.expires,
+			"elapsed": street.elapsed,
+			"current": street.current.duplicate(true),
+			"tribute_awarded": street.tribute.awarded,
+		},
+		"cam_target": cam_target, "cam_yaw": cam_yaw, "cam_pitch": cam_pitch, "cam_zoom": cam_zoom,
+		"top_down": top_down,
+	}
+	return state
+
+
+func _apply_save_state(state: Dictionary) -> void:
+	if state.is_empty():
+		return
+	prologue = null
+	interlude_date = 0.0
+	interlude_fast = false
+	era_index = clampi(int(state.get("era_index", 0)), 0, ERAS.size() - 1)
+	era_elapsed = float(state.get("era_elapsed", 0.0))
+	flood_time = float(state.get("flood_time", 40.0))
+	season_timer = float(state.get("season_timer", 0.0))
+	resource_month_timer = float(state.get("resource_month_timer", 0.0))
+	var rmo: Array = state.get("resource_month_opening", [0, 0, 0, 0])
+	if rmo.size() >= 4:
+		resource_month_opening = Vector4i(int(rmo[0]), int(rmo[1]), int(rmo[2]), int(rmo[3]))
+	season_count = int(state.get("season_count", 1))
+	current_phase = int(state.get("current_phase", 1))
+	time_speed = float(state.get("time_speed", 1.0))
+	paused = false
+	game_over = bool(state.get("game_over", false))
+	silver = float(state.get("silver", 80.0))
+	grain = float(state.get("grain", 30.0))
+	artisans = int(state.get("artisans", 3))
+	artisan_capacity = int(state.get("artisan_capacity", 3))
+	assigned_artisans = int(state.get("assigned_artisans", 0))
+	court_exam = float(state.get("court_exam", 65.0))
+	base_quality = float(state.get("base_quality", 60.0))
+	inv.clear()
+	var saved_inv: Dictionary = state.get("inv", {})
+	for key in saved_inv.keys():
+		inv[String(key)] = int(saved_inv[key])
+	fabric_stock.clear()
+	for rec in state.get("fabric_stock", []):
+		if rec is Dictionary:
+			var item: Dictionary = (rec as Dictionary).duplicate(true)
+			item["qty"] = int(item.get("qty", 0))
+			item["quality"] = int(item.get("quality", 65))
+			fabric_stock.append(item)
+	garment_stock.clear()
+	for rec in state.get("garment_stock", []):
+		if rec is Dictionary:
+			garment_stock.append((rec as Dictionary).duplicate(true))
+	grain_status = String(state.get("grain_status", "abundant"))
+	consecutive_famine_seasons = int(state.get("consecutive_famine_seasons", 0))
+	total_desertions = int(state.get("total_desertions", 0))
+	era_desertions = int(state.get("era_desertions", 0))
+	strike_debuff_seasons = int(state.get("strike_debuff_seasons", 0))
+	order_fail_debuff_seasons = int(state.get("order_fail_debuff_seasons", 0))
+	conscripted_artisans = int(state.get("conscripted_artisans", 0))
+	conscript_seasons = int(state.get("conscript_seasons", 0))
+	hongzhi_refugee_triggered = bool(state.get("hongzhi_refugee_triggered", false))
+	market_penalty_seasons = int(state.get("market_penalty_seasons", 0))
+	court_order = (state.get("court_order", {}) as Dictionary).duplicate(true)
+	court_fabric_order = (state.get("court_fabric_order", {}) as Dictionary).duplicate(true)
+	court_fabric_done = bool(state.get("court_fabric_done", false))
+	court_remaining = float(state.get("court_remaining", 270.0))
+	court_done = bool(state.get("court_done", false))
+	court_failed = bool(state.get("court_failed", false))
+	court_urgent_played = bool(state.get("court_urgent_played", false))
+	production_queue.clear()
+	for job in state.get("production_queue", []):
+		if job is Dictionary:
+			production_queue.append((job as Dictionary).duplicate(true))
+	batch_serial = int(state.get("batch_serial", 0))
+	funded_phase = int(state.get("funded_phase", 1))
+	wanli_funded = bool(state.get("wanli_funded", false))
+	civilian_orders.clear()
+	for ord in state.get("civilian_orders", []):
+		if ord is Dictionary:
+			civilian_orders.append((ord as Dictionary).duplicate(true))
+	civilian_sold_count = int(state.get("civilian_sold_count", 0))
+	civilian_overdue_count = int(state.get("civilian_overdue_count", 0))
+	wanli_luxury_sold = int(state.get("wanli_luxury_sold", 0))
+	active_trend_id = String(state.get("active_trend_id", "steady_market"))
+	trend_seasons_left = int(state.get("trend_seasons_left", 2))
+	triggered_events = (state.get("triggered_events", {}) as Dictionary).duplicate(true)
+	era_flags = (state.get("era_flags", {}) as Dictionary).duplicate(true)
+	hongzhi_flood_choice = String(state.get("hongzhi_flood_choice", ""))
+	crafted_gallery.clear()
+	for line in state.get("crafted_gallery", []):
+		crafted_gallery.append(String(line))
+	unlocked_abilities = (state.get("unlocked_abilities", {}) as Dictionary).duplicate(true)
+	era_goals_done = (state.get("era_goals_done", {}) as Dictionary).duplicate(true)
+	staff_first = _load_cell(state.get("staff_first", [-99, -99]))
+	free_build = bool(state.get("free_build", false))
+
+	var saved_masters: Dictionary = state.get("masters", {})
+	masters.masters.clear()
+	for item in saved_masters.get("masters", []):
+		if item is Dictionary:
+			masters.masters.append((item as Dictionary).duplicate(true))
+	masters.retired_masters.clear()
+	for item in saved_masters.get("retired_masters", []):
+		if item is Dictionary:
+			masters.retired_masters.append((item as Dictionary).duplicate(true))
+	masters.chronicles.clear()
+	for line in saved_masters.get("chronicles", []):
+		masters.chronicles.append(String(line))
+	masters.last_era_processed = int(saved_masters.get("last_era_processed", 0))
+
+	var saved_economy: Dictionary = state.get("economy", {})
+	economy.entries = (saved_economy.get("entries", {}) as Dictionary).duplicate(true)
+	economy.previous = (saved_economy.get("previous", {}) as Dictionary).duplicate(true)
+	economy.demand = (saved_economy.get("demand", {}) as Dictionary).duplicate(true)
+	economy.supply = (saved_economy.get("supply", {}) as Dictionary).duplicate(true)
+	economy.pressure = (saved_economy.get("pressure", {}) as Dictionary).duplicate(true)
+	economy.orders.clear()
+	for line in saved_economy.get("orders", []):
+		economy.orders.append(String(line))
+	economy.era_stats.clear()
+	for item in saved_economy.get("era_stats", []):
+		if item is Dictionary:
+			economy.era_stats.append((item as Dictionary).duplicate(true))
+	while economy.era_stats.size() < 3:
+		economy.era_stats.append({"delivered": 0, "court_delivered": 0, "civilian_sold": 0, "cancelled": 0, "revenue": 0, "profit": 0, "best_quality": 0, "quality_sum": 0, "thrift": 0, "waste": 0, "luxury_sold": 0, "audit_note": "待交单"})
+
+	var saved_street: Dictionary = state.get("street", {})
+	street.stage = int(saved_street.get("stage", 0))
+	street.court_count = int(saved_street.get("court_count", 0))
+	street.fever = int(saved_street.get("fever", 0))
+	street.expires = int(saved_street.get("expires", 0))
+	street.elapsed = float(saved_street.get("elapsed", 0.0))
+	street.current = (saved_street.get("current", {}) as Dictionary).duplicate(true)
+	street.spread.clear()
+	street.preferred = null
+	street.tribute.awarded = bool(saved_street.get("tribute_awarded", false))
+
+	if bureau != null:
+		bureau.history.clear()
+		for item in state.get("bureau_history", []):
+			if item is Dictionary:
+				bureau.history.append((item as Dictionary).duplicate(true))
+
+	_rebuild_buildings_from_save(state.get("buildings", []), state.get("docks", []))
+	sound.set_era(era_index)
+	if bool(state.get("top_down", false)):
+		top_down = true
+	else:
+		top_down = false
+	cam_target = state.get("cam_target", Vector3(0.0, CAMERA_FOCUS_HEIGHT, 0.0))
+	cam_yaw = float(state.get("cam_yaw", HOME_YAW))
+	cam_pitch = float(state.get("cam_pitch", HOME_PITCH))
+	cam_zoom = clampf(float(state.get("cam_zoom", HOME_ZOOM)), 1.1, float(Settings.get_value("camera_max_zoom")))
+	_update_camera()
+	auto_save_last_season = -1
+	_sync_master_visuals()
+	_recalc_building_staffing()
+	_rebuild_dock_cards()
+	_apply_ui_settings()
+	_refresh_all_ui()
+
+
+func _rebuild_buildings_from_save(buildings: Array, docks: Array) -> void:
+	for child in buildings_root.get_children():
+		child.queue_free()
+	for child in walker_root.get_children():
+		child.queue_free()
+	occupied.clear()
+	mill_animations.clear()
+	walkers.clear()
+	_place_weaving_office()
+	for raw in buildings:
+		if not (raw is Dictionary):
+			continue
+		var item: Dictionary = raw
+		var bid := String(item.get("id", ""))
+		if bid.is_empty() or bid == "office" or not building_specs_by_id.has(bid):
+			continue
+		var origin := _load_cell(item.get("origin", []))
+		if not _in_grid(origin):
+			continue
+		var spec: Dictionary = building_specs_by_id[bid]
+		var turn := int(item.get("turn", 0))
+		var vis := _spawn_building_visual(origin, bid, turn)
+		var rec := {
+			"id": bid, "label": String(spec["label"]), "origin": origin,
+			"turn": turn, "progress": float(item.get("progress", 0.0)),
+			"paid_cost": float(item.get("paid_cost", 0.0)),
+			"node": vis["node"], "label_node": vis["label_node"],
+			"active": bool(item.get("active", true)),
+		}
+		if bool(item.get("bridge", false)):
+			rec["bridge"] = true
+		if item.has("construction_remaining"):
+			rec["active"] = false
+			rec["construction_id"] = String(item.get("construction_id", bid))
+			rec["construction_remaining"] = float(item["construction_remaining"])
+			rec["construction_stage"] = String(item.get("construction_stage", ""))
+			ConstructionArt.start(rec["node"], String(rec["construction_id"]), int(spec.get("width", 1)))
+		for tile in _footprint(origin, int(spec.get("width", 1))):
+			occupied[tile] = rec
+		if rec.has("construction_remaining") and not NETWORKS.MODELS.has(bid):
+			_update_site(rec)
+	for raw in docks:
+		if raw is Dictionary:
+			_restore_dock_from_save(raw)
+	var all_cells: Array[Vector2i] = []
+	for cell in occupied.keys():
+		all_cells.append(cell)
+	_refresh_networks(all_cells)
+	for cell in occupied:
+		var rec: Dictionary = occupied[cell]
+		if rec.has("dock"):
+			var cnode: Node3D = rec.get("node")
+			if is_instance_valid(cnode):
+				cnode.hide()
+	for cell in occupied:
+		var rec: Dictionary = occupied[cell]
+		if String(rec.get("id", "")) == "river_dock" and rec.has("dock"):
+			var dock: Dictionary = rec["dock"]
+			if dock.has("construction_remaining"):
+				_update_site(dock)
+			break
+	_relocate_trapped_residents()
+	if street != null and street.game != null:
+		street.refresh()
+
+
+func _restore_dock_from_save(item: Dictionary) -> void:
+	var origin := _load_cell(item.get("origin", []))
+	if not _in_grid(origin):
+		return
+	var turn := int(item.get("turn", 0))
+	var vis := _spawn_building_visual(origin, "river_dock", turn)
+	var dock := {
+		"origin": origin, "turn": turn,
+		"water_cells": [], "bank_cells": [],
+		"node": vis["node"], "label_node": vis["label_node"],
+		"paid_cost": float(item.get("paid_cost", 0.0)),
+		"progress": float(item.get("progress", 0.0)),
+		"active": bool(item.get("active", true)),
+	}
+	for raw in item.get("water_cells", []):
+		var cell := _load_cell(raw)
+		if occupied.has(cell):
+			var canal: Dictionary = occupied[cell]
+			canal["dock"] = dock
+			var cnode: Node3D = canal.get("node")
+			if is_instance_valid(cnode):
+				cnode.hide()
+			dock["water_cells"].append(cell)
+	for raw in item.get("bank_cells", []):
+		dock["bank_cells"].append(_load_cell(raw))
+	var bank_record := {"id": "river_dock", "label": "码头", "origin": origin, "node": vis["node"], "dock": dock}
+	for cell in dock["bank_cells"]:
+		occupied[cell] = bank_record
+	if item.has("construction_remaining"):
+		dock["active"] = false
+		dock["construction_id"] = String(item.get("construction_id", "river_dock"))
+		dock["construction_remaining"] = float(item["construction_remaining"])
+		dock["construction_stage"] = String(item.get("construction_stage", ""))
+		ConstructionArt.start(dock["node"], "river_dock", 2)
+		_update_site(dock)
 
 
 func _rotate_market_trend() -> void:
@@ -3008,11 +3517,7 @@ func _enter_era(idx: int, show_popup: bool) -> void:
 					msg = "【弘治中兴 · 务本崇俭】\n江南水患，朝廷命织古褐麻布赈济灾户，另备玄色虎豹曳撒供校阅。请兼顾农桑与岁造。"
 				2:
 					msg = "【张居正考成法 · 大典御用】\n内府拨金线 15 份。解锁第 4 阶「金线」与「2级花楼提花坊（双人协同）」，质量门槛升至 80 分！善用民间华服高溢价赚银养匠，完成深紫御锦与一品织金朝服！"
-		_show_event_modal("时代更替 · " + String(era["name"]), msg, [{"label": "遵旨领命", "cb": func():
-			if era_film != null:
-				era_film.queue_free()
-				_finish_era_film()
-		}], COL_GOLD, era_meta)
+		_show_event_modal("时代更替 · " + String(era["name"]), msg, [{"label": "遵旨领命", "cb": func(): pass}], COL_GOLD, era_meta)
 		_record_history("时代更替 · " + String(era["name"]), msg, era_meta)
 		if play_film:
 			_end_camera_drag(true)
@@ -3864,6 +4369,7 @@ func _build_ui() -> void:
 	theme.set_stylebox("disabled", "Button", _style_box(Color("e6decb"), Color("cfc4ad"), 1, 5, 10, 5))
 	root.theme = theme
 	ui_layer.add_child(root)
+	root.resized.connect(_fit_drawer_scroll)
 
 	# ① 左上角 · 核心资源与人口栏
 	var res_panel := TextureRect.new()
@@ -3946,6 +4452,7 @@ func _build_ui() -> void:
 	free_build_btn.tooltip_text = "免费建造所有建筑，跳过时代和升级前置条件。"
 	free_build_btn.toggle_mode = true
 	free_build_btn.focus_mode = Control.FOCUS_NONE
+	free_build_btn.add_theme_font_size_override("font_size", 17)
 	free_build_btn.toggled.connect(_set_free_build)
 	root.add_child(free_build_btn)
 	free_build_btn.set_anchors_preset(Control.PRESET_TOP_RIGHT)
@@ -3960,23 +4467,23 @@ func _build_ui() -> void:
 	drawer_slide = Control.new()
 	root.add_child(drawer_slide)
 	drawer_slide.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	drawer_slide.offset_left = -392
+	drawer_slide.offset_left = -DRAWER_WIDTH
 	drawer_slide.offset_right = 0
 	drawer_slide.offset_top = 228
 	drawer_slide.offset_bottom = 272
 	drawer_slide.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var drawer_wrap := VBoxContainer.new()
 	drawer_wrap.position = Vector2(46, 0)
-	drawer_wrap.size = Vector2(332, 0)
-	drawer_wrap.add_theme_constant_override("separation", 6)
+	drawer_wrap.size = Vector2(DRAWER_WRAP_WIDTH, 0)
+	drawer_wrap.add_theme_constant_override("separation", 8)
 	drawer_slide.add_child(drawer_wrap)
 
 	var drawer_bar := PanelContainer.new()
-	drawer_bar.add_theme_stylebox_override("panel", _style_box(COL_PAPER, COL_BORDER, 1, 7, 6, 5, true))
+	drawer_bar.add_theme_stylebox_override("panel", _style_box(COL_PAPER, COL_BORDER, 1, 7, 8, 6, true))
 	drawer_wrap.add_child(drawer_bar)
 
 	var d_tabs := HBoxContainer.new()
-	d_tabs.add_theme_constant_override("separation", 5)
+	d_tabs.add_theme_constant_override("separation", 6)
 	drawer_bar.add_child(d_tabs)
 
 	for pair in [["warehouse", "仓市"], ["finance", "财政"], ["queue", "排产"], ["civilian", "民单"], ["workers", "匠人"], ["goals", "时代"]]:
@@ -3985,10 +4492,11 @@ func _build_ui() -> void:
 		tb.text = String(pair[1])
 		tb.focus_mode = Control.FOCUS_NONE
 		tb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		tb.add_theme_font_size_override("font_size", 12)
-		tb.add_theme_stylebox_override("normal", _style_box(COL_PAPER_DEEP, COL_BORDER, 1, 5, 4, 4))
-		tb.add_theme_stylebox_override("hover", _style_box(COL_TEAL_LIGHT, COL_TEAL, 1, 5, 4, 4))
-		tb.add_theme_stylebox_override("pressed", _style_box(COL_TEAL, COL_TEAL, 1, 5, 4, 4))
+		tb.custom_minimum_size.y = 42
+		tb.add_theme_font_size_override("font_size", DRAWER_TAB_FONT_SIZE)
+		tb.add_theme_stylebox_override("normal", _style_box(COL_PAPER_DEEP, COL_BORDER, 1, 5, 6, 6))
+		tb.add_theme_stylebox_override("hover", _style_box(COL_TEAL_LIGHT, COL_TEAL, 1, 5, 6, 6))
+		tb.add_theme_stylebox_override("pressed", _style_box(COL_TEAL, COL_TEAL, 1, 5, 6, 6))
 		tb.pressed.connect(func() -> void:
 			active_drawer_tab = tid
 			drawer_open = true
@@ -3998,14 +4506,14 @@ func _build_ui() -> void:
 		drawer_tab_btns[tid] = tb
 
 	drawer_toggle_btn = Button.new()
-	drawer_toggle_btn.size = Vector2(36, 40)
+	drawer_toggle_btn.size = Vector2(40, 46)
 	drawer_toggle_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	drawer_toggle_btn.draw.connect(_draw_drawer_arrow)
 	drawer_toggle_btn.add_theme_stylebox_override("normal", _style_box(COL_PAPER, COL_BORDER, 1, 7, 0, 0, true))
 	drawer_toggle_btn.focus_mode = Control.FOCUS_NONE
-	drawer_toggle_btn.add_theme_font_size_override("font_size", 12)
-	drawer_toggle_btn.add_theme_stylebox_override("normal", _style_box(COL_PAPER_DEEP, COL_BORDER, 1, 5, 4, 4))
-	drawer_toggle_btn.add_theme_stylebox_override("hover", _style_box(COL_TEAL_LIGHT, COL_TEAL, 1, 5, 4, 4))
+	drawer_toggle_btn.add_theme_font_size_override("font_size", DRAWER_TAB_FONT_SIZE)
+	drawer_toggle_btn.add_theme_stylebox_override("normal", _style_box(COL_PAPER_DEEP, COL_BORDER, 1, 5, 6, 6))
+	drawer_toggle_btn.add_theme_stylebox_override("hover", _style_box(COL_TEAL_LIGHT, COL_TEAL, 1, 5, 6, 6))
 	drawer_toggle_btn.pressed.connect(func() -> void:
 		drawer_open = not drawer_open
 		_refresh_drawer_tabs()
@@ -4013,46 +4521,55 @@ func _build_ui() -> void:
 	drawer_slide.add_child(drawer_toggle_btn)
 
 	drawer_body_panel = PanelContainer.new()
-	drawer_body_panel.add_theme_stylebox_override("panel", _style_box(COL_PAPER, COL_BORDER, 1, 8, 12, 10, true))
+	drawer_body_panel.add_theme_stylebox_override("panel", _style_box(COL_PAPER, COL_BORDER, 1, 8, 16, 14, true))
 	drawer_wrap.add_child(drawer_body_panel)
 
+	drawer_scroll = ScrollContainer.new()
+	drawer_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	drawer_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	drawer_body_panel.add_child(drawer_scroll)
+
 	drawer_stack = VBoxContainer.new()
-	drawer_body_panel.add_child(drawer_stack)
+	drawer_stack.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	drawer_stack.minimum_size_changed.connect(_fit_drawer_scroll)
+	drawer_scroll.add_child(drawer_stack)
 
 	# --- 抽屉页 1：仓市（粮食明细 + 五维可视化库房 + 应急采买） ---
 	tab_warehouse = VBoxContainer.new()
-	tab_warehouse.add_theme_constant_override("separation", 8)
+	tab_warehouse.add_theme_constant_override("separation", 10)
 	drawer_stack.add_child(tab_warehouse)
 
 	grain_detail_lbl = Label.new()
 	grain_detail_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	grain_detail_lbl.add_theme_font_size_override("font_size", 12)
+	grain_detail_lbl.add_theme_font_size_override("font_size", DRAWER_BODY_FONT_SIZE)
+	grain_detail_lbl.add_theme_constant_override("line_spacing", 3)
 	grain_detail_lbl.add_theme_color_override("font_color", COL_INK_MUTED)
 	tab_warehouse.add_child(grain_detail_lbl)
 
 	var inv_head := HBoxContainer.new()
-	inv_head.add_theme_constant_override("separation", 6)
+	inv_head.add_theme_constant_override("separation", 8)
 	tab_warehouse.add_child(inv_head)
 
 	var inv_title := Label.new()
 	inv_title.text = "细分库房"
 	inv_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	inv_title.add_theme_font_override("font", font_serif)
-	inv_title.add_theme_font_size_override("font_size", 14)
+	inv_title.add_theme_font_size_override("font_size", DRAWER_TITLE_FONT_SIZE)
 	inv_head.add_child(inv_title)
 
 	var full_wh_btn := Button.new()
 	full_wh_btn.text = "库房全览 [I]"
 	full_wh_btn.focus_mode = Control.FOCUS_NONE
-	full_wh_btn.add_theme_font_size_override("font_size", 11)
+	full_wh_btn.custom_minimum_size.y = 34
+	full_wh_btn.add_theme_font_size_override("font_size", 16)
 	full_wh_btn.add_theme_color_override("font_color", COL_IVORY)
-	full_wh_btn.add_theme_stylebox_override("normal", _style_box(COL_TEAL, Color("163933"), 1, 4, 7, 2))
-	full_wh_btn.add_theme_stylebox_override("hover", _style_box(COL_TEAL_LIGHT, Color("163933"), 1, 4, 7, 2))
+	full_wh_btn.add_theme_stylebox_override("normal", _style_box(COL_TEAL, Color("163933"), 1, 4, 10, 4))
+	full_wh_btn.add_theme_stylebox_override("hover", _style_box(COL_TEAL_LIGHT, Color("163933"), 1, 4, 10, 4))
 	full_wh_btn.pressed.connect(func() -> void: _open_warehouse_modal("all"))
 	inv_head.add_child(full_wh_btn)
 
 	var sub_row := HBoxContainer.new()
-	sub_row.add_theme_constant_override("separation", 4)
+	sub_row.add_theme_constant_override("separation", 6)
 	tab_warehouse.add_child(sub_row)
 	for sp in [["raw", "原料"], ["fabrics", "布匹"], ["ornaments", "补饰"]]:
 		var sid := String(sp[0])
@@ -4060,7 +4577,8 @@ func _build_ui() -> void:
 		sb.text = String(sp[1])
 		sb.focus_mode = Control.FOCUS_NONE
 		sb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		sb.add_theme_font_size_override("font_size", 12)
+		sb.custom_minimum_size.y = 38
+		sb.add_theme_font_size_override("font_size", DRAWER_BUTTON_FONT_SIZE)
 		sb.pressed.connect(func() -> void:
 			warehouse_subtab = sid
 			_refresh_all_ui()
@@ -4070,72 +4588,79 @@ func _build_ui() -> void:
 
 	inv_grid = GridContainer.new()
 	inv_grid.columns = 2
-	inv_grid.add_theme_constant_override("h_separation", 6)
-	inv_grid.add_theme_constant_override("v_separation", 5)
+	inv_grid.add_theme_constant_override("h_separation", 8)
+	inv_grid.add_theme_constant_override("v_separation", 7)
 	tab_warehouse.add_child(inv_grid)
 
 	inv_visual_box = VBoxContainer.new()
-	inv_visual_box.add_theme_constant_override("separation", 5)
+	inv_visual_box.add_theme_constant_override("separation", 7)
 	tab_warehouse.add_child(inv_visual_box)
 
 	var mkt_title := Label.new()
 	mkt_title.text = "市集应急采买"
 	mkt_title.add_theme_font_override("font", font_serif)
-	mkt_title.add_theme_font_size_override("font_size", 14)
+	mkt_title.add_theme_font_size_override("font_size", DRAWER_TITLE_FONT_SIZE)
 	tab_warehouse.add_child(mkt_title)
 
 	var m_grid := GridContainer.new()
 	m_grid.columns = 2
-	m_grid.add_theme_constant_override("h_separation", 6)
-	m_grid.add_theme_constant_override("v_separation", 5)
+	m_grid.add_theme_constant_override("h_separation", 8)
+	m_grid.add_theme_constant_override("v_separation", 7)
 	tab_warehouse.add_child(m_grid)
 
 	market_grain_btn = Button.new()
 	market_grain_btn.focus_mode = Control.FOCUS_NONE
+	market_grain_btn.custom_minimum_size.y = 38
+	market_grain_btn.add_theme_font_size_override("font_size", DRAWER_BUTTON_FONT_SIZE)
 	market_grain_btn.pressed.connect(_market_buy.bind("grain",2))
 	m_grid.add_child(market_grain_btn)
 	for res_key in ["cotton","plant_dye","silkworm","gold_thread","raw_silk","ramie"]:
 		var mb := Button.new()
 		mb.focus_mode = Control.FOCUS_NONE
+		mb.custom_minimum_size.y = 38
+		mb.add_theme_font_size_override("font_size", DRAWER_BUTTON_FONT_SIZE)
 		mb.pressed.connect(_market_buy.bind(res_key, 1 if res_key == "gold_thread" else 2))
 		m_grid.add_child(mb)
 		market_buttons[res_key] = mb
 
 	# --- 侧栏页：民单（时令风尚 + 考成赏罚 + 限时多阶层批次） ---
 	tab_civilian = VBoxContainer.new()
-	tab_civilian.add_theme_constant_override("separation", 6)
+	tab_civilian.add_theme_constant_override("separation", 10)
 	drawer_stack.add_child(tab_civilian)
 
 	var civ_tip := Label.new()
 	civ_tip.text = "定样排产即接单，也可点击城内绸缎市集接单。"
 	civ_tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	civ_tip.add_theme_font_size_override("font_size", 12)
+	civ_tip.add_theme_font_size_override("font_size", DRAWER_BODY_FONT_SIZE)
+	civ_tip.add_theme_constant_override("line_spacing", 3)
 	civ_tip.add_theme_color_override("font_color", COL_INK_MUTED)
 	tab_civilian.add_child(civ_tip)
 
 	civilian_box = VBoxContainer.new()
-	civilian_box.add_theme_constant_override("separation", 6)
+	civilian_box.add_theme_constant_override("separation", 8)
 	tab_civilian.add_child(civilian_box)
 
 	# --- 侧栏页 6：时代（目标 / 能力 / 历史事件） ---
 	tab_goals = VBoxContainer.new()
-	tab_goals.add_theme_constant_override("separation", 8)
+	tab_goals.add_theme_constant_override("separation", 10)
 	drawer_stack.add_child(tab_goals)
 
 	var g_title := Label.new()
 	g_title.text = "本幕时代目标（每成 1 项可免费点亮能力）"
 	g_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	g_title.add_theme_font_size_override("font_size", 12)
+	g_title.add_theme_font_size_override("font_size", DRAWER_BODY_FONT_SIZE)
+	g_title.add_theme_constant_override("line_spacing", 3)
 	g_title.add_theme_color_override("font_color", COL_INK_MUTED)
 	tab_goals.add_child(g_title)
 
 	goal_lbl = Label.new()
 	goal_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	goal_lbl.add_theme_font_size_override("font_size", 13)
+	goal_lbl.add_theme_font_size_override("font_size", 18)
+	goal_lbl.add_theme_constant_override("line_spacing", 4)
 	tab_goals.add_child(goal_lbl)
 
 	ability_box = HBoxContainer.new()
-	ability_box.add_theme_constant_override("separation", 6)
+	ability_box.add_theme_constant_override("separation", 8)
 	tab_goals.add_child(ability_box)
 
 	build_paper = _build_art("txtui", Rect2(166, 291, 2164, 1080))
@@ -4442,9 +4967,9 @@ func _refresh_inventory() -> void:
 
 func _draw_drawer_arrow() -> void:
 	var center := drawer_toggle_btn.size * 0.5
-	var dx := 6.0 if drawer_open else -6.0
+	var dx := 7.0 if drawer_open else -7.0
 	drawer_toggle_btn.draw_colored_polygon(PackedVector2Array([
-		center + Vector2(-dx, -9), center + Vector2(dx, 0), center + Vector2(-dx, 9)
+		center + Vector2(-dx, -11), center + Vector2(dx, 0), center + Vector2(-dx, 11)
 	]), COL_IVORY if drawer_toggle_btn.is_pressed() else COL_TEAL)
 
 
@@ -4456,16 +4981,27 @@ func _refresh_drawer_tabs() -> void:
 		if drawer_motion != null and drawer_motion.is_valid():
 			drawer_motion.kill()
 		drawer_motion = create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-		drawer_motion.tween_property(drawer_slide, "offset_left", -392.0 if drawer_open else -42.0, 0.22)
+		drawer_motion.tween_property(drawer_slide, "offset_left", -DRAWER_WIDTH if drawer_open else -42.0, 0.22)
 	tab_warehouse.visible = active_drawer_tab == "warehouse"
+	tab_civilian.visible = active_drawer_tab == "civilian"
 	tab_goals.visible = active_drawer_tab == "goals"
 	for tid in drawer_tab_btns:
 		var tb: Button = drawer_tab_btns[tid]
 		var on := drawer_open and active_drawer_tab == String(tid)
-		tb.add_theme_stylebox_override("normal", _style_box(COL_TEAL if on else COL_PAPER_DEEP, COL_TEAL if on else COL_BORDER, 1, 5, 4, 4))
+		tb.add_theme_stylebox_override("normal", _style_box(COL_TEAL if on else COL_PAPER_DEEP, COL_TEAL if on else COL_BORDER, 1, 5, 6, 6))
 		tb.add_theme_color_override("font_color", COL_IVORY if on else COL_INK)
 	if bureau != null:
 		bureau.refresh_tabs()
+	_fit_drawer_scroll()
+
+
+func _fit_drawer_scroll() -> void:
+	if drawer_scroll == null or drawer_stack == null or drawer_slide == null or hud_root == null:
+		return
+	var max_body := maxf(220.0, hud_root.size.y - drawer_slide.offset_top - 112.0)
+	var target := minf(drawer_stack.get_combined_minimum_size().y, max_body)
+	if not is_equal_approx(drawer_scroll.custom_minimum_size.y, target):
+		drawer_scroll.custom_minimum_size.y = target
 
 
 func _set_free_build(enabled: bool) -> void:
@@ -4607,6 +5143,12 @@ func _set_build_open(opened: bool) -> void:
 			active_build_cat = lesson_build_cat
 	demolish_tab_btn.disabled = prologue != null and opened
 	build_window.visible = opened
+	if opened and bool(Settings.get_value("build_scroll_anim")):
+		build_window.modulate.a = 0.0
+		var open_tween := create_tween()
+		open_tween.tween_property(build_window, "modulate:a", 1.0, 0.22)
+	else:
+		build_window.modulate.a = 1.0
 	_show_left_launchers(not opened)
 	demolish_mode = false
 	build_turn = 0
@@ -4617,6 +5159,7 @@ func _set_build_open(opened: bool) -> void:
 		hover_model_root.hide()
 	_refresh_all_ui()
 	_refresh_hover(true)
+	_apply_ui_settings()
 
 
 func _building_thumbnail(bid: String) -> Texture2D:
@@ -4842,17 +5385,17 @@ func _make_market_ui(root: Control) -> void:
 	header.add_child(close)
 	var tip := Label.new()
 	tip.text = "定样排产即接单，未接普通客帖到期免罚。"
-	tip.add_theme_font_size_override("font_size", 15)
+	tip.add_theme_font_size_override("font_size", DRAWER_BODY_FONT_SIZE)
 	tip.add_theme_color_override("font_color", COL_INK_MUTED)
 	column.add_child(tip)
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	column.add_child(scroll)
-	civilian_box = VBoxContainer.new()
-	civilian_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	civilian_box.add_theme_constant_override("separation", 8)
-	scroll.add_child(civilian_box)
+	market_civilian_box = VBoxContainer.new()
+	market_civilian_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	market_civilian_box.add_theme_constant_override("separation", 8)
+	scroll.add_child(market_civilian_box)
 
 
 func _open_market_orders() -> void:
@@ -4865,33 +5408,40 @@ func _open_market_orders() -> void:
 
 # Keep buttons alive between mouse down and mouse up while timers advance.
 func _refresh_civilian_buttons() -> void:
-	if civilian_box.get_child_count() == 0:
+	_sync_civilian_box(civilian_box)
+	if market_civilian_box != null:
+		_sync_civilian_box(market_civilian_box)
+
+
+func _sync_civilian_box(box: VBoxContainer) -> void:
+	if box.get_child_count() == 0:
 		var panel := PanelContainer.new()
-		panel.add_theme_stylebox_override("panel", _style_box(Color("efe5cc"), COL_GOLD, 1, 6, 8, 5))
+		panel.add_theme_stylebox_override("panel", _style_box(Color("efe5cc"), COL_GOLD, 1, 6, 10, 8))
 		var label := Label.new()
 		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		label.add_theme_font_size_override("font_size", 15)
+		label.add_theme_font_size_override("font_size", DRAWER_BODY_FONT_SIZE)
+		label.add_theme_constant_override("line_spacing", 3)
 		label.add_theme_color_override("font_color", COL_INK)
 		panel.add_child(label)
-		civilian_box.add_child(panel)
+		box.add_child(panel)
 	var trend := CivilianMarketEngine.get_trend(active_trend_id)
-	var info := civilian_box.get_child(0).get_child(0) as Label
+	var info := box.get_child(0).get_child(0) as Label
 	info.text = "【风尚】%s\n%s\n【考成】%s" % [trend.name, trend.desc, _exam_buff_desc()]
-	while civilian_box.get_child_count() > civilian_orders.size() + 1:
-		var last := civilian_box.get_child(-1)
-		civilian_box.remove_child(last)
+	while box.get_child_count() > civilian_orders.size() + 1:
+		var last := box.get_child(-1)
+		box.remove_child(last)
 		last.queue_free()
 	for i in range(civilian_orders.size()):
-		if civilian_box.get_child_count() == i + 1:
+		if box.get_child_count() == i + 1:
 			var button := Button.new()
 			button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 			button.focus_mode = Control.FOCUS_NONE
-			button.add_theme_font_size_override("font_size", 16)
-			button.custom_minimum_size.y = 60
+			button.add_theme_font_size_override("font_size", 18)
+			button.custom_minimum_size.y = 82
 			button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			button.pressed.connect(_open_civilian_desk.bind(i))
-			civilian_box.add_child(button)
-		var cb := civilian_box.get_child(i + 1) as Button
+			box.add_child(button)
+		var cb := box.get_child(i + 1) as Button
 		var ord := civilian_orders[i]
 		var rem_sec := maxi(0, ceili(ord.remaining))
 		var urgent := bool(ord.get("urgent", false))
@@ -4902,7 +5452,7 @@ func _refresh_civilian_buttons() -> void:
 		var warning := urgent or (rem_sec <= 25 and not job.is_empty())
 		if warning != cb.has_theme_stylebox_override("normal"):
 			if warning:
-				cb.add_theme_stylebox_override("normal", _style_box(Color("f7e4dd"), COL_CINNABAR, 1, 6, 8, 5))
+				cb.add_theme_stylebox_override("normal", _style_box(Color("f7e4dd"), COL_CINNABAR, 1, 6, 10, 8))
 				cb.add_theme_color_override("font_color", COL_CINNABAR)
 			else:
 				cb.remove_theme_stylebox_override("normal")
@@ -5240,6 +5790,8 @@ func _refresh_all_ui() -> void:
 		var ab_btn := Button.new()
 		ab_btn.focus_mode = Control.FOCUS_NONE
 		ab_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		ab_btn.custom_minimum_size.y = 42
+		ab_btn.add_theme_font_size_override("font_size", DRAWER_BUTTON_FONT_SIZE)
 		var is_on := unlocked_abilities.has(aid)
 		ab_btn.text = ("✓ " if is_on else "★ ") + String(ab["label"])
 		ab_btn.tooltip_text = String(ab["desc"])
@@ -5250,6 +5802,7 @@ func _refresh_all_ui() -> void:
 			_refresh_all_ui()
 		)
 		ability_box.add_child(ab_btn)
+	_fit_drawer_scroll()
 
 
 func _toast(msg: String, col: Color = COL_INK) -> void:
@@ -5518,7 +6071,7 @@ func _refresh_warehouse_drawer_visual() -> void:
 			"raw": sb.text = "原料"
 			"fabrics": sb.text = "布匹(%d)" % fab_total
 			"ornaments": sb.text = "补饰(%d)" % orn_total
-		sb.add_theme_stylebox_override("normal", _style_box(COL_TEAL if on else COL_PAPER_DEEP, COL_TEAL if on else COL_BORDER, 1, 4, 6, 3))
+		sb.add_theme_stylebox_override("normal", _style_box(COL_TEAL if on else COL_PAPER_DEEP, COL_TEAL if on else COL_BORDER, 1, 4, 8, 5))
 		sb.add_theme_color_override("font_color", COL_IVORY if on else COL_INK)
 
 	_clear_children(inv_grid)
@@ -5535,12 +6088,12 @@ func _refresh_warehouse_drawer_visual() -> void:
 			var qty := int(inv.get(k, 0))
 			var pill := PanelContainer.new()
 			pill.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			pill.add_theme_stylebox_override("panel", _style_box(COL_PAPER_DEEP if qty > 0 else Color("ede7da"), COL_GOLD if qty > 0 else Color("cfc2a8"), 1, 5, 5, 4))
+			pill.add_theme_stylebox_override("panel", _style_box(COL_PAPER_DEEP if qty > 0 else Color("ede7da"), COL_GOLD if qty > 0 else Color("cfc2a8"), 1, 5, 8, 6))
 			var row := HBoxContainer.new()
-			row.add_theme_constant_override("separation", 6)
+			row.add_theme_constant_override("separation", 8)
 			pill.add_child(row)
 			var ic := TextureRect.new()
-			ic.custom_minimum_size = Vector2(24, 24)
+			ic.custom_minimum_size = Vector2(30, 30)
 			ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 			ic.texture = _get_costume_tex("warehouse_icons/%s.png" % k)
@@ -5549,7 +6102,7 @@ func _refresh_warehouse_drawer_visual() -> void:
 			var pl := Label.new()
 			pl.text = "%s  %d" % [String(RES_NAMES[k]), qty]
 			pl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			pl.add_theme_font_size_override("font_size", 12)
+			pl.add_theme_font_size_override("font_size", DRAWER_BODY_FONT_SIZE)
 			pl.add_theme_color_override("font_color", COL_INK if qty > 0 else COL_INK_MUTED)
 			row.add_child(pl)
 			inv_grid.add_child(pill)
@@ -5566,11 +6119,11 @@ func _refresh_warehouse_drawer_visual() -> void:
 				break
 			var spec: Dictionary = FabricSpec.normalize(rec["spec"])
 			var card := PanelContainer.new()
-			card.add_theme_stylebox_override("panel", _style_box(COL_PAPER_DEEP, COL_GOLD, 1, 5, 6, 4))
+			card.add_theme_stylebox_override("panel", _style_box(COL_PAPER_DEEP, COL_GOLD, 1, 5, 8, 6))
 			var row := HBoxContainer.new()
-			row.add_theme_constant_override("separation", 7)
+			row.add_theme_constant_override("separation", 8)
 			card.add_child(row)
-			var sw := _make_mini_fabric_swatch(spec, Vector2(36, 26))
+			var sw := _make_mini_fabric_swatch(spec, Vector2(44, 32))
 			row.add_child(sw)
 			var lbl := Label.new()
 			lbl.text = "%s·%s·%s" % [
@@ -5583,12 +6136,12 @@ func _refresh_warehouse_drawer_visual() -> void:
 			if String(spec["embroidery"]) != "none":
 				lbl.text += "·绣"
 			lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			lbl.add_theme_font_size_override("font_size", 12)
+			lbl.add_theme_font_size_override("font_size", 16)
 			lbl.add_theme_color_override("font_color", COL_INK)
 			row.add_child(lbl)
 			var ql := Label.new()
 			ql.text = "×%d" % qty
-			ql.add_theme_font_size_override("font_size", 13)
+			ql.add_theme_font_size_override("font_size", DRAWER_BODY_FONT_SIZE)
 			ql.add_theme_color_override("font_color", COL_CINNABAR)
 			row.add_child(ql)
 			card.tooltip_text = FabricSpec.format_tags(spec)
@@ -5597,14 +6150,16 @@ func _refresh_warehouse_drawer_visual() -> void:
 		if shown == 0:
 			var emp := Label.new()
 			emp.text = "暂无在库布匹，请开动织作坊或染坊。"
-			emp.add_theme_font_size_override("font_size", 12)
+			emp.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			emp.add_theme_font_size_override("font_size", DRAWER_BODY_FONT_SIZE)
 			emp.add_theme_color_override("font_color", COL_INK_MUTED)
 			inv_visual_box.add_child(emp)
 		elif fabric_stock.size() > 5:
 			var more := Button.new()
 			more.text = "查看全部 %d 种细分布匹 →" % fabric_stock.size()
 			more.focus_mode = Control.FOCUS_NONE
-			more.add_theme_font_size_override("font_size", 11)
+			more.custom_minimum_size.y = 38
+			more.add_theme_font_size_override("font_size", 16)
 			more.pressed.connect(func() -> void: _open_warehouse_modal("fabrics"))
 			inv_visual_box.add_child(more)
 
@@ -5615,12 +6170,12 @@ func _refresh_warehouse_drawer_visual() -> void:
 			var k := String(pair[0])
 			var qty := int(inv.get(k, 0))
 			var card := PanelContainer.new()
-			card.add_theme_stylebox_override("panel", _style_box(COL_PAPER_DEEP, COL_GOLD if qty > 0 else Color("cfc2a8"), 1, 5, 6, 4))
+			card.add_theme_stylebox_override("panel", _style_box(COL_PAPER_DEEP, COL_GOLD if qty > 0 else Color("cfc2a8"), 1, 5, 8, 6))
 			var row := HBoxContainer.new()
 			row.add_theme_constant_override("separation", 8)
 			card.add_child(row)
 			var tr := TextureRect.new()
-			tr.custom_minimum_size = Vector2(28, 28)
+			tr.custom_minimum_size = Vector2(36, 36)
 			tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 			tr.texture = _get_costume_tex(String(pair[2]))
@@ -5629,18 +6184,19 @@ func _refresh_warehouse_drawer_visual() -> void:
 			var lbl := Label.new()
 			lbl.text = String(pair[1])
 			lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			lbl.add_theme_font_size_override("font_size", 12)
+			lbl.add_theme_font_size_override("font_size", DRAWER_BODY_FONT_SIZE)
 			lbl.add_theme_color_override("font_color", COL_INK)
 			row.add_child(lbl)
 			var ql := Label.new()
 			ql.text = "%d 枚" % qty
-			ql.add_theme_font_size_override("font_size", 12)
+			ql.add_theme_font_size_override("font_size", DRAWER_BODY_FONT_SIZE)
 			ql.add_theme_color_override("font_color", COL_CINNABAR if qty > 0 else COL_INK_MUTED)
 			row.add_child(ql)
 			inv_visual_box.add_child(card)
 		var gbtn := Button.new()
 		gbtn.text = "已交付成品衣柜：%d 件（点此全览）" % garment_stock.size()
 		gbtn.focus_mode = Control.FOCUS_NONE
-		gbtn.add_theme_font_size_override("font_size", 11)
+		gbtn.custom_minimum_size.y = 38
+		gbtn.add_theme_font_size_override("font_size", 16)
 		gbtn.pressed.connect(func() -> void: _open_warehouse_modal("garments"))
 		inv_visual_box.add_child(gbtn)

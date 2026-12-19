@@ -1,0 +1,654 @@
+{
+	"meta": {
+		"artisans": 5,
+		"court_exam": 72,
+		"demo_id": "demo_yongle",
+		"description": "田磨织绣初备，库银与粮草尚足，适合展示开局经营、排产与民单。",
+		"era_index": 0,
+		"era_name": "第一幕 · 永乐盛世 · 礼乐初定",
+		"era_short": "永乐",
+		"grain": 62,
+		"label": "demo_yongle",
+		"season": "冬",
+		"season_count": 4,
+		"silver": 260,
+		"slot": "demo_yongle",
+		"timestamp": "2026-12-19 11:07:35",
+		"title": "永乐 · 初掌织造局",
+		"unix": 1797649655,
+		"year": 1412
+	},
+	"schema": 1,
+	"state": {
+		"active_trend_id": "jiangnan_poetry",
+		"artisan_capacity": 7,
+		"artisans": 5,
+		"assigned_artisans": 0,
+		"base_quality": 64.0,
+		"batch_serial": 0,
+		"buildings": [
+			{
+				"active": true,
+				"bridge": false,
+				"id": "warehouse",
+				"origin": [
+					6,
+					1
+				],
+				"paid_cost": 0.0,
+				"progress": 0.0,
+				"turn": 0
+			},
+			{
+				"active": true,
+				"bridge": false,
+				"id": "grain_field",
+				"origin": [
+					1,
+					5
+				],
+				"paid_cost": 0.0,
+				"progress": 0.15,
+				"turn": 0
+			},
+			{
+				"active": true,
+				"bridge": false,
+				"id": "grain_field",
+				"origin": [
+					2,
+					5
+				],
+				"paid_cost": 0.0,
+				"progress": 0.15,
+				"turn": 0
+			},
+			{
+				"active": true,
+				"bridge": false,
+				"id": "mill",
+				"origin": [
+					3,
+					5
+				],
+				"paid_cost": 0.0,
+				"progress": 0.18,
+				"turn": 0
+			},
+			{
+				"active": true,
+				"bridge": false,
+				"id": "residence",
+				"origin": [
+					5,
+					5
+				],
+				"paid_cost": 0.0,
+				"progress": 0.0,
+				"turn": 0
+			},
+			{
+				"active": true,
+				"bridge": false,
+				"id": "loom",
+				"origin": [
+					5,
+					3
+				],
+				"paid_cost": 0.0,
+				"progress": 0.15,
+				"turn": 0
+			},
+			{
+				"active": true,
+				"bridge": false,
+				"id": "embroidery_tailor",
+				"origin": [
+					6,
+					3
+				],
+				"paid_cost": 0.0,
+				"progress": 0.15,
+				"turn": 0
+			},
+			{
+				"active": true,
+				"bridge": false,
+				"id": "silk_market",
+				"origin": [
+					6,
+					4
+				],
+				"paid_cost": 0.0,
+				"progress": 0.0,
+				"turn": 0
+			},
+			{
+				"active": true,
+				"bridge": false,
+				"id": "ramie_field",
+				"origin": [
+					1,
+					6
+				],
+				"paid_cost": 0.0,
+				"progress": 0.15,
+				"turn": 0
+			},
+			{
+				"active": true,
+				"bridge": false,
+				"id": "plain_canal",
+				"origin": [
+					7,
+					5
+				],
+				"paid_cost": 0.0,
+				"progress": 0.0,
+				"turn": 0
+			},
+			{
+				"active": true,
+				"bridge": false,
+				"id": "plain_canal",
+				"origin": [
+					7,
+					6
+				],
+				"paid_cost": 0.0,
+				"progress": 0.0,
+				"turn": 0
+			},
+			{
+				"active": true,
+				"bridge": false,
+				"id": "plain_canal",
+				"origin": [
+					7,
+					7
+				],
+				"paid_cost": 0.0,
+				"progress": 0.0,
+				"turn": 0
+			},
+			{
+				"active": true,
+				"bridge": false,
+				"id": "road",
+				"origin": [
+					2,
+					6
+				],
+				"paid_cost": 0.0,
+				"progress": 0.0,
+				"turn": 0
+			},
+			{
+				"active": true,
+				"bridge": false,
+				"id": "road",
+				"origin": [
+					3,
+					6
+				],
+				"paid_cost": 0.0,
+				"progress": 0.0,
+				"turn": 0
+			},
+			{
+				"active": true,
+				"bridge": false,
+				"id": "road",
+				"origin": [
+					4,
+					6
+				],
+				"paid_cost": 0.0,
+				"progress": 0.0,
+				"turn": 0
+			},
+			{
+				"active": true,
+				"bridge": false,
+				"id": "road",
+				"origin": [
+					4,
+					5
+				],
+				"paid_cost": 0.0,
+				"progress": 0.0,
+				"turn": 0
+			}
+		],
+		"bureau_history": [
+			{
+				"banner": "era_yongle.png",
+				"body": "重开织造局，田、磨、织、绣四坊初备，静候岁造官单。",
+				"subtitle": "永乐七年 · 1409",
+				"tier": "演示卷宗",
+				"title": "永乐 · 松汀开织"
+			},
+			{
+				"banner": "era_yongle.png",
+				"body": "受命督理松汀官营织造局，旧局只余三名匠人。",
+				"subtitle": "永乐七年 · 1409",
+				"tier": "开局纪事",
+				"title": "永乐七年 · 初掌织造"
+			}
+		],
+		"cam_pitch": 0.78,
+		"cam_target": {
+			"__type": "Vector3",
+			"v": [
+				0.0,
+				1.12000000476837,
+				0.0
+			]
+		},
+		"cam_yaw": 0.785398163397448,
+		"cam_zoom": 16.5,
+		"civilian_orders": [
+			{
+				"audience": [
+					{
+						"count": 8,
+						"group": "scholar"
+					},
+					{
+						"count": 5,
+						"group": "lady"
+					}
+				],
+				"clarity": "poetic",
+				"customer_rank": "commoner",
+				"desc": "「湖上秋烟生暮紫，半江松色入轻衫。」众友只留此一联，任掌柜依诗意裁布定色。",
+				"duration": 100.0,
+				"era_min": 0,
+				"kind": "civilian",
+				"order_seed": 73,
+				"penalty_silver": 12.0,
+				"pref_dye": "deep_purple",
+				"pref_fabric": "colored_cloth",
+				"pref_form": "scholar_dao_robe",
+				"pref_pattern": "cloud",
+				"pref_trim": "green",
+				"remaining": 99.7034893333333,
+				"title": "秦淮诗社 · 暮紫秋烟"
+			},
+			{
+				"audience": [
+					{
+						"count": 6,
+						"group": "scholar"
+					}
+				],
+				"clarity": "clear",
+				"customer_rank": "commoner",
+				"desc": "士人加冠礼用道袍，偏爱草木彩布与蓼蓝官青，端方儒雅。",
+				"duration": 100.0,
+				"era_min": 0,
+				"kind": "civilian",
+				"order_seed": 80,
+				"penalty_silver": 10.0,
+				"pref_dye": "blue",
+				"pref_fabric": "colored_cloth",
+				"pref_form": "scholar_dao_robe",
+				"pref_pattern": "cloud",
+				"pref_trim": "black",
+				"remaining": 99.7034893333333,
+				"title": "国子监生员 · 冠礼道袍"
+			},
+			{
+				"audience": [
+					{
+						"count": 8,
+						"group": "farmer"
+					}
+				],
+				"clarity": "clear",
+				"customer_rank": "commoner",
+				"desc": "春耕下地，袖口得收得住。来件茶褐色的粗布短衣，沾了泥也不显眼。",
+				"duration": 90.0,
+				"era_min": 0,
+				"kind": "civilian",
+				"order_seed": 306,
+				"penalty_silver": 8.0,
+				"pref_dye": "brown",
+				"pref_fabric": "plain_cloth",
+				"pref_form": "farmer_duanhe",
+				"pref_pattern": "plain",
+				"pref_trim": "black",
+				"remaining": 89.85,
+				"title": "农户张伯 · 春耕短褐"
+			},
+			{
+				"audience": [
+					{
+						"count": 6,
+						"group": "merchant"
+					}
+				],
+				"clarity": "clear",
+				"customer_rank": "commoner",
+				"desc": "新铺开张，想穿件沉稳的青色直身。有些光泽，别太招摇。",
+				"duration": 100.0,
+				"era_min": 0,
+				"kind": "civilian",
+				"order_seed": 313,
+				"penalty_silver": 12.0,
+				"pref_dye": "blue",
+				"pref_fabric": "colored_cloth",
+				"pref_form": "merchant_zhishen",
+				"pref_pattern": "plain",
+				"pref_trim": "brown",
+				"remaining": 99.85,
+				"title": "绸庄东家 · 开市迎客"
+			}
+		],
+		"civilian_overdue_count": 0,
+		"civilian_sold_count": 0,
+		"conscript_seasons": 0,
+		"conscripted_artisans": 0,
+		"consecutive_famine_seasons": 0,
+		"court_done": false,
+		"court_exam": 72.0,
+		"court_fabric_done": false,
+		"court_fabric_order": {
+			"batch_qty": 12,
+			"desc": "【官府布料敕令】按「材质→织法→提花→染色→绣花」织造：丝 · 绢 · 四合如意云 · 青 · 无，品质 ≥ 65！",
+			"exam_gain": 8.0,
+			"id": "court_fabric_yongle",
+			"kind": "court",
+			"order_type": "fabric",
+			"payout": 45.0,
+			"quality_min": 65.0,
+			"req_fabric_spec": {
+				"dye": "blue",
+				"embroidery": "none",
+				"jacquard": "cloud",
+				"material": "silk",
+				"weave": "juan"
+			},
+			"title": "永乐岁造 · 官青云纹丝绢"
+		},
+		"court_failed": false,
+		"court_order": {
+			"batch_qty": 12,
+			"desc": "【官府成衣敕令】布料：丝·绢·四合如意云·绯·无；版型：长袍·文武圆领补服；配孔雀补，品质 ≥ 70！",
+			"duration": 270.0,
+			"exam_gain": 15.0,
+			"fail_conscript": false,
+			"fail_debuff_seasons": 1,
+			"fail_exam": 20.0,
+			"fail_silver": 25.0,
+			"fail_title": "【礼部申饬 · 永乐岁造误期】",
+			"id": "court_yongle",
+			"kind": "court",
+			"order_type": "garment",
+			"payout": 95.0,
+			"quality_min": 70.0,
+			"req_badge": "civil",
+			"req_dye": "crimson",
+			"req_fabric_spec": {
+				"dye": "crimson",
+				"embroidery": "none",
+				"jacquard": "cloud",
+				"material": "silk",
+				"weave": "juan"
+			},
+			"req_fabrics": [
+				"robe_fabric",
+				"gold_brocade"
+			],
+			"req_form": "civil_round_collar",
+			"req_form_category": "robe",
+			"req_gold": false,
+			"title": "永乐朝会 · 三品文官绯红孔雀圆领补服"
+		},
+		"court_remaining": 269.703489333333,
+		"court_urgent_played": false,
+		"crafted_gallery": [],
+		"current_phase": 2,
+		"docks": [],
+		"economy": {
+			"demand": {},
+			"entries": {},
+			"era_stats": [
+				{
+					"audit_note": "待交单",
+					"best_quality": 0,
+					"cancelled": 0,
+					"civilian_sold": 0,
+					"court_delivered": 0,
+					"delivered": 0,
+					"luxury_sold": 0,
+					"profit": 0,
+					"quality_sum": 0,
+					"revenue": 0,
+					"thrift": 0,
+					"waste": 0
+				},
+				{
+					"audit_note": "待交单",
+					"best_quality": 0,
+					"cancelled": 0,
+					"civilian_sold": 0,
+					"court_delivered": 0,
+					"delivered": 0,
+					"luxury_sold": 0,
+					"profit": 0,
+					"quality_sum": 0,
+					"revenue": 0,
+					"thrift": 0,
+					"waste": 0
+				},
+				{
+					"audit_note": "待交单",
+					"best_quality": 0,
+					"cancelled": 0,
+					"civilian_sold": 0,
+					"court_delivered": 0,
+					"delivered": 0,
+					"luxury_sold": 0,
+					"profit": 0,
+					"quality_sum": 0,
+					"revenue": 0,
+					"thrift": 0,
+					"waste": 0
+				}
+			],
+			"orders": [],
+			"pressure": {},
+			"previous": {},
+			"supply": {}
+		},
+		"era_desertions": 0,
+		"era_elapsed": 72.15,
+		"era_flags": {},
+		"era_goals_done": {
+			"y1": true,
+			"y2": true
+		},
+		"era_index": 0,
+		"fabric_stock": [
+			{
+				"qty": 2,
+				"quality": 65,
+				"spec": {
+					"dye": "plain",
+					"embroidery": "none",
+					"jacquard": "none",
+					"material": "cotton",
+					"weave": "juan"
+				},
+				"tier": "plain_cloth"
+			},
+			{
+				"qty": 1,
+				"quality": 65,
+				"spec": {
+					"dye": "blue",
+					"embroidery": "none",
+					"jacquard": "cloud",
+					"material": "cotton",
+					"weave": "juan"
+				},
+				"tier": "plain_cloth"
+			}
+		],
+		"flood_time": 0.0,
+		"free_build": false,
+		"funded_phase": 2,
+		"game_over": false,
+		"garment_stock": [],
+		"grain": 62.0,
+		"grain_status": "abundant",
+		"hongzhi_flood_choice": "",
+		"hongzhi_refugee_triggered": false,
+		"interlude_date": 0.0,
+		"inv": {
+			"badge": 0,
+			"colored_cloth": 1,
+			"cotton": 4,
+			"gold_badge": 0,
+			"gold_brocade": 0,
+			"gold_thread": 0,
+			"plain_cloth": 3,
+			"plant_dye": 2,
+			"ramie": 3,
+			"raw_grain": 8,
+			"raw_silk": 0,
+			"robe_fabric": 0,
+			"silkworm": 0
+		},
+		"market_penalty_seasons": 0,
+		"masters": {
+			"chronicles": [
+				"永乐设局，顾兰娘、柳青禾、陈大有、周承裕四位名匠入册听用。"
+			],
+			"last_era_processed": 0,
+			"masters": [
+				{
+					"apprentice_progress": 0,
+					"apprentice_resident_id": "",
+					"chief_post": "",
+					"fallback_name": "顾兰娘",
+					"field_exp": 0,
+					"generation": 1,
+					"id": "master_embroidery",
+					"lineage": [
+						"顾兰娘"
+					],
+					"preferred_post": "embroidery_chief",
+					"resident_id": "weaver_1",
+					"retire_era": 2,
+					"skill_level": 1,
+					"specialty": "embroidery",
+					"specialty_label": "提高刺绣品质",
+					"successor_title": "姑苏新秀绣娘",
+					"title": "苏州绣娘"
+				},
+				{
+					"apprentice_progress": 0,
+					"apprentice_resident_id": "",
+					"chief_post": "",
+					"fallback_name": "柳青禾",
+					"field_exp": 0,
+					"generation": 1,
+					"id": "master_weaving",
+					"lineage": [
+						"柳青禾"
+					],
+					"preferred_post": "weaving_chief",
+					"resident_id": "weaver_0",
+					"retire_era": 1,
+					"skill_level": 1,
+					"specialty": "weaving",
+					"specialty_label": "降低高级丝料损耗",
+					"successor_title": "传艺织机匠",
+					"title": "织机名手"
+				},
+				{
+					"apprentice_progress": 0,
+					"apprentice_resident_id": "",
+					"chief_post": "",
+					"fallback_name": "陈大有",
+					"field_exp": 0,
+					"generation": 1,
+					"id": "master_dyeing",
+					"lineage": [
+						"陈大有"
+					],
+					"preferred_post": "dyeing_chief",
+					"resident_id": "farmer_1",
+					"retire_era": 1,
+					"skill_level": 1,
+					"specialty": "dyeing",
+					"specialty_label": "提升特殊染色成功率",
+					"successor_title": "传艺草木染师",
+					"title": "染坊师傅"
+				},
+				{
+					"apprentice_progress": 0,
+					"apprentice_resident_id": "",
+					"chief_post": "",
+					"fallback_name": "周承裕",
+					"field_exp": 0,
+					"generation": 1,
+					"id": "master_commerce",
+					"lineage": [
+						"周承裕"
+					],
+					"preferred_post": "commerce_chief",
+					"resident_id": "merchant_0",
+					"retire_era": 2,
+					"skill_level": 1,
+					"specialty": "commerce",
+					"specialty_label": "提高民间订单收益",
+					"successor_title": "新任绸缎行掌柜",
+					"title": "绸商行东"
+				}
+			],
+			"retired_masters": []
+		},
+		"order_fail_debuff_seasons": 0,
+		"production_queue": [],
+		"resource_month_opening": [
+			80,
+			30,
+			3,
+			65
+		],
+		"resource_month_timer": 0.296510666666668,
+		"season_count": 4,
+		"season_name": "冬",
+		"season_timer": 6.15,
+		"silver": 260.0,
+		"staff_first": [
+			-99,
+			-99
+		],
+		"street": {
+			"court_count": 0,
+			"current": {},
+			"elapsed": 0.683333333333334,
+			"expires": 0,
+			"fever": 0,
+			"stage": 2,
+			"tribute_awarded": false
+		},
+		"strike_debuff_seasons": 0,
+		"time_speed": 1.0,
+		"top_down": false,
+		"total_desertions": 0,
+		"trend_seasons_left": 1,
+		"triggered_events": {},
+		"unlocked_abilities": {
+			"baifu_flow": true
+		},
+		"version": 1,
+		"wanli_funded": false,
+		"wanli_luxury_sold": 0,
+		"year": 1412
+	}
+}

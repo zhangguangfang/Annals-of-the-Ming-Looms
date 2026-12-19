@@ -10,13 +10,15 @@ config_version=5
 
 [application]
 
-config/name="大明织造录 r1版本"
-run/main_scene="res://scenes/Grid9x9Demo.tscn"
+config/name="大明织造录 R1 独立试玩版"
+run/main_scene="res://scenes/TitleScreen.tscn"
 config/features=PackedStringArray("4.7", "Forward Plus")
 
 [autoload]
 
 AppConfig="*res://scripts/autoload/AppConfig.gd"
+Settings="*res://scripts/autoload/Settings.gd"
+SaveManager="*res://scripts/autoload/SaveManager.gd"
 
 [display]
 

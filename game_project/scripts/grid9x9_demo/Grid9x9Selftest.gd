@@ -155,7 +155,8 @@ func _run_tests() -> void:
 		var pages: Array = desk.get("_pages")
 		_assert_true(pages[tab].visible and pages.filter(func(page): return page.visible).size() == 1, "工序 %d 单页显示" % tab)
 
-	var source := preload("res://scripts/grid9x9_demo/Grid9x9Demo.gd")
+	# 等项目的 Settings 等自动加载节点就绪，再取场景脚本。
+	var source = demo.get_script()
 	for order in source.CIVILIAN_TEMPLATES:
 		desk.call("open_for_order", order, {}, 75.0, int(order["era_min"]))
 		var ev: Dictionary = desk.call("_evaluate")

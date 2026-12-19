@@ -57,7 +57,7 @@ func select(index: int) -> void:
 func _process(_delta: float) -> void:
 	var blocked: bool = game.prologue != null or game._modal_blocking() or game.street.following
 	var rec: Dictionary = game.occupied.get(game.hover_cell, {})
-	var next: Label3D = null if blocked or mode != 0 else rec.get("label_node")
+	var next: Label3D = null if blocked or mode != 0 or not bool(Settings.get_value("show_building_names")) else rec.get("label_node")
 	if is_instance_valid(hover_label) and hover_label != next:
 		hover_label.hide()
 	hover_label = next
@@ -182,7 +182,8 @@ func _draw() -> void:
 				if id in game.IRRIGATED_BUILDINGS:
 					var wet: bool = game._has_water_bonus(cell)
 					if wet: beneficiaries += 1
-					_tag(pos, "受益" if wet else "未接水", JADE if wet else RED)
+					if bool(Settings.get_value("show_water_bonus")):
+						_tag(pos, "受益" if wet else "未接水", JADE if wet else RED)
 			3:
 				var need := int(spec.get("workers",0))
 				if id == "residence":

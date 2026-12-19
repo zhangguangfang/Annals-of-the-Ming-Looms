@@ -64,7 +64,7 @@ var supplies := {"raw_silk": 1, "badge": 1}
 var tutorial_jobs: Array[Dictionary] = []
 var _panel_for_step := -1
 
-func start(host) -> void:
+func start(host, skip_first := false) -> void:
 	game = host
 	game.build_hint.hide()
 	game.hud_root.add_child(panel)
@@ -134,6 +134,8 @@ func start(host) -> void:
 		bar.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		outline.add_child(bar)
 		bars.append(bar)
+	if skip_first:
+		step = 1
 	_show_step()
 
 func _build_notes(row: VBoxContainer) -> void:
@@ -368,7 +370,7 @@ func finish() -> void:
 	panel.queue_free()
 	outline.queue_free()
 	game.prologue = null
-	game.build_hint.visible = not game.build_window.visible
+	game.build_hint.visible = not game.build_window.visible and bool(Settings.get_value("show_hint_panel"))
 	game._reset_camera()
 	if step >= 7:
 		game.active_build_cat = "weaving"
