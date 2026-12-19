@@ -130,6 +130,7 @@ func run() -> void:
 	game.artisan_capacity = 5
 	for item in [[2, "grain_field"], [3, "mill"], [4, "loom"], [5, "embroidery_tailor"]]:
 		game._build_at(Vector2i(item[0], 3), item[1])
+	game._process_construction(game._year_seconds())
 	bureau.summarize()
 	check(bureau.progress.text.contains("缺"), "进度条优先提示停工/缺匠作坊")
 	game.drawer_tab_btns["workers"].pressed.emit()
@@ -402,8 +403,7 @@ func run() -> void:
 	check(game._current_year() == 1537 and game.era_title_lbl.text == "嘉靖" and press_starts(game.modal_host, "谨守服制"), "飞鱼服之辨发生在嘉靖十六年")
 	game._process(0.1)
 	check(game.era_index == 2 and game._current_year() == 1573, "嘉靖抉择后才进入万历")
-	game.sound.day_player.stop()
-	game.sound.night_player.stop()
+	game.sound.stop_all()
 	await create_timer(0.3).timeout
 	game.queue_free()
 	await process_frame

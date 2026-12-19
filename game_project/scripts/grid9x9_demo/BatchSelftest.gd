@@ -57,6 +57,7 @@ func _run() -> void:
 	game.modal_host.hide()
 	game.paused = false
 	_check(game._build_at(Vector2i(2, 2), "loom") and game._build_at(Vector2i(3, 2), "embroidery_tailor"), "建造织作坊和裁绣成衣坊")
+	game._process_construction(game._year_seconds())
 	var blue: Dictionary = game.court_fabric_order.req_fabric_spec
 	var red: Dictionary = game.court_order.req_fabric_spec
 	game._add_fabric_stock(blue, 3)
@@ -108,6 +109,7 @@ func _run() -> void:
 		_check(game.civilian_sold_count == 1 and game.civilian_orders[0].urgent, "插入急单不误删其他客帖")
 	game._enter_era(2, false)
 	_check(game._upgrade_to_jacquard(Vector2i(2, 2)), "万历提花坊就绪")
+	game._process_construction(game._year_seconds())
 	_check(_submit(true) and _submit(false), "万历御锦与织金金补可补购排产")
 	for i in 150:
 		game._process_production(1.0)
@@ -132,4 +134,8 @@ func _run() -> void:
 	game._process_production(80.0)
 	game._process_court_timer(80.0)
 	_check(game.court_failed and not game.court_done and game.production_queue.is_empty(), "过期停产且不发放货款")
+	game.sound.stop_all()
+	await create_timer(0.3).timeout
+	game.queue_free()
+	await process_frame
 	quit(1 if failed else 0)

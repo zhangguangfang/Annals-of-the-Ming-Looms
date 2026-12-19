@@ -61,7 +61,9 @@ func prepare() -> void:
 		game._build_at(Vector2i(x,6),"plain_canal")
 	for y in [3,4,5,7,8]:
 		game._build_at(Vector2i(4,y),"road")
+	game._process_construction(game._year_seconds())
 	game._build_at(Vector2i(4,6),"bridge")
+	game._process_construction(game._year_seconds())
 	street.refresh()
 	check(street.stage == 1,"作坊开业")
 	var order := {"kind":"civilian","title":"江南书生 · 诗会","desc":"深紫云纹道袍","pref_form":"scholar_dao_robe","pref_dye":"deep_purple","pref_fabric":"colored_cloth","pref_trim":"green","pref_pattern":"cloud","audience":[{"group":"scholar","count":5}],"remaining":110.0}
@@ -142,6 +144,7 @@ func _run() -> void:
 	await snap("12_plaque_wide")
 	game._build_at(Vector2i(1,2),"market_stalls")
 	game._build_at(Vector2i(6,3),"market_stalls")
+	game._process_construction(game._year_seconds())
 	street.court_count = 2
 	game.civilian_sold_count = 4
 	street.refresh()
@@ -156,4 +159,8 @@ func _run() -> void:
 	game.cam_zoom = 4.2
 	game._update_camera()
 	await snap("14_night_market")
+	game.sound.stop_all()
+	await create_timer(0.3).timeout
+	game.queue_free()
+	await process_frame
 	quit(1 if failed else 0)

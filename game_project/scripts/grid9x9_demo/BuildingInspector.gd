@@ -201,9 +201,10 @@ func refresh() -> void:
 		close()
 		return
 	var rec: Dictionary = game.occupied[cell]
+	rec = rec.get("dock", rec)
 	action.visible = not action.text.is_empty() and not rec.has("construction_remaining")
 	if rec.has("construction_remaining"):
-		status.text = "施工中 · 还需 %d 秒" % ceili(rec.construction_remaining)
+		status.text = "施工中 · %s　%d%%\n工期一年 · 余 %d 秒（常速）" % [rec.construction_stage, floori(100.0 * (1.0 - rec.construction_remaining / game._year_seconds())), ceili(rec.construction_remaining)]
 		return
 	var spec: Dictionary = game.building_specs_by_id.get(bid, {})
 	var lines := PackedStringArray()

@@ -1,31 +1,34 @@
 extends Node
 
-## 松汀音景：白天以 Valley 铺底，入夜渐换 Cloudrise；界面与经营事件使用短音效。
+## 三朝各用一支主题曲，入夜降低乐声，渐入虫鸣与水声。
 ## 全部音频为仓库内已授权素材，缺文件时静默降级，不影响玩法与自测。
 
 const DAY_STREAM := "res://assets/audio/Valley.ogg"
-const NIGHT_STREAM := "res://assets/audio/Cloudrise.ogg"
+const NIGHT_STREAM := "res://assets/audio/foley/night.ogg"
+const ERA_MUSIC := ["res://assets/audio/eras/yongle.ogg", "res://assets/audio/eras/hongzhi.ogg", "res://assets/audio/eras/wanli.ogg"]
+const FADE_SECONDS := 2.4
+const Interactions := preload("res://scripts/grid9x9_demo/InteractionAudio.gd")
 const SFX_STREAMS := {
-	"open": "res://assets/audio/Unfold.ogg",
-	"confirm": "res://assets/audio/Answer.ogg",
-	"build": "res://assets/audio/Raise.ogg",
 	"settle": "res://assets/audio/Settle.ogg",
 	"deliver": "res://assets/audio/Raise.ogg",
-	"reject": "res://assets/audio/Answer.ogg",
 }
-const DAY_DB := -17.0
-const NIGHT_DB := -16.0
-const SILENT_DB := -60.0
+const DAY_DB := -10.0
+const NIGHT_DB := -14.0
+const SILENT_DB := -80.0
 const SFX_DB := -7.0
 
 var game
 var day_player: AudioStreamPlayer
 var night_player: AudioStreamPlayer
+var previous_music: AudioStreamPlayer
+var music_era := -1
+var fade := 1.0
 var sfx_players := {}
 var night := 0.0
 var muted := false
 var streams_loaded := 0
 var last_sfx := ""
+var _last_sfx_frame := -1
 
 
 func _ready() -> void:
@@ -34,17 +37,20 @@ func _ready() -> void:
 
 func setup(host) -> void:
 	game = host
-	day_player = _make_player("DayAmbience", DAY_STREAM, true)
-	night_player = _make_player("NightAmbience", NIGHT_STREAM, true)
-	if day_player.stream != null:
-		day_player.play()
+	previous_music = _make_player("PreviousMusic", "", true)
+	day_player = _make_player("EraMusic", "", true)
+	night_player = _make_player("NightAmbience", NIGHT_STREAM if ResourceLoader.exists(NIGHT_STREAM) else "res://assets/audio/Cloudrise.ogg", true)
+	set_era(game.era_index)
 	if night_player.stream != null:
 		night_player.play()
-	for key in SFX_STREAMS:
-		var path := String(SFX_STREAMS[key])
+	for key in Interactions.CLIPS + SFX_STREAMS.keys():
+		var path := String(SFX_STREAMS.get(key, "res://assets/audio/foley/%s.wav" % key))
 		var p := _make_player("Sfx_" + key, path, false)
 		if p.stream != null:
 			sfx_players[key] = p
+	for button in game.find_children("*", "BaseButton", true, false):
+		_watch_button(button)
+	get_tree().node_added.connect(_watch_button)
 	recompute_night(0.0)
 
 
@@ -53,7 +59,7 @@ func _make_player(node_name: String, path: String, looped: bool) -> AudioStreamP
 	player.name = node_name
 	player.bus = "Master"
 	var stream: AudioStream = null
-	if ResourceLoader.exists(path):
+	if not path.is_empty() and ResourceLoader.exists(path):
 		stream = load(path) as AudioStream
 	if stream != null:
 		streams_loaded += 1
@@ -66,7 +72,33 @@ func _make_player(node_name: String, path: String, looped: bool) -> AudioStreamP
 	return player
 
 
+func set_era(index: int) -> void:
+	if index == music_era or day_player == null:
+		return
+	var path: String = ERA_MUSIC[index]
+	var music := load(path if ResourceLoader.exists(path) else DAY_STREAM) as AudioStreamOggVorbis
+	if music == null:
+		return
+	music.loop = true
+	if day_player.playing:
+		previous_music.stop()
+		var swap := previous_music
+		previous_music = day_player
+		day_player = swap
+		fade = 0.0
+	music_era = index
+	day_player.stream = music
+	day_player.volume_db = SILENT_DB
+	day_player.play()
+	_apply_mix()
+
+
 func recompute_night(delta: float) -> void:
+	if fade < 1.0:
+		fade = minf(1.0, fade + delta / FADE_SECONDS)
+		if fade >= 1.0:
+			previous_music.stop()
+			previous_music.stream = null
 	var target := 0.0
 	if game != null and game.street != null and game.street.scenery != null:
 		target = clampf(float(game.street.scenery.night), 0.0, 1.0)
@@ -77,16 +109,24 @@ func recompute_night(delta: float) -> void:
 func _apply_mix() -> void:
 	if day_player == null or night_player == null:
 		return
-	if muted:
-		day_player.volume_db = SILENT_DB
-		night_player.volume_db = SILENT_DB
-		return
-	day_player.volume_db = lerpf(DAY_DB, SILENT_DB, smoothstep(0.0, 1.0, night))
-	night_player.volume_db = lerpf(SILENT_DB, NIGHT_DB, smoothstep(0.0, 1.0, night))
+	var dusk := smoothstep(0.0, 1.0, night)
+	var music_gain := db_to_linear(DAY_DB - 7.0 * dusk)
+	day_player.volume_linear = 0.0 if muted else music_gain * sin(fade * PI * 0.5)
+	previous_music.volume_linear = 0.0 if muted else music_gain * cos(fade * PI * 0.5)
+	night_player.volume_linear = 0.0 if muted else db_to_linear(NIGHT_DB) * dusk
+
+
+func stop_all() -> void:
+	for player in get_children():
+		if player is AudioStreamPlayer:
+			player.stop()
 
 
 func set_muted(value: bool) -> void:
 	muted = value
+	if muted:
+		for p: AudioStreamPlayer in sfx_players.values():
+			p.stop()
 	_apply_mix()
 
 
@@ -95,15 +135,38 @@ func toggle_mute() -> bool:
 	return muted
 
 
+func _watch_button(node: Node) -> void:
+	if node is BaseButton and game.is_ancestor_of(node):
+		var handler := _on_button_pressed.bind(node)
+		if not node.pressed.is_connected(handler):
+			node.pressed.connect(handler)
+
+
+func _on_button_pressed(button: BaseButton) -> void:
+	if not muted and not button.disabled:
+		_play_ui.call_deferred(Interactions.button(button, game), Engine.get_process_frames())
+
+
+func _play_ui(key: String, frame: int) -> void:
+	# 先让业务回调发声，避免翻账、交付、施工等操作叠加通用点击音。
+	if _last_sfx_frame < frame:
+		play(key)
+
+
+func play_building(bid: String) -> bool:
+	return play(Interactions.building(bid))
+
+
 func play(key: String, pitch: float = 1.0) -> bool:
-	last_sfx = key
-	if muted:
-		return false
-	if not sfx_players.has(key):
+	if muted or not sfx_players.has(key):
 		return false
 	var p: AudioStreamPlayer = sfx_players[key]
 	if p.stream == null:
 		return false
+	if _last_sfx_frame == Engine.get_process_frames() and last_sfx == key and p.playing:
+		return true
+	last_sfx = key
+	_last_sfx_frame = Engine.get_process_frames()
 	p.pitch_scale = clampf(pitch, 0.5, 2.0)
 	p.volume_db = SFX_DB
 	p.play()

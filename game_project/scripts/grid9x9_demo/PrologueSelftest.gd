@@ -51,6 +51,10 @@ func run() -> void:
 	for i in 5:
 		var pixel: Vector2 = demo.camera.unproject_position(demo._cell_to_world(lesson.site))
 		demo._handle_world_click(pixel, false)
+		if i >= 2:
+			demo._process(1.0)
+			check(lesson.action.disabled and lesson.step == i and demo.court_remaining == clock, "施工演示暂停教学与计时")
+			demo._process(1.5)
 		check(lesson.step == i + 1, "点选金框 %d" % i)
 		check(not lesson.banner.visible and lesson.note_page == lesson.step, "实操后收起画卷并翻至本节札记")
 	check(demo.silver == 9 and demo.grain == 33 and demo.artisan_capacity == 5, "建造支出、磨粮、入籍席位")
@@ -130,8 +134,7 @@ func run() -> void:
 	check(demo.build_hint.visible, "跳过序章后恢复操作提示")
 	check(demo.prologue == null and demo.silver == 80 and demo.grain == 30 and demo.artisans == 3, "跳过保留原始开局")
 	# 第二次开局立即跳过，等待音频线程回收刚启动的昼夜音轨。
-	demo.sound.day_player.stop()
-	demo.sound.night_player.stop()
+	demo.sound.stop_all()
 	await create_timer(0.3).timeout
 	demo.queue_free()
 	await process_frame

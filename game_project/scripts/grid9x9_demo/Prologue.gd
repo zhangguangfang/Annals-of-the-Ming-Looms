@@ -10,7 +10,7 @@ const FINAL_STEP := 12
 const WORDS := [
 	"永乐七年，江南松汀。朝廷营建北京，江南的丝船也一艘艘往北去。你奉命重开织造局，进门却听不见一声机杼。\n老掌柜捧来公文。「三日后礼部验样，局里只剩三名匠人。大人，请随我去织造署看看。」",
 	"库银八十两，口粮三十份。你问织机在哪儿，掌柜却推窗指向荒田。\n「人吃饱了，梭子才跑得动。先拨十两银，派一人下田。点金框，或另挑块空地。」",
-	"谷穗沉甸甸的，灶上却还冷着。掌柜捻开一粒谷子，吹掉掌心的糠。\n「原粮得磨过才能下锅。拨十八两，请一人照看水力磨坊。咱们这就磨第一斗。」",
+	"谷穗沉甸甸的，灶上却还冷着。掌柜捻开一粒谷子，吹掉掌心的糠。\n「原粮得磨过才能下锅。拨十八两建水力磨坊。一年工期，咱们快看一遍。落成后请一人来磨第一斗。」",
 	"饭香飘出院墙，门外来了两户问工的人家。田里一人，磨坊一人，余下一人还要看织机。\n「拨十八两，起一座匠户四合院。屋子先留好，等季末发过粮，再迎新人。」",
 	"掌柜从箱底取出一把旧梭，梭柄磨得发亮。「当年松汀的绢，隔着一层还读得出字。」\n拨二十五两，请最后一名匠人重开织作坊。礼部预拨了试样用的生丝，今日就能上机。",
 	"经线已经穿好。掌柜抖开官样，窗下浮出一朵朵如意云。\n「丝作料，织成绢，提云纹，染绯色，布面不加绣。请在布样上选『绯』，再交样。」",
@@ -194,18 +194,42 @@ func _show_step() -> void:
 		bar.scale = Vector3(side + 0.26, 0.18, 0.46)
 	game._refresh_hover(true)
 
+# 序章压缩演示一整年的工程，阅读与营建都不消耗正式敕令时限。
+const DEMO_YEAR := 2.5
+var site_time := 0.0
+
+func advance_site(delta: float) -> void:
+	if site_time <= 0.0:
+		return
+	var elapsed := minf(site_time, delta)
+	site_time -= elapsed
+	game._process_construction(elapsed * game._year_seconds() / DEMO_YEAR)
+	if site_time > 0.0:
+		return
+	if step == 2:
+		game._produce_cycle("grain_field", false)
+		game._produce_cycle("mill", false)
+	action.disabled = false
+	game._refresh_all_ui()
+	step += 1
+	_show_step()
+
+
 func click(cell: Vector2i) -> void:
+	if site_time > 0.0:
+		return
 	if step == 0:
 		if not cell in game.OFFICE_CELLS:
 			return
 	elif step <= 4:
 		if not game._build_at(cell, BUILDS[step - 1]):
 			return
-		if step == 2:
-			game._produce_cycle("grain_field", false)
-			game._produce_cycle("mill", false)
-		if step == 3:
-			game._process_construction(game.HOUSE_CONSTRUCTION_SECONDS)
+		if game.occupied[cell].has("construction_remaining"):
+			site_time = DEMO_YEAR
+			action.disabled = true
+			action.text = "营建一年 · 加速演示"
+			outline.hide()
+			return
 		game._refresh_all_ui()
 	else:
 		return
@@ -334,6 +358,7 @@ func submitted(result: Dictionary) -> void:
 	_show_step()
 
 func finish() -> void:
+	advance_site(site_time)
 	if step >= 7:
 		game._record_history("序章 · 出师掌局", "老掌柜倾囊相授，首件孔雀圆领补服入库，受命接掌松汀织造局。")
 	_cleanup_tutorial_jobs()

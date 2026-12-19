@@ -9,9 +9,8 @@ const STORAGE_IDS := ["warehouse", "official_granary"]
 const START_WAREHOUSE_CELL := Vector2i(6, 1)
 const SONGTING_MEADOW := preload("res://scripts/grid9x9_demo/SongtingMeadow.gdshader")
 const NETWORKS := preload("res://scripts/grid9x9_demo/SongtingNetworks.gd")
-const HOUSE_CONSTRUCTION := preload("res://assets/songting/village_house_construction_1x1.glb")
-const HOUSE_CONSTRUCTION_IDS := ["village_house", "house_i", "house_l", "residence"]
-const HOUSE_CONSTRUCTION_SECONDS := 5.0
+const ConstructionArt := preload("res://scripts/grid9x9_demo/ConstructionArt.gd")
+const INSTANT_BUILDS := ["road", "grain_field", "wheat_field", "ramie_field", "mulberry_field"]
 
 const SONGTING_MODELS := {
 	"office": preload("res://assets/songting/yamen_2x2.glb"),
@@ -472,7 +471,7 @@ func _ready() -> void:
 	_build_9x9_terrain()
 	_place_weaving_office()
 	warehouse_scene = _load_warehouse_scene()
-	_register_building(START_WAREHOUSE_CELL, "warehouse", 0, 0.0)
+	_register_building(START_WAREHOUSE_CELL, "warehouse", 0, 0.0, true)
 	_create_hover_cursor()
 	_build_ui()
 	_add_residents()
@@ -651,12 +650,17 @@ func _refresh_network_tile(cell: Vector2i) -> void:
 	var root: Node3D = rec["node"]
 	if root.get_child_count() > 0:
 		var previous := root.get_child(0)
+		if rec.has("construction_remaining"):
+			root.get_node("ConstructionSite").restore()
 		root.remove_child(previous)
 		previous.queue_free()
 	var model := _instantiate_songting(scene, root, 1.0)
+	root.move_child(model, 0)
 	model.rotation.y = -layout.y * PI * 0.5
 	rec["network_layout"] = layout
 	rec["network_scene"] = scene
+	if rec.has("construction_remaining"):
+		_update_site(rec)
 
 
 func _refresh_networks(cells: Array[Vector2i]) -> void:
@@ -668,6 +672,7 @@ func _refresh_networks(cells: Array[Vector2i]) -> void:
 	for cell: Vector2i in affected.keys():
 		var rec: Dictionary = occupied.get(cell, {})
 		if rec.get("bridge", false) and NETWORKS.layout_at(occupied, cell, rec["id"]).x != NETWORKS.STRAIGHT:
+			_cancel_bridge_site(rec)
 			rec.erase("bridge")
 			for step: Vector2i in NETWORKS.DIRECTIONS:
 				affected[cell + step] = true
@@ -753,7 +758,7 @@ func _make_fallback_box(col: Color, size_xz: float = 4.6, height: float = 3.2) -
 	return root
 
 
-func _spawn_building_visual(cell: Vector2i, b_id: String, turn: int = 0, under_construction: bool = false) -> Dictionary:
+func _spawn_building_visual(cell: Vector2i, b_id: String, turn: int = 0) -> Dictionary:
 	var root := Node3D.new()
 	root.name = "B_%s_%d_%d" % [b_id, cell.x, cell.y]
 	var spec: Dictionary = building_specs_by_id[b_id]
@@ -764,11 +769,6 @@ func _spawn_building_visual(cell: Vector2i, b_id: String, turn: int = 0, under_c
 	buildings_root.add_child(root)
 	if NETWORKS.MODELS.has(b_id):
 		return {"node": root, "label_node": null}
-	if under_construction:
-		var site := _instantiate_songting(HOUSE_CONSTRUCTION, root)
-		var site_label := _attach_3d_label(root, "施工中", _model_label_height(site, root))
-		return {"node": root, "label_node": site_label}
-
 	var model := _add_building_model(b_id, root)
 	var label_h := 6.0
 	if SONGTING_MODELS.has(b_id) or b_id == "warehouse":
@@ -1060,6 +1060,7 @@ func _on_resident_card_gui_input(event: InputEvent) -> void:
 func _open_resident_editor(person: Resident) -> void:
 	if person == null or not is_instance_valid(resident_editor) or _modal_blocking():
 		return
+	sound.play("person")
 	editing_resident = person
 	hovered_resident = person
 	if resident_card:
@@ -1301,6 +1302,8 @@ func _process(delta: float) -> void:
 		if toast_timer <= 0.0 and toast_panel:
 			toast_panel.visible = false
 
+	if prologue and not paused and not reading and not _modal_blocking():
+		prologue.advance_site(delta)
 	if prologue or paused or game_over or desk_modal.visible or economy_panel.visible or reading:
 		return
 
@@ -1317,8 +1320,8 @@ func _process(delta: float) -> void:
 		resource_month_opening = _hud_resource_totals()
 	season_timer += dt
 
-	_process_construction(dt)
 	_process_production(dt)
+	_process_construction(dt)
 	era_elapsed += dt
 	_process_court_timer(dt)
 	_process_civilian_timers(dt)
@@ -1740,6 +1743,8 @@ func _can_place(cell: Vector2i, b_id: String) -> Dictionary:
 	if b_id == "bridge":
 		var rec: Dictionary = occupied.get(cell, {})
 		var kind := String(rec.get("id", ""))
+		if rec.has("construction_remaining"):
+			return {"ok": false, "reason": "请待河道竣工后架桥"}
 		if rec.has("dock"):
 			return {"ok": false, "reason": "码头占用的地块不能架桥"}
 		if not NETWORKS.is_canal(kind) or NETWORKS.layout_at(occupied, cell, kind).x != NETWORKS.STRAIGHT:
@@ -1749,6 +1754,8 @@ func _can_place(cell: Vector2i, b_id: String) -> Dictionary:
 		return {"ok": true, "reason": ""}
 	if b_id == "jacquard_loom":
 		if occupied.has(cell) and String(occupied[cell]["id"]) == "loom":
+			if occupied[cell].has("construction_remaining"):
+				return {"ok": false, "reason": "请待织作坊竣工后再升级"}
 			return {"ok": true, "reason": "", "turn": int(occupied[cell].get("turn", 0))}
 		if not free_build:
 			return {"ok": false, "reason": "请点击已建成的「织作坊」进行升级"}
@@ -1766,6 +1773,8 @@ func _dock_placement(cell: Vector2i) -> Dictionary:
 	var target: Dictionary = occupied.get(cell, {})
 	if not NETWORKS.is_canal(String(target.get("id", ""))):
 		return {"ok": false, "reason": "请点击已有河道来建造码头"}
+	if target.has("construction_remaining"):
+		return {"ok": false, "reason": "请待河道竣工后修筑码头"}
 	if target.get("bridge", false) or target.has("dock"):
 		return {"ok": false, "reason": "这格河道已有桥梁或码头"}
 
@@ -1779,7 +1788,7 @@ func _dock_placement(cell: Vector2i) -> Dictionary:
 			continue
 		for neighbor_cell: Vector2i in [cell + flow, cell - flow]:
 			var neighbor: Dictionary = occupied.get(neighbor_cell, {})
-			if not NETWORKS.is_canal(String(neighbor.get("id", ""))) or neighbor.get("bridge", false) or neighbor.has("dock"):
+			if not NETWORKS.is_canal(String(neighbor.get("id", ""))) or neighbor.get("bridge", false) or neighbor.has("dock") or neighbor.has("construction_remaining"):
 				continue
 			if (NETWORKS.canal_edges_at(occupied, neighbor_cell) & ~mask) != 0:
 				continue
@@ -1821,6 +1830,7 @@ func _on_cell_clicked(cell: Vector2i) -> void:
 			_upgrade_to_jacquard(cell)
 			return
 		inspector.inspect(cell)
+		sound.play_building(inspector.bid)
 		return
 	if build_window.visible:
 		_build_at(cell, selected_build_id)
@@ -1842,7 +1852,8 @@ func _build_at(cell: Vector2i, b_id: String) -> bool:
 	if b_id == "bridge":
 		occupied[cell]["bridge"] = true
 		_refresh_networks([cell])
-		_toast("建成【桥梁】。", COL_INK)
+		_start_construction(occupied[cell], "bridge")
+		_toast("【桥梁】动工，一年后通行。", COL_INK)
 		return true
 	if b_id == "jacquard_loom" and occupied.has(cell):
 		return _upgrade_to_jacquard(cell)
@@ -1855,26 +1866,26 @@ func _build_at(cell: Vector2i, b_id: String) -> bool:
 		return false
 
 	economy.post("营建升级", -cost)
-	var under_construction := b_id in HOUSE_CONSTRUCTION_IDS
+	var under_construction := b_id not in INSTANT_BUILDS
 	var turn := build_turn if _has_manual_build_direction(b_id) else 0
 	_register_building(cell, b_id, turn, cost)
-	var msg := ("【%s】开始施工。" if under_construction else "建成【%s】。") % String(spec["label"])
+	var msg := ("【%s】开始施工，一年后落成。" if under_construction else "建成【%s】。") % String(spec["label"])
 	if cost > 0.0:
 		msg += " 支出 %d 两。" % roundi(cost)
 	if req_workers > 0 and _recalc_assigned_artisans() < req_workers:
 		msg += "（空闲匠人不足，粮足扩编后自动上岗）"
 	_toast(msg, COL_INK)
-	sound.play("build")
+	if not under_construction:
+		sound.play_building(b_id)
 
 	_recalc_building_staffing()
 	_refresh_all_ui()
 	return true
 
 
-func _register_building(cell: Vector2i, b_id: String, turn: int, cost: float) -> void:
+func _register_building(cell: Vector2i, b_id: String, turn: int, cost: float, existing := false) -> void:
 	var spec: Dictionary = building_specs_by_id[b_id]
-	var under_construction := b_id in HOUSE_CONSTRUCTION_IDS
-	var vis := _spawn_building_visual(cell, b_id, turn, under_construction)
+	var vis := _spawn_building_visual(cell, b_id, turn)
 	var rec := {
 		"id": b_id, "label": String(spec["label"]), "origin": cell,
 		"turn": turn,
@@ -1883,12 +1894,12 @@ func _register_building(cell: Vector2i, b_id: String, turn: int, cost: float) ->
 		"node": vis["node"], "label_node": vis["label_node"],
 		"active": true,
 	}
-	if under_construction:
-		rec["construction_remaining"] = HOUSE_CONSTRUCTION_SECONDS
 	var cells := _footprint(cell, int(spec.get("width", 1)))
 	for tile in cells:
 		occupied[tile] = rec
 	_refresh_networks(cells)
+	if not existing and b_id not in INSTANT_BUILDS:
+		_start_construction(rec, b_id)
 
 
 func _place_river_dock(dock: Dictionary) -> void:
@@ -1904,7 +1915,9 @@ func _place_river_dock(dock: Dictionary) -> void:
 	for cell: Vector2i in dock["bank_cells"]:
 		occupied[cell] = bank_record
 	_refresh_networks(_footprint(dock["origin"], 2))
-	_toast("建成【码头】。", COL_INK)
+	dock["label_node"] = visual.label_node
+	_start_construction(dock, "river_dock")
+	_toast("【码头】开工，一年后落成。", COL_INK)
 
 
 func _remove_river_dock(dock: Dictionary) -> void:
@@ -1921,33 +1934,98 @@ func _remove_river_dock(dock: Dictionary) -> void:
 	_toast("已拆除【码头】，恢复原有河道。", COL_INK)
 
 
+func _year_seconds() -> float:
+	var era: Dictionary = ERAS[era_index]
+	return float(era.duration) / (era.year_end - era.year_start + 1)
+
+
+func _start_construction(rec: Dictionary, bid: String) -> void:
+	var spec: Dictionary = building_specs_by_id[bid]
+	rec.active = false
+	rec.construction_id = bid
+	rec.construction_remaining = _year_seconds()
+	if not is_instance_valid(rec.get("label_node")):
+		rec.label_node = _attach_3d_label(rec.node, "", 3.6)
+	ConstructionArt.start(rec.node, bid, int(spec.get("width", 1)))
+	_update_site(rec)
+	sound.play("build")
+
+
+func _update_site(rec: Dictionary) -> void:
+	var ratio := clampf(1.0 - float(rec.construction_remaining) / _year_seconds(), 0.0, 1.0)
+	ConstructionArt.progress(rec.node, ratio)
+	var stage := 0 if ratio < 0.25 else (1 if ratio < 0.65 else (2 if ratio < 0.96 else 3))
+	var names := ["奠基", "架梁", "覆瓦", "落架"]
+	var spec: Dictionary = building_specs_by_id[rec.construction_id]
+	if spec.cat == "networks":
+		names = ["夯基", "垒砌", "修整", "收工"]
+	rec.construction_stage = names[stage]
+	rec.label_node.text = "%s · %s %d%%" % [spec.label, names[stage], floori(ratio * 100)]
+	rec.label_node.modulate = Color("ffe6a9")
+
+
+func _clear_site(rec: Dictionary) -> void:
+	rec.erase("construction_remaining")
+	rec.erase("construction_stage")
+	rec.erase("construction_id")
+	rec.active = true
+	if NETWORKS.is_canal(rec.get("id", "")):
+		rec.label_node.queue_free()
+		rec.label_node = null
+
+
+func _cancel_bridge_site(rec: Dictionary) -> void:
+	if rec.has("construction_remaining"):
+		ConstructionArt.cancel(rec.node)
+		_clear_site(rec)
+
+
 func _process_construction(dt: float) -> void:
+	var completed := PackedStringArray()
+	var new_market := false
+	var networks: Array[Vector2i] = []
 	for cell: Vector2i in occupied:
-		var rec: Dictionary = occupied[cell]
-		if cell != rec["origin"] or not rec.has("construction_remaining"):
+		var tile: Dictionary = occupied[cell]
+		# 码头横跨岸地与原河道，四格共用同一工程。
+		var rec: Dictionary = tile.get("dock", tile)
+		if cell != rec.origin or not rec.has("construction_remaining"):
 			continue
-		rec["construction_remaining"] = float(rec["construction_remaining"]) - dt
-		if rec["construction_remaining"] > 0.0:
+		rec.construction_remaining -= dt
+		if rec.construction_remaining > 0.00001:
+			_update_site(rec)
 			continue
-		rec.erase("construction_remaining")
-		sound.play("build")
-		var site: Node3D = rec["node"]
-		site.hide()
-		site.queue_free()
-		var b_id := String(rec["id"])
-		var visual := _spawn_building_visual(cell, b_id, int(rec.get("turn", 0)))
-		rec["node"] = visual["node"]
-		rec["label_node"] = visual["label_node"]
-		if b_id == "residence":
+		var bid := String(rec.construction_id)
+		ConstructionArt.finish(rec.node)
+		_clear_site(rec)
+		var label := String(building_specs_by_id[bid].label)
+		if bid == "residence":
 			artisan_capacity += 2
-			_toast("建成【匠户四合院】！匠人席位 +2（余粮充盈时自动吸引良匠入籍）。", COL_TEAL)
-		else:
-			_toast("建成【%s】。" % String(rec["label"]), COL_INK)
+			label += "（匠席 +2）"
+		elif bid == "silk_market":
+			new_market = true
+		elif bid == "river_dock":
+			rec.label_node.text = label
+			rec.label_node.modulate = COL_IVORY
+		elif bid == "bridge":
+			networks.append(cell)
+		completed.append(label)
+	if completed.is_empty():
+		return
+	if not networks.is_empty():
+		_refresh_networks(networks)
+	_recalc_building_staffing()
+	if new_market:
+		_refresh_civilian_orders()
+	sound.play("complete")
+	_toast("落成 · " + "、".join(completed) if completed.size() <= 4 else "%d 处工程落成" % completed.size(), COL_TEAL)
 
 
 func _upgrade_to_jacquard(cell: Vector2i) -> bool:
 	if not occupied.has(cell) or String(occupied[cell]["id"]) != "loom":
 		_toast("请点击已建的织作坊进行花楼升级。", COL_CINNABAR)
+		return false
+	if occupied[cell].has("construction_remaining"):
+		_toast("请待织作坊竣工后再升级。", COL_CINNABAR)
 		return false
 	var spec: Dictionary = building_specs_by_id["jacquard_loom"]
 	if not _building_unlocked(spec):
@@ -1969,8 +2047,9 @@ func _upgrade_to_jacquard(cell: Vector2i) -> bool:
 	occupied[cell]["progress"] = 0.0
 	occupied[cell]["node"] = vis["node"]
 	occupied[cell]["label_node"] = vis["label_node"]
+	_start_construction(occupied[cell], "jacquard_loom")
 	_recalc_building_staffing()
-	_toast("升级【花楼提花坊】成功！强制需挽花工+织手双人协同。", COL_GOLD)
+	_toast("【花楼提花坊】改建中，一年后需挽花工与织手协同。", COL_GOLD)
 	_refresh_all_ui()
 	return true
 
@@ -1983,10 +2062,12 @@ func _demolish_at(cell: Vector2i) -> void:
 	if b_id == "office":
 		_toast("官营织造署为朝廷钦定衙署，不可拆除。", COL_CINNABAR)
 		return
+	sound.play("demolish")
 	if rec.has("dock"):
 		_remove_river_dock(rec["dock"])
 		return
 	if rec.erase("bridge"):
+		_cancel_bridge_site(rec)
 		_refresh_networks([cell])
 		_toast("已拆除【桥梁】，恢复直河道。", COL_INK)
 		return
@@ -2006,6 +2087,8 @@ func _demolish_at(cell: Vector2i) -> void:
 		occupied.erase(tile)
 	_refresh_networks(cells)
 	_recalc_building_staffing()
+	if b_id == "silk_market":
+		_refresh_civilian_orders()
 	var message := "已拆除【%s】。" % String(rec["label"])
 	if refund > 0.0:
 		message += " 返银 %d 两。" % roundi(refund)
@@ -2017,12 +2100,12 @@ func _has_water_bonus(cell: Vector2i) -> bool:
 	var target: Dictionary = occupied.get(cell, {})
 	var origin: Vector2i = target.get("origin", cell)
 	if target.get("id") == "dye_workshop":
-		return NETWORKS.dye_has_canal(occupied, origin, int(target.get("turn", 0)))
+		return NETWORKS.dye_has_canal(occupied, origin, int(target.get("turn", 0)), true)
 	var spec: Dictionary = building_specs_by_id.get(target.get("id", ""), {})
 	for tile in _footprint(origin, int(spec.get("width", 1))):
 		for step: Vector2i in NETWORKS.DIRECTIONS:
 			var neighbor: Dictionary = occupied.get(tile + step, {})
-			if NETWORKS.is_canal(String(neighbor.get("id", ""))):
+			if NETWORKS.is_canal(String(neighbor.get("id", ""))) and neighbor.get("construction_id") not in ["plain_canal", "scenic_canal"]:
 				return true
 	return false
 
@@ -2043,7 +2126,7 @@ func _recalc_building_staffing() -> void:
 	var ordered: Array[Vector2i] = []
 	for cell in occupied:
 		var rec: Dictionary = occupied[cell]
-		if String(rec["id"]) == "office" or cell != rec["origin"]:
+		if String(rec["id"]) == "office" or cell != rec["origin"] or rec.has("construction_remaining"):
 			continue
 		ordered.append(cell)
 	ordered.sort_custom(func(a: Vector2i, b: Vector2i) -> bool:
@@ -2811,7 +2894,9 @@ func _advance_interlude(dt: float) -> void:
 	var pending := not triggered_events.has(key)
 	var stop := float(event.date) if pending else float(ERAS[era_index + 1].year_start)
 	# 快进和长帧也必须停在抉择当季。
+	var previous_date := interlude_date
 	interlude_date = stop if interlude_fast else minf(stop, interlude_date + dt / INTERLUDE_SECONDS_PER_YEAR)
+	_process_construction((interlude_date - previous_date) * _year_seconds())
 	if interlude_date >= stop:
 		modal_host.hide()
 		_clear_children(modal_host)
@@ -2843,6 +2928,7 @@ func _enter_era(idx: int, show_popup: bool) -> void:
 	_cancel_batch(court_order)
 	_cancel_batch(court_fabric_order)
 	era_index = clampi(idx, 0, ERAS.size() - 1)
+	sound.set_era(era_index)
 	era_elapsed = 0.0
 	era_desertions = 0
 	if era_index == 1:
@@ -3042,7 +3128,7 @@ func _refresh_civilian_orders() -> void:
 	var slots := 2
 	for cell in occupied:
 		var rec: Dictionary = occupied[cell]
-		if cell == rec["origin"] and String(rec["id"]) == "silk_market":
+		if cell == rec["origin"] and String(rec["id"]) == "silk_market" and not rec.has("construction_remaining"):
 			slots += 2
 	if market_penalty_seasons > 0:
 		slots = maxi(1, slots - 2)
@@ -3564,7 +3650,7 @@ func _check_era_goals() -> void:
 	var has_full_jacquard := false
 	for cell in occupied:
 		var rec: Dictionary = occupied[cell]
-		if cell != rec["origin"]: continue
+		if cell != rec["origin"] or rec.has("construction_remaining"): continue
 		var b_id := String(rec["id"])
 		if b_id in ["mill", "dye_workshop", "grain_field", "wheat_field"] and _has_water_bonus(cell):
 			has_water_boosted = true
@@ -4627,6 +4713,7 @@ func _rebuild_dock_cards() -> void:
 			line2 = "免费建造"
 			if bid == "jacquard_loom":
 				btn.tooltip_text = "可直接放置在空地，也可升级已有织作坊。"
+		line2 += " · 即成" if bid in INSTANT_BUILDS else " · 一年"
 		_fill_build_card(btn, bid, String(b["label"]), line2, String(b["short"]), is_sel)
 
 		btn.pressed.connect(func() -> void:

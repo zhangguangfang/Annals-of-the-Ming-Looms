@@ -55,11 +55,13 @@ static func _dye_socket_edge(turn: int) -> int:
 	return (DIRECTIONS.find(DYE_CANAL_OUTWARD) + turn) % DIRECTIONS.size()
 
 
-static func dye_has_canal(occupied: Dictionary, anchor: Vector2i, turn: int) -> bool:
+static func dye_has_canal(occupied: Dictionary, anchor: Vector2i, turn: int, require_water := false) -> bool:
 	var edge := _dye_socket_edge(turn)
 	var direction: Vector2i = DIRECTIONS[edge]
 	var cell := anchor + _dye_socket_offset(turn) + direction
 	var canal: Dictionary = occupied.get(cell, {})
+	if require_water and canal.get("construction_id") in ["plain_canal", "scenic_canal"]:
+		return false
 	return is_canal(String(canal.get("id", ""))) and _joins_canal(canal, cell, direction, edge)
 
 

@@ -82,13 +82,16 @@ func _run_tests() -> void:
 	# 验证河道供水与良田、磨坊、四合院的正常建造与粮匠闭环
 	_assert_true(bool(demo.call("_build_at", Vector2i(2, 3), "plain_canal")), "可在开局铺设供水河道")
 	_assert_true(bool(demo.call("_build_at", Vector2i(2, 2), "grain_field")), "建成稻麦良田 (2,2)")
-	_assert_true(bool(demo.call("_build_at", Vector2i(3, 3), "mill")), "建成水力磨坊 (3,3)")
+	_assert_true(bool(demo.call("_build_at", Vector2i(3, 3), "mill")), "开工水力磨坊 (3,3)")
+	_assert_true(not demo.get("occupied")[Vector2i(2, 2)].has("construction_remaining") and not demo.call("_has_water_bonus", Vector2i(2, 2)), "田地即成，河道施工期间尚不供水")
+	_assert_true(demo.call("_staffed", "mill") == 0 and demo.call("_shop_rate", "mill") == 0, "施工中的磨坊不占匠人也不产粮")
+	demo.call("_process_construction", demo.call("_year_seconds"))
 	_assert_true(bool(demo.call("_has_water_bonus", Vector2i(2, 2))) and bool(demo.call("_has_water_bonus", Vector2i(3, 3))), "相邻河道为良田和磨坊提供活水")
 	_assert_true(bool(demo.call("_build_at", Vector2i(6, 3), "residence")), "匠户四合院 (6,3) 开工")
 	_assert_true(int(demo.get("artisan_capacity")) == 3, "施工中的四合院暂未增加匠人席位")
 	demo.call("_on_cell_clicked", Vector2i(6, 3))
 	_assert_true(inspector.visible and "施工中" in inspector.status.text, "匠户详情显示施工状态")
-	demo.call("_process_construction", 5.0)
+	demo.call("_process_construction", demo.call("_year_seconds"))
 	inspector.refresh()
 	_assert_true("已落成" in inspector.status.text, "完工后详情实时更新")
 	var nameplate: Label3D = demo.get("occupied")[Vector2i(3, 3)].label_node
@@ -250,10 +253,13 @@ func _run_tests() -> void:
 	demo.call("_enter_era", 2, false)
 	_assert_true(int(demo.get("era_index")) == 2 and int(demo.get("current_phase")) == 4, "成功跳转万历第三幕并解锁第 4 阶工艺")
 	_assert_true(bool(demo.call("_build_at", Vector2i(6, 5), "loom")), "建成 1 级织作坊 (6,5)")
+	demo.call("_process_construction", demo.call("_year_seconds"))
 	_assert_true(bool(demo.call("_upgrade_to_jacquard", Vector2i(6, 5))), "成功升级为 2 级花楼提花坊")
+	_assert_true(demo.call("_staffed", "jacquard_loom") == 0 and demo.call("_year_seconds") == 42.0, "万历改建提花坊需一年，竣工前不能排产")
 	_assert_true(bool(demo.call("_build_at", Vector2i(7, 5), "embroidery_tailor")), "建成裁绣成衣坊")
 	_assert_true(bool(demo.call("_build_at", Vector2i(7, 6), "silk_market")), "建成绸缎市集 (鱼灯楼阁 3D 实模)")
 
+	demo.call("_process_construction", demo.call("_year_seconds"))
 	demo.call("_on_cell_clicked", Vector2i(7, 6))
 	_assert_true(inspector.visible and inspector.bid == "silk_market" and inspector.action.visible, "点击绸缎市集显示介绍与民单入口")
 	inspector.action.pressed.emit()
@@ -300,6 +306,7 @@ func _run_tests() -> void:
 		_assert_true(bool(demo.call("_build_at", cell, entry[0])), "新建筑可建造 %s" % entry[0])
 		var node := buildings.get_node_or_null("B_%s_%d_%d" % [entry[0], cell.x, cell.y])
 		_assert_true(is_instance_valid(node) and node.get_child(0).scene_file_path.ends_with(entry[2]), "实例加载模型 %s" % entry[2])
+	demo.call("_process_construction", demo.call("_year_seconds"))
 	_assert_true(buildings.get_node("B_embroidery_tailor_7_5").get_child(0).scene_file_path.ends_with("tailor_shop_1x1.glb"), "裁绣成衣坊使用新裁缝铺模型")
 	_assert_true(buildings.get_node("B_jacquard_loom_6_5").get_child(0).scene_file_path.ends_with("jacquard_loom_1x1.glb"), "升级提花坊加载新提花机坊模型")
 
@@ -386,6 +393,8 @@ func _run_tests() -> void:
 	demo.call("_process_civilian_timers", 200.0)
 	_assert_true(float(demo.get("silver")) < pre_fine_silver and int(demo.get("civilian_overdue_count")) > pre_overdue, "民间批次订单逾期自动扣除违约罚款并记录误期")
 
+	demo.get("sound").stop_all()
+	await create_timer(0.3).timeout
 	demo.free()
 	await process_frame
 	if failed:
@@ -407,7 +416,9 @@ func _check_residents_and_anti_clipping(demo: Node3D) -> void:
 	demo.call("_build_at", Vector2i(3, 5), "scenic_canal")
 	demo.call("_build_at", Vector2i(3, 6), "scenic_canal")
 	demo.call("_build_at", Vector2i(3, 7), "plain_canal")
+	demo.call("_process_construction", demo.call("_year_seconds"))
 	demo.call("_build_at", Vector2i(3, 6), "bridge")
+	demo.call("_process_construction", demo.call("_year_seconds"))
 	demo.call("_build_at", Vector2i(2, 6), "road")
 	demo.call("_build_at", Vector2i(4, 6), "road")
 	demo.call("_build_at", Vector2i(4, 5), "road")
@@ -494,7 +505,7 @@ func _check_build_rotation(demo: Node3D) -> void:
 	demo.call("_on_cell_clicked", home)
 	var site: Node3D = occupied[home]["node"]
 	_assert_true(is_equal_approx(site.rotation.y, -PI * 0.5), "施工模型按所选方向放置")
-	demo.call("_process_construction", 5.0)
+	demo.call("_process_construction", demo.call("_year_seconds"))
 	var finished: Node3D = occupied[home]["node"]
 	_assert_true(is_equal_approx(finished.rotation.y, -PI * 0.5), "民居完工保留朝向")
 	demo.call("_demolish_at", home)
@@ -537,6 +548,7 @@ func _check_networks(demo: Node3D) -> void:
 	var occupied: Dictionary = demo.get("occupied")
 	var categories: Dictionary = demo.get("cat_btns")
 	categories["networks"].pressed.emit()
+	demo.call("_process_construction", demo.call("_year_seconds"))
 	demo.call("_on_cell_clicked", center)
 	_assert_true(occupied[center]["id"] == "road" and occupied[center]["network_layout"].x == 0, "道路河流菜单可铺设独立道路")
 	demo.call("_on_cell_clicked", center + Vector2i.UP)
@@ -593,6 +605,7 @@ func _check_bridges(demo: Node3D, center: Vector2i) -> void:
 	demo.call("_demolish_at", east)
 	demo.call("_build_at", south, "plain_canal")
 	demo.call("_build_at", east, "road")
+	demo.call("_process_construction", demo.call("_year_seconds"))
 	demo.call("_on_cell_clicked", center)
 	_assert_true(occupied[center]["network_scene"].resource_path.ends_with("canal_plain_bridge_1x1.glb"), "南北直河道使用素河道桥梁")
 	_assert_true(occupied[center]["network_layout"] == Vector2i(5, 0) and occupied[north]["network_layout"] == Vector2i(1, 2), "架桥后素河道与景观河道仍互通")
@@ -612,6 +625,7 @@ func _check_bridges(demo: Node3D, center: Vector2i) -> void:
 	demo.call("_build_at", east, "plain_canal")
 	demo.call("_build_at", west, "scenic_canal")
 	demo.call("_build_at", north, "road")
+	demo.call("_process_construction", demo.call("_year_seconds"))
 	demo.call("_on_cell_clicked", center)
 	var tile: Node3D = occupied[center]["node"]
 	var model := tile.get_child(0) as Node3D
@@ -639,6 +653,7 @@ func _check_river_dock(demo: Node3D) -> void:
 	_assert_true(not bool(demo.call("_build_at", first, "river_dock")), "单格河道无法承载两格水面的码头")
 	demo.call("_build_at", second, "scenic_canal")
 	demo.call("_build_at", downstream, "plain_canal")
+	demo.call("_process_construction", demo.call("_year_seconds"))
 	demo.call("_build_at", second, "bridge")
 	_assert_true(occupied[second].get("bridge", false) and not bool(demo.call("_build_at", first, "river_dock")), "另一格河道有桥时也不能建码头")
 	demo.call("_demolish_at", second)
@@ -671,6 +686,7 @@ func _check_river_dock(demo: Node3D) -> void:
 
 	demo.call("_build_at", first, "plain_canal")
 	demo.call("_build_at", bank, "plain_canal")
+	demo.call("_process_construction", demo.call("_year_seconds"))
 	_assert_true(bool(demo.call("_build_at", first, "river_dock")), "码头也可沿东西向河道建造")
 	var rotated: Node3D = occupied[first]["dock"]["node"]
 	_assert_true(is_equal_approx(rotated.rotation.y, -PI * 0.5), "东西向码头旋转九十度并对齐水面")
@@ -694,11 +710,13 @@ func _check_housing_construction(demo: Node3D) -> void:
 	for house: String in ["village_house", "house_i", "house_l"]:
 		_assert_true(bool(demo.call("_build_at", cell, house)), "%s 开工" % house)
 		var site: Node3D = occupied[cell]["node"]
-		var model: Node = site.get_child(0)
-		_assert_true(model.scene_file_path.ends_with("village_house_construction_1x1.glb"), "开工显示施工模型")
+		_assert_true(site.has_node("ConstructionSite") and not occupied[cell].active, "开工显示动态脚手架，暂不投产")
 		demo.call("_process_construction", 2.0)
 		_assert_true(occupied[cell]["node"] == site and not bool(demo.call("_can_place", cell, house)["ok"]), "施工占地且会持续一段时间")
-		demo.call("_process_construction", 3.0)
+		demo.call("_process_construction", float(demo.call("_year_seconds")) - 2.1)
+		_assert_true(occupied[cell].has("construction_remaining") and occupied[cell].construction_stage == "落架", "满一年前仍处于落架阶段")
+		demo.call("_process_construction", 0.1)
+		_assert_true(not occupied[cell].has("construction_remaining") and site.has_node("Inauguration"), "一年届满落架并庆成")
 		var finished: Node = occupied[cell]["node"]
 		var finished_model: Node = finished.get_child(0)
 		_assert_true(finished_model.scene_file_path.ends_with("%s_1x1.glb" % house), "完工切换到对应民居模型")
@@ -722,6 +740,7 @@ func _check_granary(demo: Node3D) -> void:
 	var warehouse: Node = occupied[cell]["node"]
 	var model: Node = warehouse.get_child(0)
 	_assert_true(model.scene_file_path.ends_with("official_granary_2x2.glb") and occupied[corner] == occupied[cell], "官仓使用 2×2 模型且占用完整地基")
+	demo.call("_process_construction", demo.call("_year_seconds"))
 	stock["raw_grain"] = 17
 	demo.call("_on_cell_clicked", corner)
 	var inspector = demo.get("inspector")
@@ -759,6 +778,8 @@ func _check_free_build(demo: Node3D) -> void:
 			_assert_true(bool(demo.call("_can_place", Vector2i(6, 6), b_id)["ok"]), "自由建造可放置 %s" % b_id)
 	_assert_true(bool(demo.call("_build_at", home, "jacquard_loom")), "提花坊可在第一幕直接放置于空地")
 	_assert_true(bool(demo.call("_build_at", other, "loom")), "赤字时也可免费建造织作坊")
+	_assert_true(not demo.call("_upgrade_to_jacquard", other), "施工期间不可重复升级")
+	demo.call("_process_construction", demo.call("_year_seconds"))
 	_assert_true(bool(demo.call("_upgrade_to_jacquard", other)), "自由建造可免费升级已有织作坊")
 	_assert_true(not bool(demo.call("_can_place", home, "residence")["ok"]) and not bool(demo.call("_can_place", Vector2i(8, 8), "temple")["ok"]), "自由建造遵守占地和地图边界")
 	btn.button_pressed = false
