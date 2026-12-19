@@ -50,8 +50,8 @@ const SECTION_TABS := [
 ]
 
 var _tex_cache: Dictionary = {}
-var _serif := SystemFont.new()
-var _body_font := FontVariation.new()
+var _body_font := preload("res://assets/fonts/MingKai.tres")
+var _serif := _body_font
 
 var _book: Control
 var _tab_btns: Dictionary = {}
@@ -181,10 +181,6 @@ func _make_fabric_swatch_rect(fspec: Dictionary, w: float, h: float) -> ColorRec
 
 
 func _build_ui() -> void:
-	_body_font.base_font = preload("res://assets/fonts/NotoSansSC-VF.ttf")
-	_body_font.variation_opentype = {TextServerManager.get_primary_interface().name_to_tag("weight"): 500}
-	_serif.font_names = PackedStringArray(["KaiTi", "STKaiti", "SimSun", "Noto Serif CJK SC"])
-
 	var backdrop := ColorRect.new()
 	backdrop.color = Color("0e1918db")
 	backdrop.set_anchors_and_offsets_preset(PRESET_FULL_RECT)

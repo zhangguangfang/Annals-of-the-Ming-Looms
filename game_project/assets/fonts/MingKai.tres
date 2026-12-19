@@ -1,0 +1,15 @@
+[gd_resource type="FontVariation" load_steps=4 format=3]
+
+[ext_resource type="FontFile" path="res://assets/fonts/NotoSansSC-VF.ttf" id="1_noto"]
+
+[sub_resource type="FontVariation" id="NotoMedium"]
+base_font = ExtResource("1_noto")
+variation_opentype = { 2003265652: 500 }
+
+[sub_resource type="SystemFont" id="Kai"]
+font_names = PackedStringArray("KaiTi", "楷体", "STKaiti", "Kaiti SC", "LXGW WenKai", "DFKai-SB")
+
+[resource]
+base_font = SubResource("Kai")
+variation_embolden = 0.4
+fallbacks = Array[Font]([SubResource("NotoMedium")])

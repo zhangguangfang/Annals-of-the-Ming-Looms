@@ -4,27 +4,42 @@ extends Node
 const Fabric := preload("res://scripts/grid9x9_demo/FabricSpec.gd")
 const BUILDS := ["grain_field", "mill", "residence", "loom"]
 const SITES := [Vector2i(3, 5), Vector2i(3, 4), Vector2i(5, 4), Vector2i(5, 3)]
-const HEADINGS := ["初掌织造", "开垦良田", "磨谷为粮", "安置匠户", "重开织作坊", "第一匹绯绢", "三品文官服", "礼部嘉奖",
+const HEADINGS := ["松汀来牒", "开垦良田", "磨谷为粮", "安置匠户", "重开织作坊", "第一匹绯绢", "三品文官服", "礼部嘉奖",
 	"经营总览", "排产预测", "置顶急单", "撤单试算", "接掌官局"]
 const FINAL_STEP := 12
 const WORDS := [
-	"永乐七年，江南松汀。大人，旧局只剩三名匠人，三日后礼部就来验绢。\n滚轮缩放，WASD 移动。先点金框里的织造署，看看咱们的家底。",
-	"八十两库银，三十份口粮。咱们先让匠人吃饱。\n点击金框或任一空地，花 10 两开田。田里收的是原粮。",
-	"稻谷得磨过才能下锅。花 18 两建磨坊，咱们试磨一回。\n两份原粮磨出三份口粮。往后再引水来，还能磨得更快。",
-	"这一磨，粮仓多了三份口粮。可这三名匠人，两名已在忙粮食。\n花 18 两安置匠户，落成后多两个席位。粮足才有人来投。",
-	"最后一名匠人，正好能开机。花 25 两重开织作坊。\n礼部预拨了一份生丝，不必等桑树长成，今日就能上机。",
-	"先看五样，丝、绢、云纹、绯色、无绣。掌柜已穿好经线。\n请在布样上选「绯」，织好这一匹，咱们就能裁袍。",
-	"礼部验过绯绢了。用刚织的这一匹裁圆领袍，配上文官的禽补。\n请在「冠饰」选孔雀补。领缘可自行配色，满意了再落印。",
-	"礼部来牒：「绢色端正，孔雀如生。」赏银 80 两，首件官服已收入成衣柜。\n正式接掌前，老掌柜再带你熟一熟经营总览、排产预测与撤单置顶。",
-	"翻开【经营总览】：本季收支看库银粮仓，排产调度看交期利润，工坊与行情看效率市价，交付账簿看预计与实际盈亏。\n顶部资源条与敕令条始终保留，可随时对照。",
-	"排产调度里有两批演练岁造单，同用织作坊。\n预计交期会把前方排队的工时一起算进去：后一批要等前一批织完，才轮到它上机。看完合卷，咱们再调顺序。",
-	"内府急用乙批，可眼下甲批占着织作坊。\n请打开排产调度，点乙批的「置顶」：乙批抢先用坊，甲批已经做下的进度不会丢。",
-	"若急单实在做不了，别硬撑：先在排产调度点「撤单试算」，看清能退回多少工料、要赔多少，再点「确认撤单」。\n序章演练单不计正式库银；正式官单撤单后仍须按期重排。",
-	"账本看过了，急单也调过、撤过了。\n往后每季先看预警与排产预测，再决定扩产、采买与接单。接掌松汀织造局吧！"
+	"永乐七年，江南松汀。朝廷营建北京，江南的丝船也一艘艘往北去。你奉命重开织造局，进门却听不见一声机杼。\n老掌柜捧来公文。「三日后礼部验样，局里只剩三名匠人。大人，请随我去织造署看看。」",
+	"库银八十两，口粮三十份。你问织机在哪儿，掌柜却推窗指向荒田。\n「人吃饱了，梭子才跑得动。先拨十两银，派一人下田。点金框，或另挑块空地。」",
+	"谷穗沉甸甸的，灶上却还冷着。掌柜捻开一粒谷子，吹掉掌心的糠。\n「原粮得磨过才能下锅。拨十八两，请一人照看水力磨坊。咱们这就磨第一斗。」",
+	"饭香飘出院墙，门外来了两户问工的人家。田里一人，磨坊一人，余下一人还要看织机。\n「拨十八两，起一座匠户四合院。屋子先留好，等季末发过粮，再迎新人。」",
+	"掌柜从箱底取出一把旧梭，梭柄磨得发亮。「当年松汀的绢，隔着一层还读得出字。」\n拨二十五两，请最后一名匠人重开织作坊。礼部预拨了试样用的生丝，今日就能上机。",
+	"经线已经穿好。掌柜抖开官样，窗下浮出一朵朵如意云。\n「丝作料，织成绢，提云纹，染绯色，布面不加绣。请在布样上选『绯』，再交样。」",
+	"绯绢刚下机，掌柜便递来一方孔雀补。「文官衣上绣禽，武官绣兽。这位是三品文官，胸前当用孔雀。」\n用刚织的绢裁圆领袍，在「冠饰」选孔雀补。领缘由你配色，满意再落印。",
+	"驿使送回批牒。「绢色端正，孔雀如生。」八十两赏银入账，第一件补服也收进了成衣柜。\n你刚要收印，掌柜又抱来一摞账本。「一件做得好，十二件能按时交吗？」",
+	"掌柜将两张练手的单子夹进账簿。「先算养得起几个人，再算接得下几匹绢。」\n翻开「经营总览」，看本季收支与预警。工坊与行情能查效率、市价，交付账簿可核对盈亏。看完请合卷。",
+	"甲、乙两批各三匹绢，同用一座织作坊。你算每批六秒，掌柜却在乙批旁写了十二。\n「一台机子，哪能同时织两匹？去『排产调度』看预计交期，算上等机的工夫，再合卷。」",
+	"门外马蹄声急，内府催取乙批。织机上的甲批才起了个头。\n「请到排产调度，点后一单的『置顶』，让乙批先织。甲批做过的工夫会留下，回头接着做。」",
+	"又有一张停织的手令送进来。掌柜按住账页。「拆了经线，有些料可就收不回来了。」\n点「撤单试算」，看清退料与赔付，再点「确认撤单」。演练不扣库银，正式官单撤下后还须按期重排。",
+	"暮色里，巷子那头终于响起了机杼声。掌柜把旧梭留在案上，向你拱了拱手。\n「接印后，两封敕令就要开计了。趁匠户来投，先备裁绣成衣坊。往后松汀的灯火，就托给大人了。」"
+]
+# 札记随剧情翻页，也可自行前后翻阅。翻页不改变实操进度。
+const NOTES := [
+	["织造署", "朝廷每年定额征织，称为「岁造」。接掌后点织造署查看敕令，按期交付可提高朝廷考成。现在用滚轮缩放，WASD 移动，点金框拜会。"],
+	["田与粮", "稻麦良田和麦田每轮各产 2 份原粮。每名匠人每季领 2 份口粮、2 两工钱。断粮会有人出走，单有谷子还养不活匠人。"],
+	["水与磨", "水力磨坊每轮把 2 份原粮磨成 3 份口粮。接掌后可开河引水，田地得水快 25%，磨坊快 30%。直河段能架桥接路。"],
+	["匠籍", "匠户四合院落成增加 2 个席位。季末发粮后，余粮够再吃一季半，才有新匠入籍。村宅、民房只作街景，不增加席位。"],
+	["棉麻与素布", "织作坊用 1 份棉花或苎麻织 1 匹素布，可裁常服。棉花有开局存货，苎麻可种苎麻田。正式排产缺原料时，可花库银补购。"],
+	["染坊与彩布", "永乐开局 45 秒后可建草木染坊。沿河留出四格，按 R 让水口朝河。空闲时染坊采制染料，有了素布和染料便能染出彩布。"],
+	["蚕丝与补子", "开局 120 秒后，桑园产蚕茧，缫丝院把茧制成生丝。生丝配染料，送织作坊成袍料，送裁绣成衣坊绣补子。成衣也在这里缝制。"],
+	["仓库与官仓", "接掌后可建一格的仓库或四格的官仓。两处共用库存，点建筑再选「查看库房总账」，就能盘点原料、布匹和成衣。"],
+	["民单与库银", "绸缎市集每座多容 2 笔民单。接掌后点市集「查看民单」，交货赚银，拿来发工钱、起新坊、补原料。景观摊位不能接单。"],
+	["工期与用料", "排产先用花色相符的现布。普通绢每 3 匹合用一份丝料，染色另需染料。相同的料，赶工能省时间，却要添银、减品质。"],
+	["金线与提花", "万历时可领内府金线，也可在排产时补购。把织作坊升为提花坊，挽花工与织手两人合织金锦。裁绣成衣坊还可用金线绣织金补。"],
+	["先看人手", "撤单前先查工坊，缺人时添一座空坊也无用。给匠户留足口粮，等季末招来新人。接掌后点已建房舍，可在左侧查看用途与建造花费。"],
+	["永乐双敕令", "岁造交官青云纹丝绢，朝会交绯红孔雀补服，各 12 件。两单颜色不同。先看敕令备料，第三阶开放后再排丝织单。空格可暂停。"]
 ]
 const ACTIONS := ["拜会织造署", "在金框开田", "在金框建磨坊", "在金框安家", "在金框开坊", "入绘坊 · 染绢", "入绘坊 · 制衣",
-	"接掌官局", "翻开经营总览", "查看排产预测", "去排产调度置顶", "去试算撤单", "接掌官局"]
-const CHAPTERS := [1, 2, 2, 3, 3, 4, 5, 6, 6, 6, 7, 7, 7]
+	"随掌柜查账", "翻开经营总览", "查看排产预测", "去排产调度置顶", "去试算撤单", "接掌官局"]
 
 var game
 var step := 0
@@ -32,6 +47,12 @@ var site: Vector2i
 var panel := PanelContainer.new()
 var heading := Label.new()
 var words := Label.new()
+var banner := TextureRect.new()
+var note_title := Label.new()
+var note := Label.new()
+var note_page := 0
+var prev_note := Button.new()
+var next_note := Button.new()
 var action := Button.new()
 var skip := Button.new()
 var outline := Node3D.new()
@@ -45,32 +66,46 @@ var _panel_for_step := -1
 
 func start(host) -> void:
 	game = host
+	game.build_hint.hide()
 	game.hud_root.add_child(panel)
 	panel.set_anchors_preset(Control.PRESET_TOP_LEFT)
-	panel.position = Vector2(14, 226)
-	panel.custom_minimum_size = Vector2(310, 0)
+	panel.position = Vector2(14, 188)
+	panel.custom_minimum_size = Vector2(414, 0)
+	panel.minimum_size_changed.connect(panel.reset_size)
 	panel.add_theme_stylebox_override("panel", game._style_box(game.COL_PAPER, game.COL_GOLD, 2, 9, 22, 14, true))
 	var row := VBoxContainer.new()
 	row.add_theme_constant_override("separation", 10)
 	panel.add_child(row)
-	row.add_child(game._make_seal("掌\n柜", game.COL_CINNABAR, Vector2(48, 65), 20))
-	var text := VBoxContainer.new()
-	text.alignment = BoxContainer.ALIGNMENT_CENTER
-	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	text.add_theme_constant_override("separation", 9)
-	row.add_child(text)
+	var header := HBoxContainer.new()
+	header.add_theme_constant_override("separation", 12)
+	row.add_child(header)
+	header.add_child(game._make_seal("掌柜", game.COL_CINNABAR, Vector2(56, 36), 20))
 	heading.add_theme_font_override("font", game.font_serif)
-	heading.add_theme_font_size_override("font_size", 17)
+	heading.add_theme_font_size_override("font_size", 23)
 	heading.add_theme_color_override("font_color", game.COL_CINNABAR)
-	text.add_child(heading)
-	words.add_theme_font_size_override("font_size", 16)
+	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	header.add_child(heading)
+	var paused_notice := Label.new()
+	paused_notice.text = "敕令暂缓"
+	paused_notice.add_theme_color_override("font_color", game.COL_TEAL)
+	header.add_child(paused_notice)
+	banner.texture = preload("res://assets/events/era_yongle.png")
+	banner.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	banner.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	banner.custom_minimum_size.y = 108
+	row.add_child(banner)
+	words.add_theme_font_size_override("font_size", 19)
+	words.add_theme_color_override("font_color", game.COL_INK)
+	words.add_theme_constant_override("line_spacing", 3)
 	words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	text.add_child(words)
-	var buttons := VBoxContainer.new()
+	row.add_child(words)
+	_build_notes(row)
+	var buttons := HBoxContainer.new()
 	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
 	buttons.add_theme_constant_override("separation", 8)
 	row.add_child(buttons)
 	action.custom_minimum_size = Vector2(185, 52)
+	action.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	action.add_theme_font_size_override("font_size", 20)
 	action.add_theme_stylebox_override("normal", game._style_box(game.COL_TEAL, game.COL_GOLD))
 	action.add_theme_color_override("font_color", game.COL_IVORY)
@@ -101,9 +136,40 @@ func start(host) -> void:
 		bars.append(bar)
 	_show_step()
 
+func _build_notes(row: VBoxContainer) -> void:
+	var frame := PanelContainer.new()
+	frame.add_theme_stylebox_override("panel", game._style_box(game.COL_PAPER_DEEP, game.COL_BORDER, 1, 5, 10, 9))
+	row.add_child(frame)
+	var body := VBoxContainer.new()
+	frame.add_child(body)
+	var nav := HBoxContainer.new()
+	body.add_child(nav)
+	nav.add_child(prev_note)
+	nav.add_child(note_title)
+	nav.add_child(next_note)
+	prev_note.text = "上页"
+	next_note.text = "下页"
+	prev_note.pressed.connect(func(): _show_note(note_page - 1))
+	next_note.pressed.connect(func(): _show_note(note_page + 1))
+	note_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	note_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	note_title.add_theme_font_size_override("font_size", 18)
+	note_title.add_theme_color_override("font_color", game.COL_TEAL)
+	note.add_theme_font_size_override("font_size", 17)
+	note.add_theme_color_override("font_color", game.COL_INK)
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	body.add_child(note)
+
+func _show_note(page: int) -> void:
+	note_page = posmod(page, NOTES.size())
+	note_title.text = "札记 · %s  %d/%d" % [NOTES[note_page][0], note_page + 1, NOTES.size()]
+	note.text = NOTES[note_page][1]
+
 func _show_step() -> void:
-	heading.text = "%s  %d / 7  ·  敕令暂缓" % [HEADINGS[step], CHAPTERS[step]]
+	banner.visible = step == 0
+	heading.text = "%s  %d/%d" % [HEADINGS[step], step + 1, FINAL_STEP + 1]
 	words.text = WORDS[step]
+	_show_note(step)
 	action.text = ACTIONS[step]
 	skip.visible = step < FINAL_STEP
 	outline.visible = step < 5
@@ -277,6 +343,7 @@ func finish() -> void:
 	panel.queue_free()
 	outline.queue_free()
 	game.prologue = null
+	game.build_hint.visible = not game.build_window.visible
 	game._reset_camera()
 	if step >= 7:
 		game.active_build_cat = "weaving"

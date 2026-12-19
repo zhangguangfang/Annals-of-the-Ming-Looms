@@ -356,8 +356,8 @@ var _quality: Label
 var _heading: Label
 var _client: Label
 var _note: Label
-var _serif := SystemFont.new()
-var _body_font := FontVariation.new()
+var _body_font := preload("res://assets/fonts/MingKai.tres")
+var _serif := _body_font
 
 var _title_lbl: Label
 var _req_lbl: Label
@@ -586,7 +586,7 @@ func _style_chip_btn(b: Button, selected: bool, locked := false) -> void:
 	b.add_theme_color_override("font_color", fg)
 	b.add_theme_color_override("font_hover_color", COL_PAPER)
 	b.add_theme_color_override("font_pressed_color", COL_PAPER)
-	b.add_theme_color_override("font_disabled_color", Color("8b8378"))
+	b.add_theme_color_override("font_disabled_color", Color("574f44"))
 
 
 func _tab_locked(idx: int) -> bool:
@@ -1024,10 +1024,6 @@ func _build_fabric_first_page() -> void:
 
 
 func _build_ui() -> void:
-	_body_font.base_font = preload("res://assets/fonts/NotoSansSC-VF.ttf")
-	_body_font.variation_opentype = {TextServerManager.get_primary_interface().name_to_tag("weight"): 500}
-	_serif.font_names = PackedStringArray(["KaiTi", "STKaiti", "SimSun", "Noto Serif CJK SC"])
-
 	var backdrop := ColorRect.new()
 	backdrop.color = Color("101c1be3")
 	add_child(backdrop)

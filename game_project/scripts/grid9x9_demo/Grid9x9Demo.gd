@@ -51,7 +51,7 @@ const WAREHOUSE_SCRIPT := preload("res://scripts/grid9x9_demo/WarehouseModal.gd"
 const FABRIC_SHADER := preload("res://scripts/grid9x9_demo/FabricSwatch.gdshader")
 const FabricSpec := preload("res://scripts/grid9x9_demo/FabricSpec.gd")
 const Resident := preload("res://scripts/grid9x9_demo/SongtingResident.gd")
-const LABEL_3D_FONT := preload("res://assets/fonts/NotoSansSC-VF.ttf")
+const LABEL_3D_FONT := preload("res://assets/fonts/MingKai.tres")
 const DEFAULT_RESIDENT_NAMES_FILE := "user://ming_resident_names.json"
 
 const GRID_N := 9
@@ -76,11 +76,11 @@ const OUTSIDE := Vector2i(-99, -99)
 const COL_PAPER := Color("f7f1e3ec")
 const COL_PAPER_DEEP := Color("ece2cd")
 const COL_INK := Color("1c2b28")
-const COL_INK_MUTED := Color("445650")
+const COL_INK_MUTED := Color("33443e")
 const COL_TEAL := Color("1f4d45")
 const COL_TEAL_LIGHT := Color("2c645a")
 const COL_CINNABAR := Color("9e3427")
-const COL_GOLD := Color("9e783a")
+const COL_GOLD := Color("79521c")
 const COL_BORDER := Color("b9a47c")
 const COL_IVORY := Color("faf4e6")
 
@@ -264,6 +264,21 @@ var _ui_tex_cache: Dictionary = {}
 
 var era_index := 0
 var era_elapsed := 0.0
+# 两幕之间只走纪年，不额外结算生产、工食或敕令。
+const INTERLUDE_SECONDS_PER_YEAR := 0.2
+const INTERLUDE_REIGNS := [
+	[1567, "隆庆"], [1522, "嘉靖"], [1506, "正德"],
+	[1465, "成化"], [1457, "天顺"], [1450, "景泰"],
+	[1436, "正统"], [1426, "宣德"], [1425, "洪熙"],
+]
+const INTERLUDES := [
+	{"id": "tumu_crisis", "date": 1449.5},
+	{"id": "jiajing_feiyu", "date": 1537.0},
+]
+var interlude_date := 0.0
+var interlude_fast := false
+var interlude_clock: Button
+var flood_time: float
 var season_timer := 0.0
 var resource_month_timer := 0.0
 var resource_month_opening := Vector4i.ZERO
@@ -363,7 +378,7 @@ var drag_start := Vector2.ZERO
 
 # UI 字体与节点
 const HUD_ACTION_FONT_SIZE := 23
-var font_serif: SystemFont
+var font_serif := LABEL_3D_FONT
 var ui_layer: CanvasLayer
 var hud_root: Control
 var street := preload("res://scripts/grid9x9_demo/StreetLife.gd").new()
@@ -392,6 +407,7 @@ var court_fabric_btn: Button
 var court_action_btn: Button
 var cat_btns: Dictionary = {}
 var dock_cards_row: VBoxContainer
+var inspector := preload("res://scripts/grid9x9_demo/BuildingInspector.gd").new()
 var build_window: PanelContainer
 var build_launcher: TextureButton
 var build_scroll: ScrollContainer
@@ -449,8 +465,6 @@ var market_buttons := {}
 func _ready() -> void:
 	for b in BUILDINGS:
 		building_specs_by_id[String(b["id"])] = b
-	font_serif = SystemFont.new()
-	font_serif.font_names = PackedStringArray(["STZhongsong", "SimSun", "Songti SC", "Noto Serif CJK SC", "Microsoft YaHei"])
 	_init_subdivided_warehouse()
 	resource_month_opening = _hud_resource_totals()
 	_setup_lighting()
@@ -715,11 +729,11 @@ func _attach_3d_label(parent: Node3D, text: String, height: float, color: Color 
 	lbl.text = text
 	lbl.position = Vector3(0.0, height, 0.0)
 	lbl.font_size = 34
-	lbl.pixel_size = 0.0135
+	lbl.pixel_size = 0.016
 	lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	lbl.no_depth_test = true
 	lbl.modulate = color
-	lbl.outline_modulate = Color("22302c")
+	lbl.outline_modulate = Color("101b19")
 	lbl.outline_size = 11
 	parent.add_child(lbl)
 	return lbl
@@ -1291,6 +1305,12 @@ func _process(delta: float) -> void:
 		return
 
 	var dt := delta * time_speed
+	if interlude_date > 0.0:
+		_advance_interlude(dt)
+		return
+	if era_elapsed >= float(ERAS[era_index].duration) and era_index + 1 < ERAS.size():
+		_begin_interlude(false)
+		return
 	resource_month_timer += dt
 	if resource_month_timer >= RESOURCE_MONTH_SECONDS:
 		resource_month_timer = fmod(resource_month_timer, RESOURCE_MONTH_SECONDS)
@@ -1310,11 +1330,14 @@ func _process(delta: float) -> void:
 		_settle_season()
 
 	var era: Dictionary = ERAS[era_index]
-	if era_elapsed >= float(era["duration"]):
+	if era_index == 1 and not hongzhi_refugee_triggered and era_elapsed >= flood_time and not modal_host.visible:
+		hongzhi_refugee_triggered = true
+		_trigger_hongzhi_refugee_event()
+	if era_elapsed >= float(era["duration"]) and not modal_host.visible and not game_over:
 		if era_index < ERAS.size() - 1:
-			_enter_era(era_index + 1, true)
-		else:
-			_finish_game("万历十年御览总评")
+			_begin_interlude(false)
+			return
+		_finish_game("万历十年御览总评")
 
 	_refresh_all_ui()
 
@@ -1489,6 +1512,9 @@ func _unhandled_input(event: InputEvent) -> void:
 
 	if event is InputEventKey and event.pressed and not event.echo:
 		var ke := event as InputEventKey
+		if ke.keycode == KEY_ESCAPE and inspector.visible:
+			inspector.close()
+			return
 		if ke.keycode == KEY_ESCAPE and build_window.visible:
 			_set_build_open(false)
 			return
@@ -1563,6 +1589,8 @@ func _handle_world_click(screen_pos: Vector2, is_right_click: bool) -> void:
 			return
 
 	var cell := _raycast_cell(screen_pos)
+	if not is_right_click and not build_window.visible:
+		cell = inspector.pick(screen_pos, cell)
 	if _in_grid(cell):
 		if not is_right_click:
 			_on_cell_clicked(cell)
@@ -1786,33 +1814,18 @@ func _on_cell_clicked(cell: Vector2i) -> void:
 	if occupied.has(cell):
 		var rec: Dictionary = occupied[cell]
 		var rec_id := String(rec["id"])
-		if rec_id == "office":
-			_open_court_desk()
-			return
-		if rec_id in STORAGE_IDS:
-			_open_warehouse_modal("all")
-			return
-		if rec_id == "silk_market" and not rec.has("construction_remaining"):
-			_open_market_orders()
-			return
-		if build_window.visible and selected_build_id in ["bridge", "river_dock"]:
+		if build_window.visible and selected_build_id in ["bridge", "river_dock"] and NETWORKS.is_canal(rec_id) and not rec.has("dock") and not rec.get("bridge", false):
 			_build_at(cell, selected_build_id)
 			return
 		if build_window.visible and selected_build_id == "jacquard_loom" and rec_id == "loom":
 			_upgrade_to_jacquard(cell)
 			return
-		var water_bonus := rec_id in IRRIGATED_BUILDINGS and _has_water_bonus(cell)
-		var label := String(rec["label"])
-		if rec.get("bridge", false):
-			label += "桥梁"
-		elif rec.has("dock"):
-			label = "码头"
-		elif rec.has("construction_remaining"):
-			label += " · 施工中"
-		_toast("已选中【%s】%s%s" % [label, " · 享受活水加成" if water_bonus else "", "（右键可拆除）" if build_window.visible else ""])
+		inspector.inspect(cell)
 		return
 	if build_window.visible:
 		_build_at(cell, selected_build_id)
+	else:
+		inspector.close()
 
 
 func _build_at(cell: Vector2i, b_id: String) -> bool:
@@ -2355,12 +2368,8 @@ func _settle_season() -> void:
 	if trend_seasons_left <= 0:
 		_rotate_market_trend()
 
-	if not (modal_host and modal_host.visible):
-		if era_index == 1 and not hongzhi_refugee_triggered and era_elapsed >= 55.0:
-			hongzhi_refugee_triggered = true
-			_trigger_hongzhi_refugee_event()
-		elif grain_status != "famine":
-			_maybe_trigger_historical_event()
+	if not modal_host.visible and grain_status != "famine":
+		_maybe_trigger_historical_event()
 
 	_recalc_building_staffing()
 	_refresh_civilian_orders()
@@ -2420,6 +2429,8 @@ func _trigger_curated_era_event(event_id: String, is_interlude: bool = false) ->
 		return
 	var ev_title := String(def.get("title", event_id))
 	var ev_sub := String(def.get("subtitle", ""))
+	if is_interlude:
+		ev_sub = "%d年 · %s" % [_current_year(), ev_sub]
 	var ev_tier := String(def.get("tier", "历史事件"))
 	var ev_story := String(def.get("story", ""))
 	var ev_source := String(def.get("source", ""))
@@ -2787,12 +2798,55 @@ func _check_phase_progression() -> void:
 		_toast("解锁第 %d 阶工艺，拨付工料银 %d 两。可在敕令中定样排产。" % [current_phase, grant], COL_GOLD)
 
 
+func _begin_interlude(fast: bool) -> void:
+	interlude_date = float(ERAS[era_index].year_end + 1)
+	interlude_fast = fast
+	paused = false
+	_advance_interlude(0.0)
+
+
+func _advance_interlude(dt: float) -> void:
+	var event: Dictionary = INTERLUDES[era_index]
+	var key := "interlude_" + String(event.id)
+	var pending := not triggered_events.has(key)
+	var stop := float(event.date) if pending else float(ERAS[era_index + 1].year_start)
+	# 快进和长帧也必须停在抉择当季。
+	interlude_date = stop if interlude_fast else minf(stop, interlude_date + dt / INTERLUDE_SECONDS_PER_YEAR)
+	if interlude_date >= stop:
+		modal_host.hide()
+		_clear_children(modal_host)
+		interlude_clock = null
+		if pending:
+			triggered_events[key] = true
+			_refresh_all_ui()
+			_trigger_curated_era_event(event.id, true)
+		else:
+			_enter_era(era_index + 1, true)
+		return
+	if interlude_clock == null:
+		_clear_children(modal_host)
+		var center := CenterContainer.new()
+		center.set_anchors_preset(Control.PRESET_FULL_RECT)
+		modal_host.add_child(center)
+		interlude_clock = Button.new()
+		interlude_clock.custom_minimum_size = Vector2(440, 110)
+		interlude_clock.add_theme_font_size_override("font_size", 24)
+		interlude_clock.pressed.connect(func(): interlude_fast = true)
+		center.add_child(interlude_clock)
+		modal_host.show()
+	_refresh_calendar()
+	interlude_clock.text = "岁月流转　%s · %d年\n点击快进至下一纪事" % [era_title_lbl.text, _current_year()]
+
+
 func _enter_era(idx: int, show_popup: bool) -> void:
+	interlude_date = 0.0
 	_cancel_batch(court_order)
 	_cancel_batch(court_fabric_order)
 	era_index = clampi(idx, 0, ERAS.size() - 1)
 	era_elapsed = 0.0
 	era_desertions = 0
+	if era_index == 1:
+		flood_time = float(bureau.era_event_def("hongzhi_flood").get("trigger_elapsed", 40.0))
 	var era: Dictionary = ERAS[era_index]
 	current_phase = 1 if era_index == 0 else (3 if era_index == 1 else 4)
 	if era_index == 2:
@@ -2862,16 +2916,7 @@ func _enter_era(idx: int, show_popup: bool) -> void:
 					msg = "【弘治中兴 · 务本崇俭】\n江南水患，朝廷命织古褐麻布赈济灾户，另备玄色虎豹曳撒供校阅。请兼顾农桑与岁造。"
 				2:
 					msg = "【张居正考成法 · 大典御用】\n内府拨金线 15 份。解锁第 4 阶「金线」与「2级花楼提花坊（双人协同）」，质量门槛升至 80 分！善用民间华服高溢价赚银养匠，完成深紫御锦与一品织金朝服！"
-		var next_interlude := ""
-		if era_index == 1 and not triggered_events.has("interlude_tumu_crisis"):
-			next_interlude = "tumu_crisis"
-		elif era_index == 2 and not triggered_events.has("interlude_jiajing_feiyu"):
-			next_interlude = "jiajing_feiyu"
-		var on_era_ack := func() -> void:
-			if not next_interlude.is_empty():
-				triggered_events["interlude_" + next_interlude] = true
-				call_deferred("_trigger_curated_era_event", next_interlude, true)
-		_show_event_modal("时代更替 · " + String(era["name"]), msg, [{"label": "遵旨领命", "hint": ("随后阅览时代过渡纪事" if not next_interlude.is_empty() else ""), "cb": on_era_ack}], COL_GOLD, era_meta)
+		_show_event_modal("时代更替 · " + String(era["name"]), msg, [{"label": "遵旨领命", "cb": func(): pass}], COL_GOLD, era_meta)
 		_record_history("时代更替 · " + String(era["name"]), msg, era_meta)
 	elif bureau != null and bureau.history.is_empty():
 		_record_history("永乐七年 · 初掌织造", "受命督理松汀官营织造局，旧局只余三名匠人。", {"banner": "era_yongle.png", "tier": "开局纪事", "subtitle": "永乐七年 · 1409"})
@@ -3367,6 +3412,8 @@ func _archive_delivery(result: Dictionary, job: Dictionary = {}) -> void:
 
 
 func _current_year() -> int:
+	if interlude_date > 0.0:
+		return floori(interlude_date)
 	var era: Dictionary = ERAS[era_index]
 	var years := int(era["year_end"]) - int(era["year_start"]) + 1
 	return int(era["year_start"]) + mini(years - 1, floori(years * era_elapsed / float(era["duration"])))
@@ -3696,10 +3743,13 @@ func _build_ui() -> void:
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var theme := Theme.new()
 	theme.set_color("font_color", "Label", COL_INK)
+	theme.set_color("font_color", "TooltipLabel", COL_IVORY)
+	theme.set_font_size("font_size", "TooltipLabel", 17)
+	theme.set_stylebox("panel", "TooltipPanel", _style_box(Color("142e29"), COL_BORDER, 1, 5, 12, 8))
 	theme.set_color("font_color", "Button", COL_INK)
 	theme.set_color("font_hover_color", "Button", COL_IVORY)
 	theme.set_color("font_pressed_color", "Button", COL_IVORY)
-	theme.set_color("font_disabled_color", "Button", Color("968e80"))
+	theme.set_color("font_disabled_color", "Button", Color("574f44"))
 	theme.set_stylebox("normal", "Button", _style_box(COL_PAPER_DEEP, COL_BORDER, 1, 5, 10, 5))
 	theme.set_stylebox("hover", "Button", _style_box(COL_TEAL_LIGHT, COL_TEAL, 1, 5, 10, 5))
 	theme.set_stylebox("pressed", "Button", _style_box(COL_TEAL, COL_TEAL, 1, 5, 10, 5))
@@ -3748,12 +3798,10 @@ func _build_ui() -> void:
 	calendar.offset_right = -2
 	calendar.offset_top = -10
 	calendar.offset_bottom = 120
-	var kai_face := SystemFont.new()
-	kai_face.font_names = PackedStringArray(["STKaiti", "华文楷体", "KaiTi", "楷体", "DFKai-SB"])
-	court_font.base_font = kai_face
+	court_font.base_font = font_serif
 	court_font.variation_embolden = 0.85
 	var calendar_font := FontVariation.new()
-	calendar_font.base_font = kai_face
+	calendar_font.base_font = font_serif
 	calendar_font.variation_embolden = 0.15
 	era_title_lbl = _calendar_field(calendar, 209, 619, calendar_font)
 	calendar_year_lbl = _calendar_field(calendar, 657, 1391, calendar_font)
@@ -4032,7 +4080,7 @@ func _build_ui() -> void:
 		cb.text = String(pair[1])
 		cb.focus_mode = Control.FOCUS_NONE
 		cb.custom_minimum_size = Vector2(78, 28)
-		cb.add_theme_font_size_override("font_size", 13)
+		cb.add_theme_font_size_override("font_size", 15)
 		cb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		cb.pressed.connect(func() -> void:
 			demolish_mode = false
@@ -4046,7 +4094,7 @@ func _build_ui() -> void:
 		cat_btns[cid] = cb
 
 	demolish_tab_btn = Button.new()
-	demolish_tab_btn.text = "✕ 拆除"
+	demolish_tab_btn.text = "× 拆除"
 	demolish_tab_btn.focus_mode = Control.FOCUS_NONE
 	demolish_tab_btn.custom_minimum_size = Vector2(70, 28)
 	demolish_tab_btn.pressed.connect(func() -> void:
@@ -4057,7 +4105,7 @@ func _build_ui() -> void:
 	cat_row.add_child(demolish_tab_btn)
 
 	dock_desc_lbl = Label.new()
-	dock_desc_lbl.add_theme_font_size_override("font_size", 12)
+	dock_desc_lbl.add_theme_font_size_override("font_size", 16)
 	dock_desc_lbl.add_theme_color_override("font_color", COL_INK_MUTED)
 	dock_desc_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	dock_outer.add_child(dock_desc_lbl)
@@ -4107,7 +4155,7 @@ func _build_ui() -> void:
 		"视角　按住 Shift 和鼠标中键拖动环视，V 切换正北俯视",
 		"建造　点击「建造」选择建筑，按 R 转向，左键放置",
 		"拆除　建造时右键点击目标拆除，按 Esc 退出建造",
-		"交互　点击人物改名，点击仓库或官仓查库存，按 I 查看库房全览",
+		"交互　点击建筑查看详情，点击人物改名，按 I 查看库房全览",
 		"订单　点击绸缎市集接民单，点击「敕令」查看朝廷要求",
 		"时间　空格暂停或继续，点击印章切换暂停、1 倍和 5 倍速",
 		"快捷　M 循环五类地图模式，F8 静音/开启昼夜音景",
@@ -4159,6 +4207,7 @@ func _build_ui() -> void:
 	ledger_btn.add_theme_stylebox_override("pressed",_style_box(COL_TEAL,COL_GOLD,1,5,13,7))
 	ledger_btn.pressed.connect(economy_panel.open)
 	root.add_child(ledger_btn)
+	inspector.setup(self, root)
 	_make_court_ui(root)
 	_make_market_ui(root)
 	_make_era_prompt(root)
@@ -4185,6 +4234,7 @@ func _build_ui() -> void:
 	ui_layer.add_child(warehouse_modal)
 
 	modal_host = Control.new()
+	modal_host.theme = theme
 	modal_host.set_anchors_preset(Control.PRESET_FULL_RECT)
 	modal_host.visible = false
 	modal_host.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -4426,7 +4476,16 @@ func _build_paper_style(inset: int) -> StyleBoxTexture:
 	return paper
 
 
+func _show_left_launchers(enabled: bool) -> void:
+	build_launcher.visible = enabled
+	court_launcher.visible = enabled
+	build_hint.visible = enabled and prologue == null
+	ledger_btn.visible = enabled
+
+
 func _set_build_open(opened: bool) -> void:
+	if opened:
+		inspector.close()
 	if build_window.visible == opened:
 		return
 	if prologue != null:
@@ -4440,10 +4499,7 @@ func _set_build_open(opened: bool) -> void:
 			active_build_cat = lesson_build_cat
 	demolish_tab_btn.disabled = prologue != null and opened
 	build_window.visible = opened
-	build_launcher.visible = not opened
-	court_launcher.visible = not opened
-	build_hint.visible = not opened
-	ledger_btn.visible = not opened
+	_show_left_launchers(not opened)
 	demolish_mode = false
 	build_turn = 0
 	if opened:
@@ -4533,7 +4589,7 @@ func _fill_build_card(btn: Button, bid: String, title: String, cost: String, det
 	lines.alignment = BoxContainer.ALIGNMENT_CENTER
 	lines.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(lines)
-	for item in [[title, 17, COL_INK], [cost, 13, COL_CINNABAR if btn.disabled else COL_TEAL], [detail, 12, COL_INK_MUTED]]:
+	for item in [[title, 20, COL_INK], [cost, 16, COL_CINNABAR if btn.disabled else COL_TEAL], [detail, 15, COL_INK_MUTED]]:
 		var label := Label.new()
 		label.text = item[0]
 		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -4627,7 +4683,7 @@ func _make_era_prompt(root: Control) -> void:
 func _ask_next_era() -> void:
 	if game_over or _modal_blocking() or era_index + 1 >= ERAS.size():
 		return
-	era_question.text = "是否提前进入%s？\n本朝未完成的敕令排产将取消。" % ERAS[era_index + 1]["short"]
+	era_question.text = "是否快进至%s？途中将停在历史抉择。\n本朝未完成的敕令排产将取消。" % ERAS[era_index + 1]["short"]
 	if prologue != null:
 		era_question.text += "\n同时将结束序章教学。"
 	era_prompt.move_to_front()
@@ -4642,7 +4698,7 @@ func _confirm_next_era() -> void:
 		_set_build_open(false)
 	if prologue != null:
 		prologue.finish()
-	_enter_era(era_index + 1, true)
+	_begin_interlude(true)
 
 
 func _make_market_ui(root: Control) -> void:
@@ -4928,11 +4984,24 @@ func _refresh_court_ui() -> void:
 			pair[1].tooltip_text = status + " · 点击查看排产单"
 
 
-func _refresh_all_ui() -> void:
-	var era: Dictionary = ERAS[era_index]
-	var years := int(era["year_end"]) - int(era["year_start"]) + 1
-	var cur_year := int(era["year_start"]) + mini(years - 1, floori(years * era_elapsed / float(era["duration"])))
+func _refresh_calendar() -> void:
+	var year := _current_year()
+	var reign := String(ERAS[era_index].short)
+	var season := (season_count - 1) % 4
+	if interlude_date > 0.0:
+		season = floori((interlude_date - year) * 4.0)
+		for period in INTERLUDE_REIGNS:
+			if year >= period[0]:
+				reign = period[1]
+				break
+	era_title_lbl.text = reign
+	calendar_year_lbl.text = "%d年" % year
+	calendar_season_lbl.text = ["春", "夏", "秋", "冬"][season]
 
+
+func _refresh_all_ui() -> void:
+	inspector.refresh()
+	var era: Dictionary = ERAS[era_index]
 	# ① 资源与人口条
 	var totals := _hud_resource_totals()
 	var monthly_delta := totals - resource_month_opening
@@ -4991,9 +5060,7 @@ func _refresh_all_ui() -> void:
 	exam_val_lbl.add_theme_color_override("font_color", Color("2d6e47") if court_exam >= 80.0 else (COL_CINNABAR if court_exam < 50.0 else COL_INK))
 
 	# ② 时间流逝盘
-	era_title_lbl.text = String(era["short"])
-	calendar_year_lbl.text = "%d年" % cur_year
-	calendar_season_lbl.text = ["春", "夏", "秋", "冬"][(season_count - 1) % 4]
+	_refresh_calendar()
 	_sync_speed_button()
 	era_forward.disabled = game_over or era_index + 1 >= ERAS.size()
 	era_forward.self_modulate = Color(1, 1, 1, 0.45) if era_forward.disabled else Color.WHITE
@@ -5113,7 +5180,7 @@ func _show_event_modal(title: String, body: String, actions: Array, border_col: 
 	modal_host.add_child(center)
 
 	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(640 if banner_tex != null else 540, 0)
+	panel.custom_minimum_size = Vector2(710 if banner_tex != null else 590, 0)
 	panel.add_theme_stylebox_override("panel", _style_box(Color("f7f0e1"), border_col, 2, 10, 22, 16, true))
 	center.add_child(panel)
 
@@ -5136,8 +5203,8 @@ func _show_event_modal(title: String, body: String, actions: Array, border_col: 
 	var tl := Label.new()
 	tl.text = title
 	tl.add_theme_font_override("font", font_serif)
-	tl.add_theme_font_size_override("font_size", 21)
-	tl.add_theme_color_override("font_color", border_col)
+	tl.add_theme_font_size_override("font_size", 26)
+	tl.add_theme_color_override("font_color", COL_CINNABAR)
 	tl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	vb.add_child(tl)
 
@@ -5149,19 +5216,20 @@ func _show_event_modal(title: String, body: String, actions: Array, border_col: 
 	if not meta_parts.is_empty():
 		var ml := Label.new()
 		ml.text = "　｜　".join(meta_parts)
-		ml.add_theme_font_size_override("font_size", 13)
+		ml.add_theme_font_size_override("font_size", 17)
 		ml.add_theme_color_override("font_color", COL_TEAL)
 		ml.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		vb.add_child(ml)
 
 	var bl := Label.new()
 	bl.text = body
+	bl.add_theme_constant_override("line_spacing", 4)
 	bl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	bl.add_theme_font_size_override("font_size", 14)
+	bl.add_theme_font_size_override("font_size", 18)
 	bl.add_theme_color_override("font_color", COL_INK)
 	if body.length() > 160 or body.count("\n") >= 6:
 		var sc := ScrollContainer.new()
-		sc.custom_minimum_size = Vector2(0, 118)
+		sc.custom_minimum_size = Vector2(0, 155)
 		sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 		bl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		sc.add_child(bl)
@@ -5174,7 +5242,7 @@ func _show_event_modal(title: String, body: String, actions: Array, border_col: 
 		var sl := Label.new()
 		sl.text = "出处：" + src
 		sl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		sl.add_theme_font_size_override("font_size", 12)
+		sl.add_theme_font_size_override("font_size", 15)
 		sl.add_theme_color_override("font_color", COL_INK_MUTED)
 		vb.add_child(sl)
 
@@ -5186,16 +5254,14 @@ func _show_event_modal(title: String, body: String, actions: Array, border_col: 
 		var btn := Button.new()
 		var base_label := String(act["label"])
 		var hint := String(act.get("hint", ""))
-		btn.text = base_label
-		if not hint.is_empty():
-			btn.tooltip_text = hint
-			if actions.size() <= 3:
-				btn.text = "%s\n%s" % [base_label, hint]
+		btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		# 让玩家在落定前直接比较各项得失，禁用的选项也可阅读。
+		btn.text = base_label if hint.is_empty() else "%s\n%s" % [base_label, hint]
 		btn.focus_mode = Control.FOCUS_NONE
 		btn.custom_minimum_size = Vector2(0, 36 if actions.size() >= 3 else 38)
 		btn.disabled = bool(act.get("disabled", false))
 		btn.add_theme_color_override("font_color", COL_IVORY)
-		btn.add_theme_font_size_override("font_size", 13 if not hint.is_empty() else 14)
+		btn.add_theme_font_size_override("font_size", 17)
 		btn.add_theme_stylebox_override("normal", _style_box(COL_TEAL, COL_TEAL, 1, 6, 12, 5))
 		btn.add_theme_stylebox_override("hover", _style_box(COL_TEAL_LIGHT, COL_TEAL, 1, 6, 12, 5))
 		var cb: Callable = act["cb"]

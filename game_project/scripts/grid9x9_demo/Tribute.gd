@@ -2,7 +2,7 @@ extends Node3D
 
 const Resident := preload("res://scripts/grid9x9_demo/SongtingResident.gd")
 const Props := preload("res://scripts/grid9x9_demo/CityScenery.gd")
-const FONT := preload("res://assets/fonts/NotoSansSC-VF.ttf")
+const FONT := preload("res://assets/fonts/MingKai.tres")
 const DIRS := [Vector2i.DOWN,Vector2i.RIGHT,Vector2i.LEFT,Vector2i.UP]
 var pending := []
 var active := false

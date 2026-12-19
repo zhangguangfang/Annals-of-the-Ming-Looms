@@ -14,6 +14,22 @@ func check(ok: bool, label: String) -> void:
 		print("[PASS] ", label)
 
 
+func readable_buttons(host: Control) -> bool:
+	var buttons := host.find_children("*", "Button", true, false)
+	for btn: Button in buttons:
+		for state in ["normal", "hover", "pressed", "disabled"]:
+			var bg := btn.get_theme_stylebox(state) as StyleBoxFlat
+			if bg == null:
+				return false
+			var key := "font_color" if state == "normal" else "font_%s_color" % state
+			var fg := btn.get_theme_color(key)
+			var ink := fg.srgb_to_linear().get_luminance()
+			var paper := bg.bg_color.srgb_to_linear().get_luminance()
+			if (maxf(ink, paper) + 0.05) / (minf(ink, paper) + 0.05) < 4.5:
+				return false
+	return not buttons.is_empty()
+
+
 func snap(tag: String) -> void:
 	await process_frame
 	await process_frame
@@ -306,6 +322,7 @@ func run() -> void:
 	var modal_banners: Array = game.modal_host.find_children("*", "TextureRect", true, false)
 	check(game.modal_host.visible and not modal_banners.is_empty() and modal_banners[0].texture != null, "历史事件弹窗显示顶部横幅插画")
 	await snap("13_event_modal")
+	check(readable_buttons(game.modal_host), "历史抉择按钮常态、悬停、按下与禁用的文字对比度均达到 4.5:1")
 	check(press_starts(game.modal_host, "领旨织造彩丝罗"), "历史事件弹窗呈现可选抉择")
 	await process_frame
 	check(int(game.inv.get("raw_silk", 0)) == silk_before + 2 and bureau.history.size() == hist_before + 1, "事件抉择生效并写入局志纪事")
@@ -337,6 +354,57 @@ func run() -> void:
 	weaver_actor.rename(old_weaver_name)
 	game._sync_master_visuals()
 
+	# 从永乐末季实走纪年，不能直接调用事件弹窗绕开时钟。
+	game.set_process(false)
+	game.era_elapsed = game.ERAS[0].duration - 0.1
+	game.season_timer = 0.0
+	game.court_done = true
+	game._process(0.2)
+	check(game._current_year() == 1425 and game.era_title_lbl.text == "洪熙", "永乐结束后先进入洪熙")
+	var old_grain: float = game.grain
+	game._process(24.25 * game.INTERLUDE_SECONDS_PER_YEAR)
+	check(game._current_year() == 1449 and not game.paused and not game.triggered_events.has("interlude_tumu_crisis"), "正统十四年入秋前不触发")
+	game.time_speed = 5.0
+	game._process(2.0)
+	check(game.era_index == 0 and game.paused and game.era_title_lbl.text == "正统" and game.calendar_year_lbl.text == "1449年" and game.calendar_season_lbl.text == "秋", "五倍速跨年停在正统十四年秋")
+	game._process(30.0)
+	check(game._current_year() == 1449 and game.grain == old_grain, "决议期间不走时、不扣粮")
+	await process_frame
+	await process_frame
+	var choices: Array = game.modal_host.find_children("*", "Button", true, false)
+	check(choices.size() == 4 and choices.all(func(b: Button): return b.text.contains("\n") and b.tooltip_text.is_empty()), "土木堡之变四项得失直接显示，悬停不遮挡相邻选项")
+	check(root.get_visible_rect().encloses(choices.back().get_global_rect()), "第四项决议完整显示")
+	await snap("14_tumu_1449")
+	check(press_starts(game.modal_host, "倾局供应朝廷"), "正统年间裁决军衣去向")
+	check(bureau.history[0].subtitle.contains("1449年"), "土木堡局志保留事发年份")
+	game._process(2.0)
+	check(game.era_index == 1 and game._current_year() == 1488 and press_starts(game.modal_host, "遵旨领命"), "决议后走完过渡才进入弘治元年")
+	await process_frame
+	check(not game.modal_host.visible and bureau.history.filter(func(rec): return rec.title == "土木堡之变").size() == 1, "弘治开局不再补弹土木堡")
+	game.time_speed = 1.0
+	game.era_elapsed = 39.9
+	game._process(0.2)
+	check(game.hongzhi_refugee_triggered and game._current_year() == 1490 and game.modal_host.visible, "弘治三年独立触发松汀水患")
+	await snap("15_hongzhi_1490")
+	# 重新开局，走玩家主动换朝入口。
+	game.queue_free()
+	await process_frame
+	game = load("res://scenes/Grid9x9Demo.tscn").instantiate()
+	root.add_child(game)
+	game.prologue.finish()
+	game._ask_next_era()
+	game._confirm_next_era()
+	check(game._current_year() == 1449 and press_starts(game.modal_host, "优先救济百姓"), "提前换朝也停在土木堡")
+	game._process(0.1)
+	check(game.era_index == 1 and press_starts(game.modal_host, "遵旨领命"), "手动快进裁决后进入弘治")
+	game._ask_next_era()
+	game._confirm_next_era()
+	check(game._current_year() == 1537 and game.era_title_lbl.text == "嘉靖" and press_starts(game.modal_host, "谨守服制"), "飞鱼服之辨发生在嘉靖十六年")
+	game._process(0.1)
+	check(game.era_index == 2 and game._current_year() == 1573, "嘉靖抉择后才进入万历")
+	game.sound.day_player.stop()
+	game.sound.night_player.stop()
+	await create_timer(0.3).timeout
 	game.queue_free()
 	await process_frame
 	quit(1 if failed else 0)

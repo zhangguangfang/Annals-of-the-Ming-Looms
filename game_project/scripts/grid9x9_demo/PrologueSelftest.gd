@@ -32,12 +32,27 @@ func run() -> void:
 	demo.compendium.clear_all(true)
 	var lesson = demo.prologue
 	var clock: float = demo.court_remaining
+	check(lesson.banner.visible and "永乐七年" in lesson.words.text and not demo.build_hint.visible, "开场画卷与永乐纪事引入序章，收起重叠的操作提示")
+	var in_bounds := true
+	var text := ""
+	for page in lesson.NOTES.size():
+		await process_frame
+		await process_frame
+		text += lesson.note.text
+		in_bounds = in_bounds and root.get_visible_rect().encloses(lesson.panel.get_global_rect())
+		lesson.next_note.pressed.emit()
+	check(in_bounds, "开篇翻阅全部札记时，面板和按钮均在窗口内")
+	check(lesson.note_page == 0 and lesson.step == 0 and demo.court_remaining == clock, "札记循环翻阅不推进教学与敕令时间")
+	lesson.prev_note.pressed.emit()
+	check("官青" in lesson.note.text and "绯红" in lesson.note.text, "往回翻可对照双敕令用色")
+	check("原粮" in text and "口粮" in text and "染料" in text and "生丝" in text and "金线" in text and "绸缎市集" in text, "札记覆盖粮食、织染与民单经营")
 	demo._process(360.0)
 	check(demo.court_remaining == clock and demo.era_elapsed == 0 and demo.season_timer == 0, "读对白不消耗正式时间")
 	for i in 5:
 		var pixel: Vector2 = demo.camera.unproject_position(demo._cell_to_world(lesson.site))
 		demo._handle_world_click(pixel, false)
 		check(lesson.step == i + 1, "点选金框 %d" % i)
+		check(not lesson.banner.visible and lesson.note_page == lesson.step, "实操后收起画卷并翻至本节札记")
 	check(demo.silver == 9 and demo.grain == 33 and demo.artisan_capacity == 5, "建造支出、磨粮、入籍席位")
 	lesson.action.pressed.emit()
 	var desk = demo.desk_modal
@@ -112,6 +127,12 @@ func run() -> void:
 	demo = packed.instantiate()
 	root.add_child(demo)
 	demo.prologue.skip.pressed.emit()
+	check(demo.build_hint.visible, "跳过序章后恢复操作提示")
 	check(demo.prologue == null and demo.silver == 80 and demo.grain == 30 and demo.artisans == 3, "跳过保留原始开局")
-	demo.free()
+	# 第二次开局立即跳过，等待音频线程回收刚启动的昼夜音轨。
+	demo.sound.day_player.stop()
+	demo.sound.night_player.stop()
+	await create_timer(0.3).timeout
+	demo.queue_free()
+	await process_frame
 	quit(1 if failed else 0)
