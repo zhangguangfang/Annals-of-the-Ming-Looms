@@ -796,7 +796,7 @@ func _meta_line(meta: Dictionary) -> String:
 
 func _build_load_modal() -> void:
 	_modal_title.text = "读取存档"
-	var tip := _label("自动存档在每季/每年季结后写入；也可在游戏右侧「财政」页手动保存至存档一。", 16, COL_INK_MUTED)
+	var tip := _label("自动存档在季结后写入；游戏中按 Esc 打开暂停菜单，可随时保存至三个手动存档位，也可在局内读档或继续从本页读取。", 16, COL_INK_MUTED)
 	tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_modal_body.add_child(tip)
 	for meta in SaveManager.list_saves():

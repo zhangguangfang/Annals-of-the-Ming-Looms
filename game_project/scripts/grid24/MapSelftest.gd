@@ -37,6 +37,7 @@ func run() -> void:
 	_assert_true(demo._build_at(Vector2i(23,23),"road") and demo.occupied.has(Vector2i(23,23)), "最远角建造")
 	_assert_true(not demo._can_place(Vector2i(23,22),"official_granary").ok,"多格建筑越界拦截")
 	demo._set_free_build(false)
+	demo.silver = 300.0
 	demo._set_build_open(true)
 	for kind in ["forest", "rocks"]:
 		demo.selected_build_id = kind
@@ -57,7 +58,7 @@ func run() -> void:
 			valid = valid and not rec.has("construction_remaining") and rec.turn == i % 4 and not demo._can_place(cell, kind).ok
 			demo._demolish_at(cell)
 			valid = valid and not demo.occupied.has(cell)
-		_assert_true(valid and funds == demo.silver, kind + " 三式预览、随机建造、转向、占地及拆除")
+		_assert_true(valid and is_equal_approx(demo.silver, funds - 12.0), kind + " 三式预览、随机建造、转向、占地及扣银返半")
 	var center := Vector2i(16, 15)
 	var dirs = demo.NETWORKS.DIRECTIONS
 	var fits := true

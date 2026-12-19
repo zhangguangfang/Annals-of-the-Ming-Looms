@@ -775,7 +775,7 @@ func _show_receipt(ev: Dictionary) -> void:
 			"form": _preference(FORMS, "form"), "dye": _preference(DYES, "dye"),
 			"fabric": _preference(FABRICS, "fabric"), "pattern": _preference(PATTERNS, "pattern")
 		}, ev["breakdown"])
-		_letter_amount.text = "成交  %d 两" % roundi(ev["payout"])
+		_letter_amount.text = "成交  %d 两" % roundi(ev["payout"] * float(_order.get("_sale_multiplier", 1.0)))
 		_letter_detail.text = "客意契合 ×%.2f    /    成衣品质 %d" % [ev["fit"], quality]
 	_stamp_text.text = "奉旨\n验收" if court else "银货\n两讫"
 	_receipt.show()
@@ -2090,7 +2090,8 @@ func _refresh_state() -> void:
 
 	_quality.text = "品质  %d" % roundi(ev["effective_quality"])
 	var court := bool(ev["is_court"])
-	_price.text = "%s  %d 两" % ["拨银" if court else "估价", roundi(ev["payout"])]
+	var mult := 1.0 if court else float(_order.get("_sale_multiplier", 1.0))
+	_price.text = "%s  %d 两" % ["拨银" if court else "估价", roundi(ev["payout"] * mult)]
 
 	var missing: Array = ev["missing"]
 	var errors: Array = ev.get("ritual_errors", [])

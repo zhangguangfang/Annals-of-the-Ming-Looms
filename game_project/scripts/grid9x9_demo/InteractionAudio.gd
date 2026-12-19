@@ -4,6 +4,8 @@ extends RefCounted
 const CLIPS := [
 	"tap", "tab", "page", "open", "close", "confirm", "reject", "time", "decree", "cloth",
 	"field", "leaves", "person", "stone", "mill", "water", "dock", "warehouse", "grain",
+	"pagoda_start", "pagoda_finish", "garden_start", "garden_finish",
+	"temple_start", "temple_finish", "city_god_start", "city_god_finish",
 	"home", "loom", "snip", "dye", "coins", "forge", "bell", "build", "complete", "demolish",
 ]
 
@@ -23,7 +25,9 @@ static func building(id: String) -> String:
 		"embroidery_workshop", "embroidery_tailor": return "snip"
 		"gold_silver", "market_stalls": return "coins"
 		"painter": return "page"
-		"temple": return "bell"
+		"temple", "pagoda": return "bell"
+		"garden": return "leaves"
+		"city_god": return "grain"
 		"office": return "decree"
 		_: return "home"
 

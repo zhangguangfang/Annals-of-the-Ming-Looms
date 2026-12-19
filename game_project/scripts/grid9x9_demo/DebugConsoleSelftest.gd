@@ -36,6 +36,25 @@ func _run() -> void:
 	check(panel.visible and game.court_remaining == clock, "控制台暂停计时")
 	check(panel.buttons.size() == game.DESK_SCRIPT.FORMS.size(), "图鉴形制全部可选")
 	check(panel.buttons.values().all(func(b): return not b.disabled and panel.get_global_rect().encloses(b.get_global_rect())), "所有订单按钮均在屏幕内")
+	check(panel.get_global_rect().encloses(game.lock_resources_btn.get_global_rect()), "资源锁999按钮在屏幕内")
+	game.lock_resources_btn.button_pressed = true
+	check(game.lock_resources and game.silver == 999.0 and game.grain == 999.0 and game.inv.values().all(func(v): return int(v) == 999), "控制台开启资源锁999立即锁定库银口粮与全部物料")
+	game.free_build_btn.button_pressed = false
+	check(game._build_at(Vector2i(0, 6), "pagoda") and game.silver == 999.0, "开启资源锁999时高价建造后库银保持999")
+	game._demolish_at(Vector2i(0, 6))
+	game._settle_season()
+	check(game.silver == 999.0 and game.grain == 999.0 and game.grain_status == "abundant" and game.inv.values().all(func(v): return int(v) == 999), "季结后所有资源仍锁定999")
+	var saved: Dictionary = game.capture_save_state()
+	game.lock_resources_btn.button_pressed = false
+	game.silver = 120.0
+	game.inv["cotton"] = 5
+	game._apply_save_state(saved)
+	await process_frame
+	check(game.lock_resources and game.silver == 999.0 and game.inv["cotton"] == 999, "存读档保留资源锁999状态")
+	game.lock_resources_btn.button_pressed = false
+	game._build_at(Vector2i(0, 6), "grain_field")
+	check(not game.lock_resources and game.silver == 989.0, "关闭资源锁999后资源恢复正常扣减")
+	game._demolish_at(Vector2i(0, 6))
 	game.free_build_btn.button_pressed = true
 	check(game.free_build, "控制台开启自由建造")
 	key(KEY_F10)

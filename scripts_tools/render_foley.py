@@ -225,3 +225,48 @@ for t in rng.uniform(.02, .393, 24):
     wood(t, rng.uniform(76, 441), rng.uniform(.13, .41), .024)
 partial(0, 71, 1.3, .119, 90)
 save("demolish")
+
+# Four scenic buildings. Short foundation calls resolve into longer pentatonic cadences.
+rng = np.random.default_rng(1409)
+audio = np.zeros(RATE * 3)
+for finished in (False, True):
+    stage = "finish" if finished else "start"
+    wood(0, 148, .76, .06)
+    if finished:
+        chime(.06, 294, .95, .38)
+        for i, f in enumerate([880, 1175, 1320, 1760]):
+            chime(.16 + .13*i, f, .28, .24)
+    else:
+        wood(.16, 221, .8)
+        chime(.25, 587, .72, .24)
+    save("pagoda_" + stage, .082)
+
+    water(0, .55 if finished else .3, .32)
+    notes = [587, 740, 880, 1175, 988, 880] if finished else [440, 587, 740]
+    for i, f in enumerate(notes):
+        t = .07 + .115*i
+        partial(t, f, .77, .22, 8, .009)
+        partial(t, 2*f, .28, .095)
+        wood(t, f / 2, .29, .021)
+    if finished:
+        chirp(.88, 1940, .21)
+        chirp(1.04, 2220, .16)
+    save("garden_" + stage, .082)
+
+    for i, f in enumerate([392, 494, 587, 784] if finished else [392, 294]):
+        t = .22*i
+        wood(t, f*.5, .78, .048)
+        chime(t+.03, f, .79, .30 if finished else .14)
+        partial(t+.03, f*1.5, .27, .19)
+    save("temple_" + stage, .082)
+
+    for t in ([0, .14, .28, .55, .78] if finished else [0, .24]):
+        partial(t, 103, 1, .105, 84)
+        wood(t, 242, .5)
+        rasp(t, .077, 240, 3250, .14, .09)
+    if finished:
+        chime(.56, 440, .63, .31)
+        chime(.8, 660, .56, .31)
+    else:
+        chime(.25, 330, .46)
+    save("city_god_" + stage, .091)

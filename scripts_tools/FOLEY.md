@@ -1,6 +1,6 @@
 # 松汀拟音与夜景
 
-本版在 `game_project/assets/audio/foley/` 新增 29 个短音效和 1 段循环环境声。全部由项目内脚本原创合成，未采样第三方录音、语音、音源库或音乐。合作者可以随游戏分发并修改音频和生成脚本。原有的季结与交付声沿用项目中的 `Settle.ogg` 和 `Raise.ogg`。
+本版在 `game_project/assets/audio/foley/` 新增 37 个短音效和 1 段循环环境声。全部由项目内脚本原创合成，未采样第三方录音、语音、音源库或音乐。合作者可以随游戏分发并修改音频和生成脚本。原有的季结与交付声沿用项目中的 `Settle.ogg` 和 `Raise.ogg`。
 
 ## 制作和复现
 
@@ -26,5 +26,6 @@ python scripts_tools/render_night.py
 | 仓库、官仓、民房 | warehouse 闩锁与木箱、grain 谷物入仓、home 木门 |
 | 织造、裁缝、染坊、市集、铁匠、孔庙 | loom 机杼、snip 剪刀、dye 染缸、coins 钱串、forge 打铁、bell 钟鸣 |
 | 开工、竣工、拆除 | build 锤击、complete 礼磬、demolish 木石散落 |
+| 四大名胜奠基与落成 | pagoda_start/finish、garden_start/finish、temple_start/finish、city_god_start/finish |
 
 `InteractionAudio.gd` 提供建筑和按钮的音色映射。新增按钮可通过 `button.set_meta("sfx", "page")` 指定声音。若业务回调已在当前帧播放声音，通用按钮音会让位。F8 静音同时停止已发出的短音效。交互回归测试使用 `godot --headless --path game_project --script res://scripts/grid9x9_demo/InteractionSelftest.gd`。

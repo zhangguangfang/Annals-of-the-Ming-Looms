@@ -42,19 +42,24 @@ func _run_tests() -> void:
 		"民生粮匠": "田地 种植麦田 种植棉田 种植麻田 蚕室 仓库 官仓 水力磨坊 桑园",
 		"成布工艺": "打线堂 织作坊 缫丝坊 缂丝作 提花坊",
 		"装饰工艺": "草木染坊 绣花房 裁缝成衣坊 金银作坊 画坊 裁缝铺 墨坊 永乐裁缝铺",
-		"坊市景观": "市集摊位 孔庙 树林 石头堆 绸缎市集 铁匠铺 瓷器作坊 云笺书院",
+		"坊市景观": "市集摊位 大报恩寺琉璃塔 大观园 孔庙 城隍庙 树林 石头堆 绸缎市集 铁匠铺 瓷器作坊 云笺书院",
 		"居民住房": "匠坊四合院 村宅 I型民房 L型民房",
 		"道路河流": "石板道路 城墙 城门 素河道 景观河道 桥梁 码头",
 	}
 	var tabs: Dictionary = demo.get("cat_btns")
-	_assert_true(tabs.size() == 6 and specs.size() == 41, "六类建造共41项")
+	_assert_true(tabs.size() == 6 and specs.size() == 44, "六类建造共44项")
 	for cat in tabs:
 		var labels := PackedStringArray()
 		for spec in specs.values():
 			if spec.cat == cat:
 				labels.append(spec.label)
 		_assert_true(categories.get(tabs[cat].text) == " ".join(labels), "建造清单 · " + tabs[cat].text)
-	_assert_true(specs.embroidery_workshop.cost == 0 and specs.embroidery_workshop.workers == 0 and specs.embroidery_tailor.cost == 30 and specs.embroidery_tailor.workers == 1, "绣花房保留装饰属性，裁缝成衣坊保留造价与用工")
+	_assert_true(specs.values().all(func(spec: Dictionary) -> bool: return float(spec["cost"]) > 0.0), "全部 44 种建筑均有合理造价，不存在免费建造")
+	var sorted_costs: Array = specs.values().map(func(spec: Dictionary) -> float: return float(spec["cost"]))
+	sorted_costs.sort()
+	var top3_min: float = float(sorted_costs[sorted_costs.size() - 3])
+	_assert_true(float(specs.garden.cost) > float(specs.city_god.cost) and float(specs.city_god.cost) > float(specs.temple.cost) and float(specs.temple.cost) >= top3_min and float(specs.temple.cost) > float(specs.pagoda.cost), "大观园、城隍庙、孔庙稳居全建筑最贵前三")
+	_assert_true(specs.embroidery_workshop.cost == 14 and specs.embroidery_workshop.workers == 0 and specs.embroidery_tailor.cost == 30 and specs.embroidery_tailor.workers == 1, "绣花房带合理造价且保留装饰属性，裁缝成衣坊保留造价与用工")
 	_assert_true(not specs.has("waterwheel") and not specs.has("farm"), "建造栏已移除水车和桑棉染料田")
 	_assert_true(float(demo.get("silver")) == 80.0 and float(demo.get("grain")) == 30.0 and int(demo.get("artisans")) == 3 and int(demo.get("artisan_capacity")) == 3, "GDD v2.1 初始四维数值正确 (80两/30粮/3匠/3席)")
 	var landscape := demo.get_node("Terrain9x9/SongtingLandscape") as Node3D
@@ -95,6 +100,7 @@ func _run_tests() -> void:
 	_check_housing_construction(demo)
 	_check_granary(demo)
 	_check_residents_and_anti_clipping(demo)
+	demo.set("silver", 80.0)
 
 	# 验证河道供水与良田、磨坊、四合院的正常建造与粮匠闭环
 	_assert_true(bool(demo.call("_build_at", Vector2i(2, 3), "plain_canal")), "可在开局铺设供水河道")
@@ -300,6 +306,7 @@ func _run_tests() -> void:
 	_assert_true(buildings.get_node("B_grain_field_2_2").get_child(0).scene_file_path.ends_with("grain_field_1x1.glb"), "田地加载松汀新地块模型")
 	_assert_true(buildings.get_node("WeavingOffice2x2").get_child(0).scene_file_path.ends_with("yamen_2x2.glb"), "官营织造署加载 2×2 衙署模型")
 	_assert_true(buildings.get_node("B_mill_3_3").get_child(0).scene_file_path.ends_with("mill_workshop_1x1.glb"), "水力磨坊加载带动画模型")
+	demo.set("silver", 800.0)
 	var starting_silver: float = demo.get("silver")
 	for entry in [["official_granary", Vector2i(7, 0), 2], ["temple", Vector2i(0, 6), 3]]:
 		var id: String = entry[0]
@@ -314,9 +321,9 @@ func _run_tests() -> void:
 		_assert_true(not bool(demo.call("_can_place", last, "village_house")["ok"]), "多格建筑边角不能叠建")
 		demo.call("_demolish_at", last)
 		_assert_true(cells.all(func(cell: Vector2i) -> bool: return not occupied_chk.has(cell)), "从边角拆除时释放全部占地")
-	_assert_true(float(demo.get("silver")) == starting_silver, "景观建筑建造与拆除不改变库银")
+	_assert_true(float(demo.get("silver")) == starting_silver - 226, "官仓(32两)与孔庙(420两)拆除均仅退还一半实付造价")
 
-	demo.set("silver", 200.0)
+	demo.set("silver", 400.0)
 	var outlet_cell := Vector2i(1, 3)
 	_assert_true(bool(demo.call("_build_at", outlet_cell, "plain_canal")), "建造染坊前先铺设水口旁的河道")
 	demo.call("_process_construction", demo.call("_year_seconds"))
@@ -586,6 +593,7 @@ func _check_build_rotation(demo: Node3D) -> void:
 
 
 func _check_networks(demo: Node3D) -> void:
+	demo.set("silver", 500.0)
 	var center := Vector2i(1, 1)
 	var occupied: Dictionary = demo.get("occupied")
 	var categories: Dictionary = demo.get("cat_btns")
@@ -621,7 +629,8 @@ func _check_networks(demo: Node3D) -> void:
 		demo.call("_demolish_at", cell)
 	_check_bridges(demo, center)
 	_check_river_dock(demo)
-	_assert_true(occupied.size() == 5 and is_equal_approx(float(demo.get("silver")), 80.0), "铺设和拆除路河后保留官署和开局仓库")
+	_assert_true(occupied.size() == 5 and float(demo.get("silver")) < 500.0, "铺设和拆除路河桥码头正常扣银返半并保留官署与开局仓库")
+	demo.set("silver", 80.0)
 	categories["livelihood"].pressed.emit()
 
 
@@ -648,13 +657,17 @@ func _check_bridges(demo: Node3D, center: Vector2i) -> void:
 	demo.call("_build_at", south, "plain_canal")
 	demo.call("_build_at", east, "road")
 	demo.call("_process_construction", demo.call("_year_seconds"))
+	var before_bridge_silver: float = float(demo.get("silver"))
 	demo.call("_on_cell_clicked", center)
+	_assert_true(is_equal_approx(float(demo.get("silver")), before_bridge_silver - 12.0), "架桥扣除 12 两库银")
 	_assert_true(occupied[center]["network_scene"].resource_path.ends_with("canal_plain_bridge_1x1.glb"), "南北直河道使用素河道桥梁")
 	_assert_true(occupied[center]["network_layout"] == Vector2i(5, 0) and occupied[north]["network_layout"] == Vector2i(1, 2), "架桥后素河道与景观河道仍互通")
 	demo.call("_build_at", west, "road")
 	_assert_true(occupied[east]["network_layout"] == Vector2i(1, 3) and occupied[west]["network_layout"] == Vector2i(1, 1), "架桥前后的道路均可接上东西桥头")
 	_assert_true(not bool(demo.call("_build_at", center, "bridge")), "同一河段只能架一座桥")
+	var before_demolish_bridge: float = float(demo.get("silver"))
 	demo.call("_demolish_at", center)
+	_assert_true(is_equal_approx(float(demo.get("silver")), before_demolish_bridge + 6.0), "拆桥返还一半实付造价 6 两")
 	_assert_true(occupied[center]["network_scene"].resource_path.ends_with("canal_plain_straight_1x1.glb"), "拆桥后保留原河道")
 	_assert_true(occupied[east]["network_layout"].x == 0 and occupied[west]["network_layout"].x == 0, "拆桥后两岸道路收回开口")
 	demo.call("_build_at", center, "bridge")
@@ -705,9 +718,10 @@ func _check_river_dock(demo: Node3D) -> void:
 			card.pressed.emit()
 			break
 	_assert_true(demo.get("selected_build_id") == "river_dock", "道路河流菜单可选择码头")
+	var before_dock_silver: float = float(demo.get("silver"))
 	demo.call("_on_cell_clicked", first)
 	var dock: Dictionary = occupied[first].get("dock", {})
-	_assert_true(not dock.is_empty(), "点击已有无桥河道可建造码头")
+	_assert_true(not dock.is_empty() and is_equal_approx(float(demo.get("silver")), before_dock_silver - 24.0), "点击已有无桥河道可建造码头并扣银 24 两")
 	if dock.is_empty():
 		return
 	var dock_node: Node3D = dock["node"]
@@ -721,7 +735,9 @@ func _check_river_dock(demo: Node3D) -> void:
 	demo.call("_on_cell_clicked", second)
 	_assert_true(demo.get("inspector").bid == "river_dock", "点击码头水面优先展示码头说明")
 	demo.call("_set_build_open", true)
+	var before_demolish_dock: float = float(demo.get("silver"))
 	demo.call("_demolish_at", bank + Vector2i.DOWN)
+	_assert_true(is_equal_approx(float(demo.get("silver")), before_demolish_dock + 12.0), "拆除码头返还一半实付造价 12 两")
 	_assert_true(not occupied[first].has("dock") and not occupied.has(bank) and occupied[opposite]["network_layout"] == Vector2i(1, 1), "从岸地拆码头后恢复河道拼接并释放岸地")
 	for cell: Vector2i in [first, second, downstream, opposite]:
 		demo.call("_demolish_at", cell)
@@ -817,7 +833,8 @@ func _check_free_build(demo: Node3D) -> void:
 		if b_id in ["bridge", "river_dock", "dye_workshop", "mill", "wheat_field", "cotton_field", "ramie_field"]:
 			_assert_true(not bool(demo.call("_can_place", Vector2i(6, 6), b_id)["ok"]), "自由建造仍须遵守 %s 的选址条件" % b_id)
 		else:
-			_assert_true(bool(demo.call("_can_place", Vector2i(6, 6), b_id)["ok"]), "自由建造可放置 %s" % b_id)
+			var anchor := Vector2i.ONE * (9 - int(specs[b_id].get("width", 1)))
+			_assert_true(bool(demo.call("_can_place", anchor, b_id)["ok"]), "自由建造可放置 %s" % b_id)
 	var field := Vector2i(0, 5)
 	for crop in ["wheat_field", "cotton_field", "ramie_field"]:
 		demo.call("_build_at", field, "grain_field")

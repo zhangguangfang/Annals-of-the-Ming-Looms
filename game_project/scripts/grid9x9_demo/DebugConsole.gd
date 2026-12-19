@@ -10,7 +10,7 @@ var hint: Label
 func setup(host) -> void:
 	game = host
 	launcher.text = "调试控制台"
-	launcher.tooltip_text = "自由建造、官府图鉴订单  ·  F10"
+	launcher.tooltip_text = "自由建造、资源锁 999、官府图鉴订单  ·  F10"
 	launcher.focus_mode = Control.FOCUS_NONE
 	launcher.pressed.connect(open)
 	game.hud_root.add_child(launcher)
@@ -41,16 +41,26 @@ func setup(host) -> void:
 	cross.pressed.connect(hide)
 	header.add_child(cross)
 	var options := HBoxContainer.new()
-	options.add_theme_constant_override("separation", 18)
+	options.add_theme_constant_override("separation", 12)
 	column.add_child(options)
 	var toggle: Button = game.free_build_btn
-	toggle.custom_minimum_size = Vector2(176, 44)
+	toggle.custom_minimum_size = Vector2(168, 44)
 	toggle.focus_mode = Control.FOCUS_NONE
 	toggle.toggle_mode = true
+	toggle.tooltip_text = "免建造费用，跳过时代限制，保留占地和河道要求。"
 	toggle.toggled.connect(game._set_free_build)
 	toggle.add_theme_color_override("font_pressed_color", game.COL_IVORY)
 	options.add_child(toggle)
-	_label(options, "免建造费用，跳过时代限制，保留占地和河道要求。", 16, game.COL_INK_MUTED)
+	_label(options, "免费用/跳时代，保留选址要求。", 15, game.COL_INK_MUTED)
+	var lock_btn: Button = game.lock_resources_btn
+	lock_btn.custom_minimum_size = Vector2(176, 44)
+	lock_btn.focus_mode = Control.FOCUS_NONE
+	lock_btn.toggle_mode = true
+	lock_btn.tooltip_text = "持续锁定库银、口粮与全部库房物料为 999，关闭后恢复正常增减。"
+	lock_btn.toggled.connect(game._set_lock_resources)
+	lock_btn.add_theme_color_override("font_pressed_color", game.COL_IVORY)
+	options.add_child(lock_btn)
+	_label(options, "库银、口粮与全部物料锁定 999。", 15, game.COL_INK_MUTED)
 	column.add_child(HSeparator.new())
 	_label(column, "官府调试单  ·  衣冠图鉴", 22, game.COL_TEAL)
 	hint = _label(column, "", 16, game.COL_INK)
@@ -93,6 +103,8 @@ func open() -> void:
 	game._close_resident_editor()
 	game.free_build_btn.set_pressed_no_signal(game.free_build)
 	game.free_build_btn.text = "自由建造 · 开" if game.free_build else "自由建造 · 关"
+	game.lock_resources_btn.set_pressed_no_signal(game.lock_resources)
+	game.lock_resources_btn.text = "资源锁999 · 开" if game.lock_resources else "资源锁999 · 关"
 	hint.text = "选择形制，调出一件官造成衣。点击在制订单可查看进度。"
 	if game.prologue:
 		hint.text = "完成或跳过序章后即可调出官府订单。"

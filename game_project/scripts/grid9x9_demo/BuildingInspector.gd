@@ -37,7 +37,6 @@ const DECOR := {
 	"blacksmith": "炉火与砧台点缀街市，适宜与手工作坊相邻。",
 	"porcelain_workshop": "烧造瓷器的窑坊，可与摊位相邻布置一条市街。",
 	"academy": "坊中读书讲学的院落，适合安置在河岸或静巷。",
-	"temple": "坊中祭孔行礼的庙宇，宜在门前留出一片开阔街道。",
 	"gold_silver": "陈列金银细工的作坊，不生产织造所用的金线。",
 }
 
@@ -186,7 +185,9 @@ func inspect(target: Vector2i) -> void:
 		cost.text = "%s　%s\n占地 %d×%d 格 · %s" % [
 			"升级" if bid == "jacquard_loom" else ("田地改种" if bid in game.FIELD_CROPS else "建造"), price, width, width,
 			"需 %d 名匠人" % int(spec.workers) if spec.workers else "不占匠额"]
-	if TIPS.has(bid):
+	if bid in game.Landmarks.IDS:
+		details.text = spec.desc
+	elif TIPS.has(bid):
 		details.text = TIPS[bid]
 	else:
 		var intro: String = DECOR.get(bid, spec.desc)
@@ -218,6 +219,10 @@ func refresh() -> void:
 		lines.append("日常生产基础工时　%s 秒／轮" % str(spec.cycle))
 	else:
 		lines.append("已落成")
+	if bid in game.Landmarks.IDS:
+		lines.append("名胜生效中 · 拆除后失效")
+	if bid == "mill" and game.active_landmarks.has("city_god"):
+		lines.append("城隍庙赐福 · 每轮实产 4 份口粮")
 	if bid in game.IRRIGATED_BUILDINGS:
 		if game._has_water_bonus(cell):
 			lines.append("活水接通 · " + {"mill": "磨粮提速 30%", "silk_wash": "生丝品质提升", "dye_workshop": "染布提速 25%，提升品质"}.get(bid, "生长提速 25%"))

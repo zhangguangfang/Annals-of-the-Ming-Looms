@@ -13,21 +13,23 @@ var pending_load: Dictionary = {}
 var pending_demo: bool = false
 var skip_prologue_first_page := false
 var last_save_message := ""
+# 默认写入 user://saves；自测可指向独立的临时目录，避免触碰玩家存档。
+var save_dir := SAVE_DIR
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	DirAccess.make_dir_recursive_absolute(SAVE_DIR)
+	DirAccess.make_dir_recursive_absolute(save_dir)
 
 
 func _slot_path(slot: String) -> String:
-	return "%s/%s.json" % [SAVE_DIR, slot]
+	return "%s/%s.json" % [save_dir, slot]
 
 
 func save_game(game, slot: String = "auto", meta: Dictionary = {}) -> Dictionary:
 	if game == null or not game.has_method("capture_save_state") or game.demo_session:
 		return {}
-	DirAccess.make_dir_recursive_absolute(SAVE_DIR)
+	DirAccess.make_dir_recursive_absolute(save_dir)
 	var state: Dictionary = game.capture_save_state()
 	var payload := {
 		"schema": SCHEMA_VERSION,

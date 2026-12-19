@@ -8,6 +8,8 @@ var START_WAREHOUSE_CELL := Vector2i(6, 1)
 const SONGTING_MEADOW := preload("res://scripts/grid9x9_demo/SongtingMeadow.gdshader")
 const NETWORKS := preload("res://scripts/grid9x9_demo/SongtingNetworks.gd")
 const ConstructionArt := preload("res://scripts/grid9x9_demo/ConstructionArt.gd")
+const LandmarkArt := preload("res://scripts/grid9x9_demo/LandmarkArt.gd")
+const Landmarks := preload("res://scripts/grid9x9_demo/Landmarks.gd")
 const FIELD_CROPS := ["wheat_field", "cotton_field", "ramie_field"]
 const INSTANT_BUILDS := ["road", "grain_field", "silkworm_house", "mulberry_field", "wall", "gate", "forest", "rocks"] + FIELD_CROPS
 const MILL_RADIUS := 2
@@ -52,6 +54,9 @@ const SONGTING_MODELS := {
 	"market_stalls": preload("res://assets/songting/market_1x1.glb"),
 	"official_granary": preload("res://assets/songting/official_granary_2x2.glb"),
 	"river_dock": preload("res://assets/songting/dock_2x2.glb"),
+	"pagoda": preload("res://assets/songting/baoen_pagoda_2x2.glb"),
+	"garden": preload("res://assets/songting/daguanyuan_4x4.glb"),
+	"city_god": preload("res://assets/songting/city_god_temple_3x3.glb"),
 	"temple": preload("res://assets/songting/confucian_temple_3x3.glb"),
 }
 
@@ -106,7 +111,7 @@ const ERAS := [
 			"title": "永乐岁造 · 官青云纹丝绢",
 			"desc": "【官府布料敕令】按「材质→织法→提花→染色→绣花」织造：丝 · 绢 · 四合如意云 · 青 · 无，品质 ≥ 65！",
 			"req_fabric_spec": {"material": "silk", "weave": "juan", "jacquard": "cloud", "dye": "blue", "embroidery": "none"},
-			"batch_qty": 12, "quality_min": 65.0, "payout": 45.0, "exam_gain": 8.0,
+			"batch_qty": 12, "quality_min": 65.0, "payout": 55.0, "exam_gain": 8.0,
 		},
 		"court_order": {
 			"kind": "court", "order_type": "garment", "id": "court_yongle",
@@ -116,7 +121,7 @@ const ERAS := [
 			"req_form_category": "robe",
 			"req_form": "civil_round_collar", "req_fabrics": ["robe_fabric", "gold_brocade"],
 			"req_dye": "crimson", "req_badge": "civil", "req_gold": false, "quality_min": 70.0,
-			"batch_qty": 12, "duration": 270.0, "payout": 95.0, "exam_gain": 15.0,
+			"batch_qty": 12, "duration": 270.0, "payout": 115.0, "exam_gain": 15.0,
 			"fail_title": "【礼部申饬 · 永乐岁造误期】",
 			"fail_silver": 25.0, "fail_exam": 20.0, "fail_debuff_seasons": 1, "fail_conscript": false,
 		},
@@ -134,7 +139,7 @@ const ERAS := [
 			"title": "弘治赈济 · 古褐平纹麻布",
 			"desc": "【官府布料敕令】赈济灾户，征耐用麻布！须按规制：麻 · 绢 · 无提花 · 褐色 · 无绣花（麻仅限绢织无提花），品质 ≥ 60！",
 			"req_fabric_spec": {"material": "ramie", "weave": "juan", "jacquard": "none", "dye": "brown", "embroidery": "none"},
-			"batch_qty": 18, "quality_min": 60.0, "payout": 55.0, "exam_gain": 10.0,
+			"batch_qty": 18, "quality_min": 60.0, "payout": 65.0, "exam_gain": 10.0,
 		},
 		"court_order": {
 			"kind": "court", "order_type": "garment", "id": "court_hongzhi",
@@ -144,7 +149,7 @@ const ERAS := [
 			"req_form_category": "robe",
 			"req_form": "military_yesa", "req_fabrics": ["robe_fabric", "gold_brocade"],
 			"req_dye": "black", "req_badge": "military", "req_gold": false, "quality_min": 75.0,
-			"batch_qty": 16, "duration": 240.0, "payout": 115.0, "exam_gain": 15.0,
+			"batch_qty": 16, "duration": 240.0, "payout": 140.0, "exam_gain": 15.0,
 			"fail_title": "【校阅误期 · 御史弹劾】",
 			"fail_silver": 35.0, "fail_exam": 30.0, "fail_debuff_seasons": 1, "fail_conscript": true,
 		},
@@ -162,7 +167,7 @@ const ERAS := [
 			"title": "万历内府 · 深紫江崖彩云锦",
 			"desc": "【官府布料敕令】内府岁造紫草深紫御锦！须按规制：丝 · 锦 · 海水江崖纹 · 深紫 · 彩云绣（锦必配提花），品质 ≥ 78！",
 			"req_fabric_spec": {"material": "silk", "weave": "jin", "jacquard": "sea_cliff", "dye": "deep_purple", "embroidery": "embroidered_cloud"},
-			"batch_qty": 15, "quality_min": 78.0, "payout": 75.0, "exam_gain": 12.0,
+			"batch_qty": 15, "quality_min": 78.0, "payout": 110.0, "exam_gain": 12.0,
 		},
 		"court_order": {
 			"kind": "court", "order_type": "garment", "id": "court_wanli",
@@ -172,7 +177,7 @@ const ERAS := [
 			"req_form_category": "robe",
 			"req_form": "civil_round_collar", "req_fabrics": ["gold_brocade"],
 			"req_dye": "crimson", "req_badge": "gold", "req_gold": true, "quality_min": 80.0,
-			"batch_qty": 10, "duration": 300.0, "payout": 165.0, "exam_gain": 20.0,
+			"batch_qty": 10, "duration": 300.0, "payout": 210.0, "exam_gain": 20.0,
 			"fail_title": "【考成法严惩 · 停职察看】",
 			"fail_silver": 50.0, "fail_exam": 35.0, "fail_debuff_seasons": 1, "fail_conscript": false,
 		},
@@ -185,46 +190,46 @@ const ERAS := [
 
 const BUILDINGS := [
 	{"id": "grain_field", "cat": "livelihood", "label": "田地", "short": "产原粮 · 灌田+25%", "cost": 10.0, "workers": 1, "phase": 1, "cycle": 6.0, "badge": Color("c79432"), "desc": "每轮产2份原粮。建成后可原地改种麦田、棉田或麻田。"},
-	{"id": "wheat_field", "cat": "livelihood", "label": "种植麦田", "short": "田地改种 · 灌田+25%", "cost": 10.0, "workers": 1, "phase": 1, "cycle": 6.0, "badge": Color("c79432"), "desc": "点击普通田地改种，每轮产2份原粮。沿河灌溉提速25%。"},
-	{"id": "cotton_field", "cat": "livelihood", "label": "种植棉田", "short": "田地改种 · 灌田+25%", "cost": 12.0, "workers": 1, "phase": 1, "cycle": 6.0, "badge": Color("759363"), "desc": "点击普通田地改种，每轮产1份棉花。沿河灌溉提速25%。"},
-	{"id": "ramie_field", "cat": "livelihood", "label": "种植麻田", "short": "田地改种 · 灌田+25%", "cost": 12.0, "workers": 1, "phase": 1, "cycle": 6.0, "badge": Color("5f854d"), "desc": "点击普通田地改种，每轮产1份苎麻。沿河灌溉提速25%。"},
-	{"id": "silkworm_house", "cat": "livelihood", "label": "蚕室", "short": "养蚕 · 产蚕茧", "cost": 12.0, "workers": 1, "phase": 3, "cycle": 6.0, "badge": Color("58855c"), "desc": "利用桑叶养蚕，收获蚕茧，供缫丝坊生产生丝。"},
-	{"id": "warehouse", "cat": "livelihood", "label": "仓库", "short": "1×1 · 查看库存", "cost": 0.0, "workers": 0, "phase": 1, "width": 1, "desc": "点击仓库查看库存物资，与官仓共用库存。"},
-	{"id": "official_granary", "cat": "livelihood", "label": "官仓", "short": "2×2 · 查看库存", "cost": 0.0, "workers": 0, "phase": 1, "width": 2, "desc": "建成后点击官仓，查看坊市库存物资。"},
+	{"id": "wheat_field", "cat": "livelihood", "label": "种植麦田", "short": "田地改种 · 灌田+25%", "cost": 4.0, "workers": 1, "phase": 1, "cycle": 6.0, "badge": Color("c79432"), "desc": "点击普通田地改种，每轮产2份原粮。沿河灌溉提速25%。"},
+	{"id": "cotton_field", "cat": "livelihood", "label": "种植棉田", "short": "田地改种 · 灌田+25%", "cost": 6.0, "workers": 1, "phase": 1, "cycle": 6.0, "badge": Color("759363"), "desc": "点击普通田地改种，每轮产1份棉花。沿河灌溉提速25%。"},
+	{"id": "ramie_field", "cat": "livelihood", "label": "种植麻田", "short": "田地改种 · 灌田+25%", "cost": 6.0, "workers": 1, "phase": 1, "cycle": 6.0, "badge": Color("5f854d"), "desc": "点击普通田地改种，每轮产1份苎麻。沿河灌溉提速25%。"},
+	{"id": "silkworm_house", "cat": "livelihood", "label": "蚕室", "short": "养蚕 · 产蚕茧", "cost": 14.0, "workers": 1, "phase": 3, "cycle": 6.0, "badge": Color("58855c"), "desc": "利用桑叶养蚕，收获蚕茧，供缫丝坊生产生丝。"},
+	{"id": "warehouse", "cat": "livelihood", "label": "仓库", "short": "1×1 · 查看库存", "cost": 12.0, "workers": 0, "phase": 1, "width": 1, "desc": "点击仓库查看库存物资，与官仓共用库存。"},
+	{"id": "official_granary", "cat": "livelihood", "label": "官仓", "short": "2×2 · 查看库存", "cost": 32.0, "workers": 0, "phase": 1, "width": 2, "desc": "建成后点击官仓，查看坊市库存物资。"},
 	{"id": "mill", "cat": "livelihood", "label": "水力磨坊", "short": "须临河 · 5×5增粮30%", "cost": 18.0, "workers": 1, "phase": 1, "cycle": 6.0, "badge": Color("a66b38"), "desc": "须紧邻已竣工的河道。每轮将2原粮磨成3口粮，通水提速30%，并使周围5×5内田地和麦田增产30%，不叠加。"},
-	{"id": "spinning_hall", "cat": "weaving", "label": "打线堂", "short": "1×1 · 装饰", "cost": 0.0, "workers": 0, "phase": 1, "desc": "可摆放纺线作坊模型。"},
+	{"id": "spinning_hall", "cat": "weaving", "label": "打线堂", "short": "1×1 · 装饰", "cost": 12.0, "workers": 0, "phase": 1, "desc": "可摆放纺线作坊模型。"},
 	{"id": "loom", "cat": "weaving", "label": "织作坊", "short": "织素布 / 官袍料", "cost": 25.0, "workers": 1, "phase": 1, "cycle": 7.5, "badge": Color("7d6247"), "desc": "1阶棉麻织素布；3阶生丝+染料织基础官用袍料。"},
-	{"id": "silk_wash", "cat": "weaving", "label": "缫丝坊", "short": "蚕茧→生丝 · +15品", "cost": 22.0, "workers": 1, "phase": 3, "cycle": 7.0, "badge": Color("477685"), "desc": "第3阶解锁：煮练蚕茧脱胶得优质生丝，官服与补子源头。"},
-	{"id": "kesi_workshop", "cat": "weaving", "label": "缂丝作", "short": "1×1 · 装饰", "cost": 0.0, "workers": 0, "phase": 1, "desc": "陈列缂丝织机、梭子与丝线的工艺作坊。"},
-	{"id": "jacquard_loom", "cat": "weaving", "label": "提花坊", "short": "2级双人 · 织金袍料", "cost": 60.0, "workers": 2, "phase": 4, "cycle": 9.0, "badge": Color("b8882e"), "desc": "第4阶解锁：点击已建织作坊升级，强制需双人协同织金。"},
-	{"id": "dye_workshop", "cat": "crafts", "label": "草木染坊", "width": 2, "short": "2×2 · 沿河建造", "cost": 28.0, "workers": 1, "phase": 2, "cycle": 7.0, "badge": Color("8e3d42"), "desc": "按 R 旋转，使水口对准已竣工的河道。活水使染布提速25%，并提升品质。"},
-	{"id": "embroidery_workshop", "cat": "crafts", "label": "绣花房", "short": "1×1 · 装饰", "cost": 0.0, "workers": 0, "phase": 1, "desc": "设有绷架和花样的刺绣工艺陈设。"},
+	{"id": "silk_wash", "cat": "weaving", "label": "缫丝坊", "short": "蚕茧→生丝 · +15品", "cost": 24.0, "workers": 1, "phase": 3, "cycle": 7.0, "badge": Color("477685"), "desc": "第3阶解锁：煮练蚕茧脱胶得优质生丝，官服与补子源头。"},
+	{"id": "kesi_workshop", "cat": "weaving", "label": "缂丝作", "short": "1×1 · 装饰", "cost": 16.0, "workers": 0, "phase": 1, "desc": "陈列缂丝织机、梭子与丝线的工艺作坊。"},
+	{"id": "jacquard_loom", "cat": "weaving", "label": "提花坊", "short": "2级双人 · 织金袍料", "cost": 65.0, "workers": 2, "phase": 4, "cycle": 9.0, "badge": Color("b8882e"), "desc": "第4阶解锁：点击已建织作坊升级，强制需双人协同织金。"},
+	{"id": "dye_workshop", "cat": "crafts", "label": "草木染坊", "width": 2, "short": "2×2 · 沿河建造", "cost": 30.0, "workers": 1, "phase": 2, "cycle": 7.0, "badge": Color("8e3d42"), "desc": "按 R 旋转，使水口对准已竣工的河道。活水使染布提速25%，并提升品质。"},
+	{"id": "embroidery_workshop", "cat": "crafts", "label": "绣花房", "short": "1×1 · 装饰", "cost": 14.0, "workers": 0, "phase": 1, "desc": "设有绷架和花样的刺绣工艺陈设。"},
 	{"id": "embroidery_tailor", "cat": "crafts", "label": "裁缝成衣坊", "short": "绣官补 / 织金补", "cost": 30.0, "workers": 1, "phase": 1, "cycle": 8.0, "badge": Color("9b453b"), "desc": "承接成衣排产。3阶用生丝和染料绣补子，4阶可加金线绣织金补。"},
-	{"id": "gold_silver", "cat": "crafts", "label": "金银作坊", "short": "1×1 · 装饰", "cost": 0.0, "workers": 0, "phase": 1, "desc": "金银细工主题景观。"},
-	{"id": "painter", "cat": "crafts", "label": "画坊", "short": "1×1 · 装饰", "cost": 0.0, "workers": 0, "phase": 1, "desc": "丹青与装裱主题景观。"},
-	{"id": "market_stalls", "cat": "landmark", "label": "市集摊位", "short": "点击市集接民单 · 民单+2", "cost": 24.0, "workers": 0, "phase": 1, "cycle": 0.0, "badge": Color("b54932"), "desc": "建成后点击市集摊位查看民单，每座市集增加两个订单名额。"},
-	{"id": "temple", "cat": "landmark", "label": "孔庙", "short": "3×3 · 装饰", "cost": 0.0, "workers": 0, "phase": 1, "width": 3, "desc": "坊市装饰，占 9 格。"},
+	{"id": "gold_silver", "cat": "crafts", "label": "金银作坊", "short": "1×1 · 装饰", "cost": 18.0, "workers": 0, "phase": 1, "desc": "金银细工主题景观。"},
+	{"id": "painter", "cat": "crafts", "label": "画坊", "short": "1×1 · 装饰", "cost": 15.0, "workers": 0, "phase": 1, "desc": "丹青与装裱主题景观。"},
+	{"id": "market_stalls", "cat": "landmark", "label": "市集摊位", "short": "点击市集接民单 · 民单+2", "cost": 26.0, "workers": 0, "phase": 1, "cycle": 0.0, "badge": Color("b54932"), "desc": "建成后点击市集摊位查看民单，每座市集增加两个订单名额。"},
+	Landmarks.PAGODA, Landmarks.GARDEN, Landmarks.TEMPLE, Landmarks.CITY_GOD,
 	{"id": "residence", "cat": "housing", "label": "匠坊四合院", "short": "+2匠席 · 粮足入籍", "cost": 18.0, "workers": 0, "phase": 1, "cycle": 0.0, "badge": Color("547562"), "desc": "增加2个匠人席位上限，余粮充盈时自动吸引良匠投奔。"},
-	{"id": "village_house", "cat": "housing", "label": "村宅", "short": "1×1 · 装饰", "cost": 0.0, "workers": 0, "phase": 1, "width": 1, "desc": "坊市装饰，占 1 格。"},
-	{"id": "house_i", "cat": "housing", "label": "I型民房", "short": "1×1 · 装饰", "cost": 0.0, "workers": 0, "phase": 1, "width": 1, "desc": "坊市装饰，占 1 格。"},
-	{"id": "house_l", "cat": "housing", "label": "L型民房", "short": "1×1 · 装饰", "cost": 0.0, "workers": 0, "phase": 1, "width": 1, "desc": "坊市装饰，占 1 格。"},
-	{"id": "forest", "cat": "landmark", "label": "树林", "short": "1×1 · 随机三式", "cost": 0.0, "workers": 0, "phase": 1, "desc": "在空地栽植一片树林，三种树丛随机出现。"},
-	{"id": "rocks", "cat": "landmark", "label": "石头堆", "short": "1×1 · 随机三式", "cost": 0.0, "workers": 0, "phase": 1, "desc": "在空地叠放一组山石，三种石景随机出现。"},
-	{"id": "mulberry_field", "cat": "livelihood", "label": "桑园", "short": "养蚕 · 产蚕茧", "cost": 12.0, "workers": 1, "phase": 3, "cycle": 6.0, "badge": Color("58855c"), "desc": "利用桑叶养蚕，收获蚕茧，供缫丝院生产生丝。"},
-	{"id": "silk_market", "cat": "landmark", "label": "绸缎市集", "short": "点击市集接民单 · 民单+2", "cost": 24.0, "workers": 0, "phase": 1, "cycle": 0.0, "badge": Color("b54932"), "desc": "建成后点击绸缎市集查看民单，每座市集增加两个订单名额。"},
-	{"id": "blacksmith", "cat": "landmark", "label": "铁匠铺", "short": "1×1 · 装饰", "cost": 0.0, "workers": 0, "phase": 1, "width": 1, "desc": "坊市装饰，占 1 格。"},
-	{"id": "porcelain_workshop", "cat": "landmark", "label": "瓷器作坊", "short": "1×1 · 装饰", "cost": 0.0, "workers": 0, "phase": 1, "width": 1, "desc": "坊市装饰，占 1 格。"},
-	{"id": "academy", "cat": "landmark", "label": "云笺书院", "short": "2×2 · 装饰", "cost": 0.0, "workers": 0, "phase": 1, "width": 2, "desc": "坊市装饰，占 4 格。"},
-	{"id": "tailor_v2", "cat": "crafts", "label": "裁缝铺", "short": "1×1 · 装饰", "cost": 0.0, "workers": 0, "phase": 1, "desc": "挂衣与布匹陈设。"},
-	{"id": "ink_workshop", "cat": "crafts", "label": "墨坊", "short": "1×1 · 装饰", "cost": 0.0, "workers": 0, "phase": 1, "desc": "制墨作坊主题景观。"},
-	{"id": "yongle_tailor", "cat": "crafts", "label": "永乐裁缝铺", "short": "1×1 · 装饰", "cost": 0.0, "workers": 0, "phase": 1, "desc": "永乐款裁缝铺景观。"},
-	{"id": "road", "cat": "networks", "label": "石板道路", "short": "1×1 · 自动拼接", "cost": 0.0, "workers": 0, "phase": 1, "desc": "点击空地铺路，道路自动与相邻路段拼接。"},
-	{"id": "wall", "cat": "networks", "label": "城墙", "short": "1×1 · 自动衔接", "cost": 0.0, "workers": 0, "phase": 1, "desc": "沿相邻格铺设城墙，墙端、转角和交汇处自动拼接。"},
-	{"id": "gate", "cat": "networks", "label": "城门", "short": "1×1 · 顺墙开门", "cost": 0.0, "workers": 0, "phase": 1, "desc": "在空地或直墙上建城门。自动顺墙转向，门洞可接道路。"},
-	{"id": "plain_canal", "cat": "networks", "label": "素河道", "short": "1×1 · 两类河道互通", "cost": 0.0, "workers": 0, "phase": 1, "desc": "点击空地开挖素河道，可接素河道或景观河道。"},
-	{"id": "scenic_canal", "cat": "networks", "label": "景观河道", "short": "1×1 · 两类河道互通", "cost": 0.0, "workers": 0, "phase": 1, "desc": "点击空地开挖带河岸装饰的景观河道，可接素河道。"},
-	{"id": "bridge", "cat": "networks", "label": "桥梁", "short": "1×1 · 仅架于直河道", "cost": 0.0, "workers": 0, "phase": 1, "desc": "点击已有的素河道或景观河道直段架桥，桥头自动与道路拼接。"},
-	{"id": "river_dock", "cat": "networks", "label": "码头", "short": "2×2 · 两格河道", "cost": 0.0, "workers": 0, "phase": 1, "width": 2, "desc": "点击无桥的河道建造。码头沿河铺设，占两格连续河道和同侧两格空岸地。"},
+	{"id": "village_house", "cat": "housing", "label": "村宅", "short": "1×1 · 装饰", "cost": 8.0, "workers": 0, "phase": 1, "width": 1, "desc": "坊市装饰，占 1 格。"},
+	{"id": "house_i", "cat": "housing", "label": "I型民房", "short": "1×1 · 装饰", "cost": 10.0, "workers": 0, "phase": 1, "width": 1, "desc": "坊市装饰，占 1 格。"},
+	{"id": "house_l", "cat": "housing", "label": "L型民房", "short": "1×1 · 装饰", "cost": 12.0, "workers": 0, "phase": 1, "width": 1, "desc": "坊市装饰，占 1 格。"},
+	{"id": "forest", "cat": "landmark", "label": "树林", "short": "1×1 · 随机三式", "cost": 4.0, "workers": 0, "phase": 1, "desc": "在空地栽植一片树林，三种树丛随机出现。"},
+	{"id": "rocks", "cat": "landmark", "label": "石头堆", "short": "1×1 · 随机三式", "cost": 4.0, "workers": 0, "phase": 1, "desc": "在空地叠放一组山石，三种石景随机出现。"},
+	{"id": "mulberry_field", "cat": "livelihood", "label": "桑园", "short": "养蚕 · 产蚕茧", "cost": 14.0, "workers": 1, "phase": 3, "cycle": 6.0, "badge": Color("58855c"), "desc": "利用桑叶养蚕，收获蚕茧，供缫丝院生产生丝。"},
+	{"id": "silk_market", "cat": "landmark", "label": "绸缎市集", "short": "点击市集接民单 · 民单+2", "cost": 26.0, "workers": 0, "phase": 1, "cycle": 0.0, "badge": Color("b54932"), "desc": "建成后点击绸缎市集查看民单，每座市集增加两个订单名额。"},
+	{"id": "blacksmith", "cat": "landmark", "label": "铁匠铺", "short": "1×1 · 装饰", "cost": 14.0, "workers": 0, "phase": 1, "width": 1, "desc": "坊市装饰，占 1 格。"},
+	{"id": "porcelain_workshop", "cat": "landmark", "label": "瓷器作坊", "short": "1×1 · 装饰", "cost": 16.0, "workers": 0, "phase": 1, "width": 1, "desc": "坊市装饰，占 1 格。"},
+	{"id": "academy", "cat": "landmark", "label": "云笺书院", "short": "2×2 · 装饰", "cost": 42.0, "workers": 0, "phase": 1, "width": 2, "desc": "坊市装饰，占 4 格。"},
+	{"id": "tailor_v2", "cat": "crafts", "label": "裁缝铺", "short": "1×1 · 装饰", "cost": 12.0, "workers": 0, "phase": 1, "desc": "挂衣与布匹陈设。"},
+	{"id": "ink_workshop", "cat": "crafts", "label": "墨坊", "short": "1×1 · 装饰", "cost": 12.0, "workers": 0, "phase": 1, "desc": "制墨作坊主题景观。"},
+	{"id": "yongle_tailor", "cat": "crafts", "label": "永乐裁缝铺", "short": "1×1 · 装饰", "cost": 14.0, "workers": 0, "phase": 1, "desc": "永乐款裁缝铺景观。"},
+	{"id": "road", "cat": "networks", "label": "石板道路", "short": "1×1 · 自动拼接", "cost": 2.0, "workers": 0, "phase": 1, "desc": "点击空地铺路，道路自动与相邻路段拼接。"},
+	{"id": "wall", "cat": "networks", "label": "城墙", "short": "1×1 · 自动衔接", "cost": 6.0, "workers": 0, "phase": 1, "desc": "沿相邻格铺设城墙，墙端、转角和交汇处自动拼接。"},
+	{"id": "gate", "cat": "networks", "label": "城门", "short": "1×1 · 顺墙开门", "cost": 14.0, "workers": 0, "phase": 1, "desc": "在空地或直墙上建城门。自动顺墙转向，门洞可接道路。"},
+	{"id": "plain_canal", "cat": "networks", "label": "素河道", "short": "1×1 · 两类河道互通", "cost": 3.0, "workers": 0, "phase": 1, "desc": "点击空地开挖素河道，可接素河道或景观河道。"},
+	{"id": "scenic_canal", "cat": "networks", "label": "景观河道", "short": "1×1 · 两类河道互通", "cost": 6.0, "workers": 0, "phase": 1, "desc": "点击空地开挖带河岸装饰的景观河道，可接素河道。"},
+	{"id": "bridge", "cat": "networks", "label": "桥梁", "short": "1×1 · 仅架于直河道", "cost": 12.0, "workers": 0, "phase": 1, "desc": "点击已有的素河道或景观河道直段架桥，桥头自动与道路拼接。"},
+	{"id": "river_dock", "cat": "networks", "label": "码头", "short": "2×2 · 两格河道", "cost": 24.0, "workers": 0, "phase": 1, "width": 2, "desc": "点击无桥的河道建造。码头沿河铺设，占两格连续河道和同侧两格空岸地。"},
 ]
 
 const CIVILIAN_TEMPLATES := [
@@ -310,6 +315,7 @@ var game_over := false
 var grain_status := "abundant" # abundant | tight | famine
 var consecutive_famine_seasons := 0
 var total_desertions := 0
+var active_landmarks := {}
 var era_desertions := 0
 var strike_debuff_seasons := 0
 var order_fail_debuff_seasons := 0
@@ -355,6 +361,7 @@ var active_drawer_tab := "warehouse"
 var drawer_open := false
 var demolish_mode := false
 var free_build := false
+var lock_resources := false
 var hover_cell := Vector2i(-1, -1)
 
 var terrain_root: Node3D
@@ -432,6 +439,7 @@ var queued_events: Array[Callable] = []
 var active_event: Callable
 var shown_speed := -1
 var free_build_btn := Button.new()
+var lock_resources_btn := Button.new()
 var debug_console := preload("res://scripts/grid9x9_demo/DebugConsole.gd").new()
 var court_overlay: ColorRect
 var court_launcher: Button
@@ -487,6 +495,8 @@ var toast_timer := 0.0
 var modal_host: Control
 var desk_modal: Control
 var warehouse_modal: Control
+var pause_menu: Control
+var pause_was_paused := false
 
 
 var prologue: Node
@@ -500,6 +510,7 @@ var compendium := preload("res://scripts/grid9x9_demo/Compendium.gd").new()
 var masters := preload("res://scripts/grid9x9_demo/Masters.gd").new()
 var sound := preload("res://scripts/grid9x9_demo/Soundscape.gd").new()
 const EraTransition := preload("res://scripts/grid9x9_demo/EraTransition.gd")
+const PauseMenuScript := preload("res://scripts/grid9x9_demo/PauseMenu.gd")
 var era_film: EraTransition
 var market_buttons := {}
 
@@ -778,6 +789,10 @@ func _refresh_networks(cells: Array[Vector2i]) -> void:
 			for step: Vector2i in NETWORKS.DIRECTIONS:
 				affected[cell + step] = true
 		if rec.get("bridge", false) and NETWORKS.layout_at(occupied, cell, rec["id"]).x != NETWORKS.STRAIGHT:
+			var auto_refund := roundf(float(rec.get("bridge_paid_cost", 0.0)) * 0.5)
+			rec.erase("bridge_paid_cost")
+			if auto_refund > 0.0:
+				economy.post("拆建回收", auto_refund)
 			_cancel_bridge_site(rec)
 			rec.erase("bridge")
 			for step: Vector2i in NETWORKS.DIRECTIONS:
@@ -1417,6 +1432,8 @@ func _process(delta: float) -> void:
 	if time_speed == 50.0 and not game_over:
 		_supply_fast_forward()
 		_pause_for_collected_order()
+	if lock_resources and not game_over:
+		_apply_resource_lock()
 	_sync_speed_button()
 	_handle_keyboard_pan(delta)
 	_refresh_hover()
@@ -1449,6 +1466,7 @@ func _process(delta: float) -> void:
 	season_timer += dt
 
 	_process_production(dt)
+	_settle_temple_years(dt)
 	_process_construction(dt)
 	era_elapsed += dt
 	_process_court_timer(dt)
@@ -1511,6 +1529,7 @@ func _handle_keyboard_pan(delta: float) -> void:
 func _modal_blocking() -> bool:
 	return (
 		debug_console.visible
+		or (pause_menu and pause_menu.visible)
 		or (desk_modal and desk_modal.visible)
 		or (court_overlay and court_overlay.visible)
 		or (era_prompt and era_prompt.visible)
@@ -1600,6 +1619,16 @@ func _input(event: InputEvent) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if pause_menu != null and pause_menu.visible:
+		if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
+			if pause_menu.page == "root":
+				_close_pause_menu()
+			else:
+				pause_menu.back()
+				if sound != null:
+					sound.play("confirm", 0.9)
+			get_viewport().set_input_as_handled()
+		return
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F10:
 		if debug_console.visible:
 			debug_console.hide()
@@ -1662,11 +1691,16 @@ func _unhandled_input(event: InputEvent) -> void:
 			elif mb_ed.button_index == MOUSE_BUTTON_RIGHT:
 				_close_resident_editor()
 				return
-	if modal_host.visible and active_event.is_valid() and not game_over:
-		if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_SPACE:
-			paused = not paused
-			_sync_speed_button()
-		return
+	if modal_host.visible:
+		if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
+			_open_pause_menu()
+			get_viewport().set_input_as_handled()
+			return
+		if active_event.is_valid() and not game_over:
+			if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_SPACE:
+				paused = not paused
+				_sync_speed_button()
+			return
 	if _modal_blocking() or dragging_orbit:
 		return
 
@@ -1677,6 +1711,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			return
 		if ke.keycode == KEY_ESCAPE and build_window.visible:
 			_set_build_open(false)
+			return
+		if ke.keycode == KEY_ESCAPE:
+			_open_pause_menu()
+			get_viewport().set_input_as_handled()
 			return
 		if prologue and ke.keycode not in [KEY_V, KEY_P, KEY_R]:
 			return
@@ -1904,6 +1942,10 @@ func _can_place(cell: Vector2i, b_id: String) -> Dictionary:
 	var spec: Dictionary = building_specs_by_id.get(b_id, {})
 	if spec.is_empty():
 		return {"ok": false, "reason": "未知建筑"}
+	if b_id in Landmarks.IDS:
+		for tile in occupied:
+			if occupied[tile].id == b_id:
+				return {"ok": false, "reason": "每城限建一座%s（含在建）" % spec.label}
 	if not _building_unlocked(spec):
 		return {"ok": false, "reason": "第 %d 阶工艺尚未解锁" % int(spec["phase"])}
 	if b_id in FIELD_CROPS:
@@ -2034,15 +2076,6 @@ func _build_at(cell: Vector2i, b_id: String) -> bool:
 	if not bool(check["ok"]):
 		_toast(String(check["reason"]), COL_CINNABAR)
 		return false
-	if b_id == "river_dock":
-		_place_river_dock(check)
-		return true
-	if b_id == "bridge":
-		occupied[cell]["bridge"] = true
-		_refresh_networks([cell])
-		_start_construction(occupied[cell], "bridge")
-		_toast("【桥梁】动工，一年后通行。", COL_INK)
-		return true
 	if b_id == "jacquard_loom" and occupied.has(cell):
 		return _upgrade_to_jacquard(cell)
 
@@ -2054,12 +2087,29 @@ func _build_at(cell: Vector2i, b_id: String) -> bool:
 		return false
 
 	economy.post("营建升级", -cost)
+	if b_id == "river_dock":
+		_place_river_dock(check, cost)
+		_refresh_all_ui()
+		return true
+	if b_id == "bridge":
+		occupied[cell]["bridge"] = true
+		occupied[cell]["bridge_paid_cost"] = cost
+		_refresh_networks([cell])
+		_start_construction(occupied[cell], "bridge")
+		var bridge_msg := "【桥梁】动工，一年后通行。"
+		if cost > 0.0:
+			bridge_msg += " 支出 %d 两。" % roundi(cost)
+		_toast(bridge_msg, COL_INK)
+		_refresh_all_ui()
+		return true
+
 	var under_construction := b_id not in INSTANT_BUILDS
 	var turn := int(check.get("turn", build_turn)) if _has_manual_build_direction(b_id) else 0
+	var paid := cost
 	if b_id == "gate" and occupied.has(cell):
+		paid += float(occupied[cell].get("paid_cost", 0.0))
 		occupied[cell].node.queue_free()
 		occupied.erase(cell)
-	var paid := cost
 	if b_id in FIELD_CROPS:
 		var field: Dictionary = occupied[cell]
 		paid += float(field.paid_cost)
@@ -2103,10 +2153,11 @@ func _register_building(cell: Vector2i, b_id: String, turn: int, cost: float, ex
 		_start_construction(rec, b_id)
 
 
-func _place_river_dock(dock: Dictionary) -> void:
+func _place_river_dock(dock: Dictionary, cost: float = 0.0) -> void:
 	var visual := _spawn_building_visual(dock["origin"], "river_dock", int(dock["turn"]))
 	var dock_node: Node3D = visual["node"]
 	dock["node"] = dock_node
+	dock["paid_cost"] = cost
 	for cell: Vector2i in dock["water_cells"]:
 		var canal: Dictionary = occupied[cell]
 		canal["dock"] = dock
@@ -2118,10 +2169,16 @@ func _place_river_dock(dock: Dictionary) -> void:
 	_refresh_networks(_footprint(dock["origin"], 2))
 	dock["label_node"] = visual.label_node
 	_start_construction(dock, "river_dock")
-	_toast("【码头】开工，一年后落成。", COL_INK)
+	var msg := "【码头】开工，一年后落成。"
+	if cost > 0.0:
+		msg += " 支出 %d 两。" % roundi(cost)
+	_toast(msg, COL_INK)
 
 
 func _remove_river_dock(dock: Dictionary) -> void:
+	var refund := roundf(float(dock.get("paid_cost", 0.0)) * 0.5)
+	if refund > 0.0:
+		economy.post("拆建回收", refund)
 	var dock_node: Node3D = dock["node"]
 	dock_node.hide()
 	dock_node.queue_free()
@@ -2132,7 +2189,28 @@ func _remove_river_dock(dock: Dictionary) -> void:
 	for cell: Vector2i in dock["bank_cells"]:
 		occupied.erase(cell)
 	_refresh_networks(_footprint(dock["origin"], 2))
-	_toast("已拆除【码头】，恢复原有河道。", COL_INK)
+	var msg := "已拆除【码头】，恢复原有河道。"
+	if refund > 0.0:
+		msg += " 返银 %d 两。" % roundi(refund)
+	_toast(msg, COL_INK)
+	_refresh_all_ui()
+
+
+func _mill_output() -> int:
+	return Landmarks.MILL_OUTPUT if active_landmarks.has("city_god") else 3
+
+
+func _settle_temple_years(dt: float) -> void:
+	# 只计可经营的年份。直接用存档中的朝代时钟判定跨年，换朝快进不补发。
+	if not active_landmarks.has("temple") or court_exam >= 100.0:
+		return
+	var until := minf(era_elapsed + dt, float(ERAS[era_index].duration))
+	var years := floori(until / _year_seconds()) - floori(era_elapsed / _year_seconds())
+	if years > 0:
+		var gain := minf(100.0 - court_exam, years * Landmarks.EXAM_PER_YEAR)
+		court_exam += gain
+		_record_history("孔庙 · 岁末释奠", "织造局供奉祭服，考成 +%d（现为 %d）。" % [gain, court_exam])
+		_toast("孔庙岁末释奠 · 考成 +%d" % gain, COL_GOLD)
 
 
 func _year_seconds() -> float:
@@ -2151,7 +2229,11 @@ func _start_construction(rec: Dictionary, bid: String) -> void:
 		rec.label_node = _attach_3d_label(rec.node, "", 3.6)
 	ConstructionArt.start(rec.node, bid, int(spec.get("width", 1)))
 	_update_site(rec)
-	sound.play("build")
+	if bid in Landmarks.IDS:
+		LandmarkArt.play(rec.node, spec, false)
+		sound.play(bid + "_start")
+	else:
+		sound.play("build")
 
 
 func _update_site(rec: Dictionary) -> void:
@@ -2186,6 +2268,7 @@ func _cancel_bridge_site(rec: Dictionary) -> void:
 func _process_construction(dt: float) -> void:
 	var completed := PackedStringArray()
 	var new_market := false
+	var wonders: Array[String] = []
 	var networks: Array[Vector2i] = []
 	for cell: Vector2i in occupied:
 		var tile: Dictionary = occupied[cell]
@@ -2198,6 +2281,9 @@ func _process_construction(dt: float) -> void:
 			_update_site(rec)
 			continue
 		var bid := String(rec.construction_id)
+		if bid in Landmarks.IDS:
+			wonders.append(bid)
+			LandmarkArt.play(rec.node, building_specs_by_id[bid], true)
 		ConstructionArt.finish(rec.node)
 		_clear_site(rec)
 		var label := String(building_specs_by_id[bid].label)
@@ -2219,7 +2305,11 @@ func _process_construction(dt: float) -> void:
 	_recalc_building_staffing()
 	if new_market:
 		_refresh_civilian_orders()
-	sound.play("complete")
+	if wonders.is_empty():
+		sound.play("complete")
+	for bid in wonders:
+		sound.play(bid + "_finish")
+		Landmarks.celebrate(self, building_specs_by_id[bid])
 	_toast("落成 · " + "、".join(completed) if completed.size() <= 4 else "%d 处工程落成" % completed.size(), COL_TEAL)
 
 
@@ -2246,7 +2336,7 @@ func _upgrade_to_jacquard(cell: Vector2i) -> bool:
 	occupied[cell]["id"] = "jacquard_loom"
 	occupied[cell]["label"] = spec["label"]
 	if cost > 0.0:
-		occupied[cell]["paid_cost"] = cost
+		occupied[cell]["paid_cost"] = float(occupied[cell].get("paid_cost", 0.0)) + cost
 	occupied[cell]["progress"] = 0.0
 	occupied[cell]["node"] = vis["node"]
 	occupied[cell]["label_node"] = vis["label_node"]
@@ -2270,9 +2360,17 @@ func _demolish_at(cell: Vector2i) -> void:
 		_remove_river_dock(rec["dock"])
 		return
 	if rec.erase("bridge"):
+		var bridge_refund := roundf(float(rec.get("bridge_paid_cost", 0.0)) * 0.5)
+		rec.erase("bridge_paid_cost")
+		if bridge_refund > 0.0:
+			economy.post("拆建回收", bridge_refund)
 		_cancel_bridge_site(rec)
 		_refresh_networks([cell])
-		_toast("已拆除【桥梁】，恢复直河道。", COL_INK)
+		var bridge_msg := "已拆除【桥梁】，恢复直河道。"
+		if bridge_refund > 0.0:
+			bridge_msg += " 返银 %d 两。" % roundi(bridge_refund)
+		_toast(bridge_msg, COL_INK)
+		_refresh_all_ui()
 		return
 	var spec: Dictionary = building_specs_by_id.get(b_id, {})
 	var refund := roundf(float(rec.get("paid_cost", 0.0)) * 0.5)
@@ -2357,6 +2455,7 @@ func _adjust_staffing(cell: Vector2i, change: int) -> void:
 
 
 func _recalc_building_staffing() -> void:
+	active_landmarks.clear()
 	var avail := _effective_artisans()
 	assigned_artisans = 0
 	var ordered: Array[Vector2i] = []
@@ -2384,6 +2483,8 @@ func _recalc_building_staffing() -> void:
 			count = mini(avail, int(rec.staff_target))
 		rec.staff_count = count
 		rec.active = count == req
+		if b_id in Landmarks.IDS:
+			active_landmarks[b_id] = true
 		avail -= count
 		assigned_artisans += count
 		_update_building_label(cell, rec)
@@ -2533,6 +2634,8 @@ func _process_production(dt: float) -> void:
 		if float(rec["progress"]) >= cycle:
 			rec["progress"] = fmod(float(rec["progress"]), cycle)
 			_produce_cycle(b_id, has_water)
+	if lock_resources:
+		_apply_resource_lock()
 
 
 func _produce_cycle(b_id: String, has_water: bool) -> void:
@@ -2542,8 +2645,9 @@ func _produce_cycle(b_id: String, has_water: bool) -> void:
 		"mill":
 			if int(inv["raw_grain"]) >= 2:
 				inv["raw_grain"] = int(inv["raw_grain"]) - 2
-				grain += 3.0
-				economy.produced("grain", 3)
+				var output := _mill_output()
+				grain += output
+				economy.produced("grain", output)
 		"cotton_field":
 			inv["cotton"] = int(inv["cotton"]) + 1
 			economy.produced("cotton")
@@ -2622,12 +2726,14 @@ func _estimated_season_grain_prod() -> float:
 		var rec: Dictionary = occupied[cell]
 		if cell != rec["origin"] or not bool(rec.get("active", true)):
 			continue
+		if rec.id not in ["grain_field", "wheat_field", "mill"]:
+			continue
 		var has_w := _has_water_bonus(cell)
 		if String(rec["id"]) in ["grain_field", "wheat_field"]:
 			fields += 6.0 * _shop_speed(rec.id, has_w, cell)
 		elif String(rec["id"]) == "mill":
 			mills += 9.0 * _shop_speed(rec.id, has_w, cell)
-	return minf(fields * 1.5, mills)
+	return minf(fields * 1.5, mills) * _mill_output() / 3.0
 
 
 func _settle_season() -> void:
@@ -2668,7 +2774,11 @@ func _settle_season() -> void:
 		grain = 0.0
 		grain_status = "famine"
 		consecutive_famine_seasons += 1
-		if artisans > 0:
+		var retained := artisans > 0 and active_landmarks.has("pagoda") and randf() < Landmarks.RETENTION
+		if retained:
+			_toast("琉璃塔檐铃 · 匠人愿留一季，仍需速筹口粮！", COL_GOLD)
+			_record_history("琉璃塔 · 匠心留城", "第 %d 季断粮，塔下善会挽留了 1 名工匠。" % season_count)
+		elif artisans > 0:
 			artisans -= 1
 			total_desertions += 1
 			era_desertions += 1
@@ -2681,7 +2791,7 @@ func _settle_season() -> void:
 			_finish_game("【匠散局空 · 罢官去职】\n长期断粮导致在籍匠户逃亡殆尽，官营织造局彻底停摆，朝廷下旨革职查办！")
 			return
 
-		if consecutive_famine_seasons >= 2 or (total_desertions >= 2 and total_desertions % 2 == 0):
+		if consecutive_famine_seasons >= 2 or (not retained and total_desertions >= 2 and total_desertions % 2 == 0):
 			strike_debuff_seasons = 1
 			market_penalty_seasons = 1
 			court_exam = maxf(0.0, court_exam - 15.0)
@@ -2710,6 +2820,8 @@ func _settle_season() -> void:
 		_maybe_trigger_historical_event()
 
 	_recalc_building_staffing()
+	if lock_resources:
+		_apply_resource_lock()
 	_refresh_civilian_orders()
 	_maybe_autosave()
 
@@ -2734,15 +2846,85 @@ func _maybe_autosave() -> void:
 	SaveManager.save_game(self, "auto")
 
 
-func _manual_save() -> void:
-	if demo_session or interlude_date > 0.0:
-		_toast("演示或换朝期间暂停存档。")
+func _open_pause_menu(start_page: String = "root") -> void:
+	if pause_menu == null or pause_menu.visible:
 		return
-	var payload := SaveManager.save_game(self, "slot_1")
-	if not payload.is_empty():
-		_toast("已保存当前进度至「存档一」。", COL_TEAL)
+	_end_camera_drag(false)
+	_close_resident_editor()
+	pause_was_paused = paused
+	paused = true
+	pause_menu.open(start_page)
+	_sync_speed_button()
+	if sound != null:
+		sound.play("open")
+
+
+func _close_pause_menu() -> void:
+	if pause_menu == null or not pause_menu.visible:
+		return
+	pause_menu.close()
+	paused = pause_was_paused
+	_sync_speed_button()
+	_refresh_all_ui()
+	if sound != null:
+		sound.play("confirm", 0.9)
+
+
+func _quit_from_pause() -> void:
+	if pause_menu != null:
+		pause_menu.close()
+	Input.set_custom_mouse_cursor(null, Input.CURSOR_ARROW)
+	Input.set_custom_mouse_cursor(null, Input.CURSOR_POINTING_HAND)
+	get_tree().quit()
+
+
+func _save_block_reason() -> String:
+	if demo_session:
+		return "演示档仅可试玩，不能写入正常存档。"
+	if era_film != null:
+		return "时代短卷播放期间暂不能存档。"
+	if interlude_date > 0.0:
+		return "换朝过渡期间暂不能存档。"
+	if game_over:
+		return "本局已结案，请重新开局或读取存档。"
+	if modal_host != null and modal_host.visible:
+		return "当前尚有未决事件，请先处理后再存档。"
+	return ""
+
+
+func _save_to_slot(slot: String) -> Dictionary:
+	var reason := _save_block_reason()
+	if not reason.is_empty():
+		SaveManager.last_save_message = reason
+		_toast(reason, COL_CINNABAR)
+		return {}
+	var payload := SaveManager.save_game(self, slot)
+	if payload.is_empty():
+		var failure := String(SaveManager.last_save_message)
+		_toast(failure if not failure.is_empty() else "保存失败：无法写入存档。", COL_CINNABAR)
 	else:
-		_toast("保存失败：无法写入存档。", COL_CINNABAR)
+		_toast(String(SaveManager.last_save_message) + "。", COL_TEAL)
+	return payload
+
+
+func _load_from_pause_menu(payload: Dictionary) -> void:
+	if payload.is_empty():
+		return
+	SaveManager.skip_prologue_first_page = false
+	SaveManager.set_pending_load(payload, false)
+	pause_was_paused = false
+	if pause_menu != null:
+		pause_menu.close()
+	_end_camera_drag(false)
+	if sound != null:
+		sound.play("decree")
+	var state: Dictionary = payload.get("state", {})
+	var grid_size := int(state.get("grid_size", 9))
+	get_tree().call_deferred("change_scene_to_file", SaveManager.scene_for_grid(grid_size))
+
+
+func _manual_save() -> void:
+	_save_to_slot("slot_1")
 
 
 func _save_cell(cell: Vector2i) -> Array:
@@ -2806,6 +2988,7 @@ func capture_save_state() -> Dictionary:
 			"progress": float(rec.get("progress", 0.0)),
 			"active": bool(rec.get("active", true)),
 			"bridge": bool(rec.get("bridge", false)),
+			"bridge_paid_cost": float(rec.get("bridge_paid_cost", 0.0)),
 		}
 		if rec.has("construction_remaining"):
 			item["construction_remaining"] = float(rec["construction_remaining"])
@@ -2867,6 +3050,7 @@ func capture_save_state() -> Dictionary:
 		"era_goals_done": era_goals_done.duplicate(true),
 		"staff_first": _save_cell(staff_first),
 		"free_build": free_build,
+		"lock_resources": lock_resources,
 		"buildings": buildings, "docks": docks,
 		"bureau_history": bureau.history.duplicate(true) if bureau != null else [],
 		"masters": {
@@ -2988,6 +3172,10 @@ func _apply_save_state(state: Dictionary) -> void:
 	staff_first = _load_cell(state.get("staff_first", [-99, -99]))
 	free_build = bool(state.get("free_build", false))
 	free_build_btn.set_pressed_no_signal(free_build)
+	lock_resources = bool(state.get("lock_resources", false))
+	lock_resources_btn.set_pressed_no_signal(lock_resources)
+	if lock_resources:
+		_apply_resource_lock()
 
 	var saved_masters: Dictionary = state.get("masters", {})
 	masters.masters.clear()
@@ -3092,6 +3280,7 @@ func _rebuild_buildings_from_save(buildings: Array, docks: Array) -> void:
 			rec.staff_target = clampi(int(item.staff_target), 0, int(spec.workers))
 		if bool(item.get("bridge", false)):
 			rec["bridge"] = true
+			rec["bridge_paid_cost"] = float(item.get("bridge_paid_cost", 0.0))
 		if item.has("construction_remaining"):
 			rec["active"] = false
 			rec["construction_id"] = String(item.get("construction_id", bid))
@@ -3933,8 +4122,11 @@ func _open_batch_desk(order: Dictionary, bonus: float = 1.0) -> void:
 	order["_batch_id"] = batch_serial
 	var draft := order.duplicate(true)
 	draft["_dye_market"] = street.dye_market()
+	draft["_sale_multiplier"] = economy.civilian_multiplier()
 	draft["trend_id"] = active_trend_id
 	draft["exam_civil_mult"] = _exam_civil_payout_mult()
+	if lock_resources:
+		_apply_resource_lock()
 	var stock := inv.duplicate()
 	stock["_stock"] = fabric_stock
 	var quality := base_quality + (8.0 if unlocked_abilities.has("military_farm") else 0.0)
@@ -4105,6 +4297,8 @@ func _start_batch(result: Dictionary) -> void:
 	economy.post("排产补料", -int(plan.cost - plan.fee))
 	economy.post("赶工工钱", -int(plan.fee))
 	economy.bought(plan.buy)
+	if lock_resources:
+		_apply_resource_lock()
 	production_queue.append(plan)
 	_toast("已排产 · " + _job_status(plan) + ("　" + bonus_note if not bonus_note.is_empty() else ""), COL_TEAL)
 
@@ -4185,8 +4379,7 @@ func _deliver_batch(job: Dictionary) -> void:
 		crafted_gallery.append("【官造成衣】%s（品质 %d）" % [String(court_order["title"]), roundi(qual)])
 		_toast("物勒工名 · 落印交旨！拨银 +%d 两，考成 +%d！" % [roundi(final_silver), roundi(exam_gain)], COL_GOLD)
 	else:
-		var civ_mult := float(masters.civilian_revenue_multiplier()) if masters != null else 1.0
-		var final_payout := roundf(payout * civ_mult)
+		var final_payout := economy.revenue(job)
 		economy.post("民间销售", final_payout)
 		garment_stock[0].payout = roundi(final_payout)
 		civilian_sold_count += 1
@@ -5091,6 +5284,11 @@ func _build_ui() -> void:
 	bureau.setup(self, drawer_stack, map_toolbar)
 	ui_layer.add_child(debug_console)
 	debug_console.setup(self)
+	pause_menu = PauseMenuScript.new()
+	ui_layer.add_child(pause_menu)
+	pause_menu.setup(self)
+	pause_menu.resume_requested.connect(_close_pause_menu)
+	pause_menu.quit_requested.connect(_quit_from_pause)
 
 	_refresh_drawer_tabs()
 
@@ -5227,6 +5425,28 @@ func _set_free_build(enabled: bool) -> void:
 	_rebuild_dock_cards()
 	_refresh_all_ui()
 	_refresh_hover(true)
+
+
+func _apply_resource_lock() -> void:
+	if not lock_resources:
+		return
+	silver = 999.0
+	grain = 999.0
+	grain_status = "abundant"
+	consecutive_famine_seasons = 0
+	for key in inv:
+		inv[key] = 999
+
+
+func _set_lock_resources(enabled: bool) -> void:
+	lock_resources = enabled
+	lock_resources_btn.set_pressed_no_signal(enabled)
+	lock_resources_btn.text = "资源锁999 · 开" if enabled else "资源锁999 · 关"
+	if enabled:
+		_apply_resource_lock()
+	_refresh_all_ui()
+	if inventory_modal and inventory_modal.visible:
+		_refresh_inventory()
 
 
 func _select_first_available_building() -> void:
@@ -5492,7 +5712,7 @@ func _building_thumbnail(bid: String) -> Texture2D:
 	return thumb
 
 
-func _fill_build_card(btn: Button, bid: String, title: String, cost: String, detail: String, selected: bool) -> void:
+func _fill_build_card(btn: Button, bid: String, title: String, cost: String, detail: String, selected: bool, affordable := true) -> void:
 	var normal := _build_paper_style(0)
 	normal.modulate_color = Color("c6e6d8") if selected else Color.WHITE
 	var over := _build_paper_style(0)
@@ -5523,7 +5743,7 @@ func _fill_build_card(btn: Button, bid: String, title: String, cost: String, det
 	lines.alignment = BoxContainer.ALIGNMENT_CENTER
 	lines.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(lines)
-	for item in [[title, 20, COL_INK], [cost, 16, COL_CINNABAR if btn.disabled else COL_TEAL], [detail, 15, COL_INK_MUTED]]:
+	for item in [[title, 20, COL_INK], [cost, 16, COL_CINNABAR if (btn.disabled or not affordable) else COL_TEAL], [detail, 15, COL_INK_MUTED]]:
 		var label := Label.new()
 		label.text = item[0]
 		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -5561,8 +5781,9 @@ func _rebuild_dock_cards() -> void:
 			line2 = "免费建造"
 			if bid == "jacquard_loom":
 				btn.tooltip_text = "可直接放置在空地，也可升级已有织作坊。"
+		var affordable := free_build or silver >= float(b["cost"])
 		line2 += " · 即成" if bid in INSTANT_BUILDS else " · 一年"
-		_fill_build_card(btn, bid, String(b["label"]), line2, String(b["short"]), is_sel)
+		_fill_build_card(btn, bid, String(b["label"]), line2, String(b["short"]), is_sel, affordable)
 
 		btn.pressed.connect(func() -> void:
 			demolish_mode = false
@@ -5944,6 +6165,8 @@ func _refresh_calendar() -> void:
 func _refresh_all_ui() -> void:
 	if time_speed == 50.0 and not game_over:
 		_supply_fast_forward()
+	if lock_resources and not game_over:
+		_apply_resource_lock()
 	inspector.refresh()
 	var era: Dictionary = ERAS[era_index]
 	# ① 资源与人口条
@@ -5982,7 +6205,7 @@ func _refresh_all_ui() -> void:
 	var grain_color := COL_INK
 	match grain_status:
 		"famine":
-			grain_summary = "断粮出逃"
+			grain_summary = "断粮危机"
 			grain_color = COL_CINNABAR
 		"tight":
 			grain_summary = "灶冷吃紧"
@@ -6022,7 +6245,7 @@ func _refresh_all_ui() -> void:
 	if prologue != null and build_window.visible:
 		dock_desc_lbl.text = "序章中仅可浏览，关闭窗口后继续教学"
 	elif demolish_mode:
-		dock_desc_lbl.text = "点击拆除建筑或路段 · 付费建筑返还 50%"
+		dock_desc_lbl.text = "点击拆除建筑或路段 · 返还 50% 实付造价"
 	else:
 		var cur_spec: Dictionary = building_specs_by_id.get(selected_build_id, {})
 		dock_desc_lbl.text = "当前选中【%s】：%s" % [String(cur_spec.get("label", "")), String(cur_spec.get("desc", ""))]
@@ -6129,11 +6352,13 @@ func _show_event_modal(title: String, body: String, actions: Array, border_col: 
 
 	var bg := ColorRect.new()
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	bg.color = Color(0.11, 0.13, 0.12, 0.56)
+	bg.color = Color(0.11, 0.13, 0.12, 0.15 if meta.has("landmark") else 0.56)
 	modal_host.add_child(bg)
 
 	var center := CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	if meta.has("landmark"):
+		center.anchor_top = 0.52
 	modal_host.add_child(center)
 
 	var panel := PanelContainer.new()
@@ -6157,6 +6382,20 @@ func _show_event_modal(title: String, body: String, actions: Array, border_col: 
 		banner.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 		banner_frame.add_child(banner)
 		vb.add_child(banner_frame)
+
+	if meta.has("landmark"):
+		var spread := HBoxContainer.new()
+		spread.add_theme_constant_override("separation", 16)
+		panel.remove_child(vb)
+		panel.add_child(spread)
+		var portrait := TextureRect.new()
+		portrait.texture = _building_thumbnail(meta.landmark)
+		portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		portrait.custom_minimum_size.x = 172
+		spread.add_child(portrait)
+		vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		spread.add_child(vb)
 
 	var tl := Label.new()
 	tl.text = title

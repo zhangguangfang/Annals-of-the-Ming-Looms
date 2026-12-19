@@ -63,14 +63,21 @@ func close_season() -> void:
 	supply.clear()
 
 
+func civilian_multiplier() -> float:
+	var mult := float(game.masters.civilian_revenue_multiplier()) if game.masters != null else 1.0
+	if game.active_landmarks.has("garden"):
+		mult *= game.Landmarks.SALE_MULT
+	return mult
+
+
 func revenue(job: Dictionary) -> int:
 	var mult := 1.0
 	if job.result.is_court:
 		mult = game._exam_court_payout_mult()
 		if game.unlocked_abilities.has("libu_praise"):
 			mult += 0.20
-	elif game.masters != null:
-		mult *= float(game.masters.civilian_revenue_multiplier())
+	else:
+		mult = civilian_multiplier()
 	return roundi(job.result.payout * mult)
 
 
@@ -303,7 +310,7 @@ func grain_forecast() -> Dictionary:
 			else:
 				raw += cycles * 2
 		var ground := mini(mills, floori(raw / 2.0))
-		food += ground * 3
+		food += ground * game._mill_output()
 		raw -= ground * 2
 		food -= need
 		if season == 1:
