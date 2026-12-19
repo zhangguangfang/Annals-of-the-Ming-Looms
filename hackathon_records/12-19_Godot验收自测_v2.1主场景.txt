@@ -1,0 +1,155 @@
+﻿Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+# 默认主场景 res://scenes/Grid9x9Demo.tscn（GDD v2.1 松汀 9×9 沙盘）验收自测
+# 命令：godot --headless --path game_project --script res://scripts/grid9x9_demo/Grid9x9Selftest.gd
+# 采集时间：2026-12-19 09:15（北京时间）
+ERROR: Failed to open 'user://logs/godot2026-12-19T09.10.28.log'.
+   at: copy (core/io/dir_access.cpp:429)
+ERROR: Failed to open log file for writing: user://logs/godot.log
+   at: rotate_file (core/io/logger.cpp:169)
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+ERROR: Failed to read the root certificate store.
+   at: get_system_ca_certificates (platform/windows/os_windows.cpp:2582)
+[PASS] 建造栏已移除水车和桑棉染料田
+[PASS] GDD v2.1 初始四维数值正确 (80两/30粮/3匠/3席)
+[PASS] 主场景加载旧 demo 的松汀地形
+[PASS] 开局地形仅包含原地形和格线，无预置道路、桥或河道
+[PASS] 开局隐藏原地形的 Water 水景层
+[PASS] 开局隐藏原地形的 Ripples 水景层
+[PASS] 开局仅有 2×2 官营织造署占地
+[PASS] 原道路、桥和河道格 (1, 4) 可建造
+[PASS] 原道路、桥和河道格 (2, 4) 可建造
+[PASS] 原道路、桥和河道格 (4, 7) 可建造
+[PASS] 初始镜头为松汀透视视角
+[PASS] 透视或正北俯视下的建造坐标正确
+[PASS] 透视或正北俯视下的建造坐标正确
+[PASS] 俯视镜头朝正北
+[PASS] 复位恢复初始透视朝向
+[PASS] 道路河流菜单可铺设独立道路
+[PASS] 空旷尽头使用无影壁模型
+[PASS] 尽头侧面建成房屋后切换有影壁模型
+[PASS] 拆除相邻房屋后恢复无影壁模型
+[PASS] 四个方向相邻时拼成十字路口
+[PASS] 拆掉北侧路段后更新为三岔口
+[PASS] 拆掉西侧路段后更新为东南转角
+[PASS] 可放置景观河道
+[PASS] 可放置素河道
+[PASS] 河道旁可铺设道路
+[PASS] 两种河道互相拼接，且不与道路相连
+[PASS] 道路不向河道开口
+[PASS] 拆掉相邻河段后恢复独立水池
+[PASS] 道路河流菜单可选择桥梁
+[PASS] 空地不能架桥
+[PASS] 独立水池不能架桥
+[PASS] 河道端头不能架桥
+[PASS] 河道转角不能架桥
+[PASS] 南北直河道使用素河道桥梁
+[PASS] 架桥后素河道与景观河道仍互通
+[PASS] 架桥前后的道路均可接上东西桥头
+[PASS] 同一河段只能架一座桥
+[PASS] 拆桥后保留原河道
+[PASS] 拆桥后两岸道路收回开口
+[PASS] 直河道失去一端时拆桥并刷新道路
+[PASS] 东西直河道使用旋转后的景观桥梁
+[PASS] 东西河道上的桥可接南北道路
+[PASS] 河道变为三岔口时拆桥并刷新道路
+[PASS] 三岔河道不能架桥
+[PASS] 十字河道不能架桥
+[PASS] 铺设和拆除路河无需库银，地块全部释放
+[PASS] 普通模式有未解锁作坊
+[PASS] 普通模式下库银赤字会阻止建造
+[PASS] 自由建造按钮开启后，未解锁作坊均可选择
+[PASS] 自由建造可放置 road
+[PASS] 自由建造可放置 plain_canal
+[PASS] 自由建造可放置 scenic_canal
+[PASS] 自由建造仍须在直河道架桥
+[PASS] 自由建造可放置 grain_field
+[PASS] 自由建造可放置 mill
+[PASS] 自由建造可放置 residence
+[PASS] 自由建造可放置 ramie_field
+[PASS] 自由建造可放置 mulberry_field
+[PASS] 自由建造可放置 loom
+[PASS] 自由建造可放置 embroidery_tailor
+[PASS] 自由建造可放置 dye_workshop
+[PASS] 自由建造可放置 silk_wash
+[PASS] 自由建造可放置 jacquard_loom
+[PASS] 自由建造可放置 silk_market
+[PASS] 自由建造可放置 village_house
+[PASS] 自由建造可放置 house_i
+[PASS] 自由建造可放置 house_l
+[PASS] 自由建造可放置 market_stalls
+[PASS] 自由建造可放置 blacksmith
+[PASS] 自由建造可放置 porcelain_workshop
+[PASS] 自由建造可放置 academy
+[PASS] 自由建造可放置 temple
+[PASS] 自由建造可放置 spinning_hall
+[PASS] 自由建造可放置 tailor_v2
+[PASS] 自由建造可放置 gold_silver
+[PASS] 自由建造可放置 painter
+[PASS] 自由建造可放置 ink_workshop
+[PASS] 自由建造可放置 yongle_tailor
+[PASS] 提花坊可在第一幕直接放置于空地
+[PASS] 赤字时也可免费建造织作坊
+[PASS] 自由建造可免费升级已有织作坊
+[PASS] 自由建造遵守占地和地图边界
+[PASS] 关闭自由建造恢复阶段门槛
+[PASS] 自由建造与拆除不会扣银或凭空返还银两
+[PASS] 可在开局铺设供水河道
+[PASS] 建成稻麦良田 (2,2)
+[PASS] 建成水力磨坊 (3,3)
+[PASS] 相邻河道为良田和磨坊提供活水
+[PASS] 建成匠户四合院 (6,3)，席位增至 5
+[PASS] 四合院仅增加席位，未凭空变人
+[PASS] 良田→磨坊生产闭环成功产出粮食 (30.0 -> 33.0)
+[PASS] 仓廪充盈且有四合院空席时，匠人自动入籍增员 (5 人)
+[PASS] 首次断粮触发 1 名匠人出逃
+[PASS] 连续断粮触发【匠户逃亡·罢工喧哗】恶性事件与考成惩罚
+[PASS] 服装设计台正常打开
+[PASS] 成功跳转万历第三幕并解锁第 4 阶工艺
+[PASS] 建成 1 级织作坊 (6,5)
+[PASS] 成功升级为 2 级花楼提花坊
+[PASS] 建成裁绣成衣坊
+[PASS] 建成绸缎市集 (鱼灯楼阁 3D 实模)
+[PASS] 稻麦良田使用 Downloads 的新地块模型
+[PASS] 官营织造署使用旧版 2×2 衙署
+[PASS] 水力磨坊使用旧版带动画模型
+[PASS] academy 拒绝越界占地
+[PASS] academy 建成
+[PASS] academy 占用完整 2×2 地基
+[PASS] 多格建筑边角不能叠建
+[PASS] 从边角拆除时释放全部占地
+[PASS] temple 拒绝越界占地
+[PASS] temple 建成
+[PASS] temple 占用完整 3×3 地基
+[PASS] 多格建筑边角不能叠建
+[PASS] 从边角拆除时释放全部占地
+[PASS] 景观建筑建造与拆除不改变库银
+[PASS] 新建筑可建造 dye_workshop
+[PASS] 实例加载模型 dye_workshop_2x2.glb
+[PASS] 新建筑可建造 silk_wash
+[PASS] 实例加载模型 silk_reeling_yard_1x1.glb
+[PASS] 新建筑可建造 tailor_v2
+[PASS] 实例加载模型 tailor_shop_1x1_v2.glb
+[PASS] 新建筑可建造 gold_silver
+[PASS] 实例加载模型 gold_silver_workshop_1x1.glb
+[PASS] 新建筑可建造 painter
+[PASS] 实例加载模型 painter_workshop_1x1.glb
+[PASS] 新建筑可建造 ramie_field
+[PASS] 实例加载模型 ramie_field_1x1.glb
+[PASS] 新建筑可建造 mulberry_field
+[PASS] 实例加载模型 mulberry_field_1x1.glb
+[PASS] 新建筑可建造 spinning_hall
+[PASS] 实例加载模型 spinning_hall_1x1.glb
+[PASS] 新建筑可建造 loom
+[PASS] 实例加载模型 weaving_hall_1x1.glb
+[PASS] 裁绣成衣坊使用新裁缝铺模型
+[PASS] 升级提花坊加载 Downloads 的新模型
+[PASS] 苎麻田和桑园分别产出苎麻、蚕茧
+[PASS] 道路不能覆盖 2×2 染坊非锚点格
+[PASS] 可在草木染坊出水口旁放置河道
+[PASS] 河道自动朝北接通草木染坊
+[PASS] 2×2 染坊的地基边角接触河道即可获得加成
+[PASS] 拆除染坊后，河道闭合成独立水池
+=== ALL 9x9 GDD v2.1 DEMO CHECKS PASSED ===
+Exit code: 0

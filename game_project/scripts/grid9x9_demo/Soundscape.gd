@@ -29,6 +29,7 @@ var muted := false
 var streams_loaded := 0
 var last_sfx := ""
 var _last_sfx_frame := -1
+var film_music: AudioStreamPlayer
 
 
 func _ready() -> void:
@@ -93,6 +94,28 @@ func set_era(index: int) -> void:
 	_apply_mix()
 
 
+func begin_film(index: int) -> void:
+	for p: AudioStreamPlayer in sfx_players.values():
+		p.stop()
+	if film_music != null:
+		film_music.stop()
+		film_music.queue_free()
+		film_music = null
+	var track := "hongzhi" if index == 1 else "wanli"
+	film_music = _make_player("EraFilmMusic", "res://assets/audio/eras/%s.ogg" % track, false)
+	_apply_mix()
+	if film_music.stream != null:
+		film_music.play()
+
+
+func end_film() -> void:
+	if film_music != null:
+		film_music.stop()
+		film_music.queue_free()
+		film_music = null
+	_apply_mix()
+
+
 func recompute_night(delta: float) -> void:
 	if fade < 1.0:
 		fade = minf(1.0, fade + delta / FADE_SECONDS)
@@ -108,6 +131,13 @@ func recompute_night(delta: float) -> void:
 
 func _apply_mix() -> void:
 	if day_player == null or night_player == null:
+		return
+	if film_music != null:
+		var tail := 1.0 - smoothstep(4.25, 4.8, film_music.get_playback_position())
+		film_music.volume_linear = 0.0 if muted else db_to_linear(-10.0) * tail
+		day_player.volume_linear = 0.0
+		previous_music.volume_linear = 0.0
+		night_player.volume_linear = 0.0
 		return
 	var dusk := smoothstep(0.0, 1.0, night)
 	var music_gain := db_to_linear(DAY_DB - 7.0 * dusk)
@@ -143,7 +173,7 @@ func _watch_button(node: Node) -> void:
 
 
 func _on_button_pressed(button: BaseButton) -> void:
-	if not muted and not button.disabled:
+	if not muted and film_music == null and not button.disabled:
 		_play_ui.call_deferred(Interactions.button(button, game), Engine.get_process_frames())
 
 
@@ -158,7 +188,7 @@ func play_building(bid: String) -> bool:
 
 
 func play(key: String, pitch: float = 1.0) -> bool:
-	if muted or not sfx_players.has(key):
+	if muted or film_music != null or not sfx_players.has(key):
 		return false
 	var p: AudioStreamPlayer = sfx_players[key]
 	if p.stream == null:

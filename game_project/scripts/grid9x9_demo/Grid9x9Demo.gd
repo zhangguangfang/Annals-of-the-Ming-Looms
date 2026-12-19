@@ -458,6 +458,8 @@ var economy_panel := preload("res://scripts/grid9x9_demo/EconomyPanel.gd").new()
 var compendium := preload("res://scripts/grid9x9_demo/Compendium.gd").new()
 var masters := preload("res://scripts/grid9x9_demo/Masters.gd").new()
 var sound := preload("res://scripts/grid9x9_demo/Soundscape.gd").new()
+const EraTransition := preload("res://scripts/grid9x9_demo/EraTransition.gd")
+var era_film: EraTransition
 var ledger_btn := Button.new()
 var market_buttons := {}
 
@@ -1289,6 +1291,9 @@ func _cursor_in_resident_bridge(mouse: Vector2, person: Resident) -> bool:
 # === 帧更新与输入交互 ===
 
 func _process(delta: float) -> void:
+	if era_film != null:
+		sound.recompute_night(delta)
+		return
 	_sync_speed_button()
 	_handle_keyboard_pan(delta)
 	_refresh_hover()
@@ -2924,6 +2929,7 @@ func _advance_interlude(dt: float) -> void:
 
 
 func _enter_era(idx: int, show_popup: bool) -> void:
+	var play_film := show_popup and idx in [1, 2] and idx != era_index
 	interlude_date = 0.0
 	_cancel_batch(court_order)
 	_cancel_batch(court_fabric_order)
@@ -3002,12 +3008,28 @@ func _enter_era(idx: int, show_popup: bool) -> void:
 					msg = "【弘治中兴 · 务本崇俭】\n江南水患，朝廷命织古褐麻布赈济灾户，另备玄色虎豹曳撒供校阅。请兼顾农桑与岁造。"
 				2:
 					msg = "【张居正考成法 · 大典御用】\n内府拨金线 15 份。解锁第 4 阶「金线」与「2级花楼提花坊（双人协同）」，质量门槛升至 80 分！善用民间华服高溢价赚银养匠，完成深紫御锦与一品织金朝服！"
-		_show_event_modal("时代更替 · " + String(era["name"]), msg, [{"label": "遵旨领命", "cb": func(): pass}], COL_GOLD, era_meta)
+		_show_event_modal("时代更替 · " + String(era["name"]), msg, [{"label": "遵旨领命", "cb": func():
+			if era_film != null:
+				era_film.queue_free()
+				_finish_era_film()
+		}], COL_GOLD, era_meta)
 		_record_history("时代更替 · " + String(era["name"]), msg, era_meta)
+		if play_film:
+			_end_camera_drag(true)
+			era_film = EraTransition.new(era_index)
+			era_film.mute_requested.connect(sound.toggle_mute)
+			era_film.finished.connect(_finish_era_film)
+			ui_layer.add_child(era_film)
+			sound.begin_film(era_index)
 	elif bureau != null and bureau.history.is_empty():
 		_record_history("永乐七年 · 初掌织造", "受命督理松汀官营织造局，旧局只余三名匠人。", {"banner": "era_yongle.png", "tier": "开局纪事", "subtitle": "永乐七年 · 1409"})
 
 	_refresh_all_ui()
+
+
+func _finish_era_film() -> void:
+	sound.end_film()
+	era_film = null
 
 
 func _process_court_timer(dt: float) -> void:

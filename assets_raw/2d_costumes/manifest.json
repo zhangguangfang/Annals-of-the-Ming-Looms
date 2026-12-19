@@ -1,0 +1,509 @@
+{
+  "schema_version": "1.1",
+  "generated_at": "2026-12-18 16:50:44",
+  "generator": "scripts/generate_costume_assets.py + scripts/costume_art_lib.py (local procedural PIL+numpy+scipy, 2x supersampled)",
+  "canvas_size": [
+    768,
+    960
+  ],
+  "shader_path": "res://Fuyue_Shaders/garment_dye.gdshader",
+  "mask_contract": {
+    "R": "主衣身 (main_color)",
+    "G": "领缘/护领/下裙/膝襕 (trim_color)",
+    "B": "暗花提花区 (pattern_tex, 可与 R/G 重叠)"
+  },
+  "sheen_ao_contract": {
+    "R": "AO 阴影",
+    "G": "丝绸光泽/褶峰高光",
+    "B": "固定本色保护区（素白中衣领缘/立领/金属子母扣）"
+  },
+  "layer_order_bottom_to_top": [
+    "accessories/hanger_wood.png",
+    "templates/<costume_id> (garment_dye.gdshader)",
+    "accessories/xiapei.png (only costume_nvzi_lifu)",
+    "badges/<badge_id>.png (centered whole square)",
+    "belts/<belt_id>.png",
+    "headwear/<headwear_id>.png"
+  ],
+  "compliance": {
+    "track": "赛题二《礼乐文明》",
+    "no_tomb_raiding": true,
+    "flat_lay_only_no_human_model": true,
+    "strict_youren_collar": true,
+    "no_qing_elements": true,
+    "imperial_yellow_excluded": true,
+    "five_clawed_dragon_excluded": true,
+    "overstepping_gold_embroidery_excluded": true,
+    "opendev_api_used": false
+  },
+  "alias_map_to_garment_panel": {
+    "costume_yuanling_bufu": [
+      "civil_official_round_collar_robe",
+      "official_round_collar"
+    ],
+    "costume_daopao": [
+      "scholar_dao_robe",
+      "scholar_robe"
+    ],
+    "costume_yisao": [
+      "military_official_ye_sa",
+      "military_yesa"
+    ],
+    "costume_zhanpao": [
+      "military_fat_jacket",
+      "military_padded_coat"
+    ],
+    "costume_nvzi_changfu": [
+      "womens_daily_attire"
+    ],
+    "costume_nvzi_lifu": [
+      "female_wedding_attire",
+      "female_wedding_cape"
+    ]
+  },
+  "colors": [
+    {
+      "id": "su_bai",
+      "name": "素白（本白）",
+      "hex": "#ebe3d0",
+      "dye_note": "未漂/轻漂本白丝麻",
+      "rank_group": "civilian_common"
+    },
+    {
+      "id": "qing_liaolan",
+      "name": "菘蓝青（蓼蓝正色）",
+      "hex": "#2f5b73",
+      "dye_note": "蓼蓝发酵多次浸染",
+      "rank_group": "official_5_7"
+    },
+    {
+      "id": "songhua",
+      "name": "松花绿",
+      "hex": "#9fa96f",
+      "dye_note": "浅槐黄套淡蓼蓝",
+      "rank_group": "civilian_scholar"
+    },
+    {
+      "id": "ouhe",
+      "name": "藕荷",
+      "hex": "#c59ca9",
+      "dye_note": "苏木/紫草淡染微灰",
+      "rank_group": "civilian_mingfu"
+    },
+    {
+      "id": "fei_qiancao",
+      "name": "茜绯（茜草正色）",
+      "hex": "#a13a31",
+      "dye_note": "乌梅/明矾媒染茜草",
+      "rank_group": "official_1_4"
+    },
+    {
+      "id": "xuan",
+      "name": "玄（深黑）",
+      "hex": "#26272b",
+      "dye_note": "五倍子/橡碗子+绿矾",
+      "rank_group": "formal_trim_common"
+    },
+    {
+      "id": "lv",
+      "name": "绿（蓝套绿）",
+      "hex": "#3b6c51",
+      "dye_note": "槐花黄与蓼蓝双步套染",
+      "rank_group": "official_8_9"
+    }
+  ],
+  "fabrics": [
+    {
+      "id": "cotton_plain",
+      "name": "棉麻布",
+      "era_min": 1,
+      "weave_contrast": 1.15,
+      "silk_sheen": 0.08,
+      "gold_thread": 0.0
+    },
+    {
+      "id": "su_chou",
+      "name": "素绸",
+      "era_min": 1,
+      "weave_contrast": 0.9,
+      "silk_sheen": 0.34,
+      "gold_thread": 0.0
+    },
+    {
+      "id": "an_hua_ling",
+      "name": "暗花绫",
+      "era_min": 2,
+      "weave_contrast": 0.95,
+      "silk_sheen": 0.44,
+      "gold_thread": 0.0
+    },
+    {
+      "id": "robe_silk",
+      "name": "生丝袍料（练丝）",
+      "era_min": 3,
+      "weave_contrast": 0.95,
+      "silk_sheen": 0.48,
+      "gold_thread": 0.0
+    },
+    {
+      "id": "zhuang_hua_duan",
+      "name": "妆花缎",
+      "era_min": 4,
+      "weave_contrast": 1.0,
+      "silk_sheen": 0.62,
+      "gold_thread": 0.25
+    },
+    {
+      "id": "zhi_jin_jin",
+      "name": "织金锦",
+      "era_min": 4,
+      "weave_contrast": 1.05,
+      "silk_sheen": 0.66,
+      "gold_thread": 0.85
+    }
+  ],
+  "patterns": [
+    {
+      "id": "plain",
+      "file": "patterns/plain.png",
+      "tileable": true
+    },
+    {
+      "id": "small_lotus",
+      "file": "patterns/small_lotus.png",
+      "tileable": true
+    },
+    {
+      "id": "cloud",
+      "file": "patterns/cloud.png",
+      "tileable": true
+    },
+    {
+      "id": "branch_flower",
+      "file": "patterns/branch_flower.png",
+      "tileable": true
+    },
+    {
+      "id": "sea_cliff",
+      "file": "patterns/sea_cliff.png",
+      "tileable": true
+    }
+  ],
+  "badges": [
+    {
+      "id": "wen_01",
+      "side": "civil",
+      "display_name": "文禽补·样1",
+      "file": "badges/wen_01.png",
+      "historiography": "pending"
+    },
+    {
+      "id": "wen_02",
+      "side": "civil",
+      "display_name": "文禽补·样2",
+      "file": "badges/wen_02.png",
+      "historiography": "pending"
+    },
+    {
+      "id": "wen_03",
+      "side": "civil",
+      "display_name": "文禽补·样3",
+      "file": "badges/wen_03.png",
+      "historiography": "pending"
+    },
+    {
+      "id": "wen_04",
+      "side": "civil",
+      "display_name": "文禽补·样4",
+      "file": "badges/wen_04.png",
+      "historiography": "pending"
+    },
+    {
+      "id": "wen_05",
+      "side": "civil",
+      "display_name": "文禽补·样5",
+      "file": "badges/wen_05.png",
+      "historiography": "pending"
+    },
+    {
+      "id": "wen_06",
+      "side": "civil",
+      "display_name": "文禽补·样6",
+      "file": "badges/wen_06.png",
+      "historiography": "pending"
+    },
+    {
+      "id": "wu_01",
+      "side": "military",
+      "display_name": "武兽补·样1",
+      "file": "badges/wu_01.png",
+      "historiography": "pending"
+    },
+    {
+      "id": "wu_02",
+      "side": "military",
+      "display_name": "武兽补·样2",
+      "file": "badges/wu_02.png",
+      "historiography": "pending"
+    },
+    {
+      "id": "wu_03",
+      "side": "military",
+      "display_name": "武兽补·样3",
+      "file": "badges/wu_03.png",
+      "historiography": "pending"
+    },
+    {
+      "id": "wu_04",
+      "side": "military",
+      "display_name": "武兽补·样4",
+      "file": "badges/wu_04.png",
+      "historiography": "pending"
+    }
+  ],
+  "headwear": [
+    {
+      "id": "pingdingjin",
+      "file": "headwear/pingdingjin.png"
+    },
+    {
+      "id": "wushamao",
+      "file": "headwear/wushamao.png"
+    },
+    {
+      "id": "fengguan",
+      "file": "headwear/fengguan.png"
+    }
+  ],
+  "belts": [
+    {
+      "id": "su_dai",
+      "file": "belts/su_dai.png"
+    },
+    {
+      "id": "yu_dai",
+      "file": "belts/yu_dai.png"
+    },
+    {
+      "id": "huaxi_dai",
+      "file": "belts/huaxi_dai.png"
+    },
+    {
+      "id": "jinsahua_dai",
+      "file": "belts/jinsahua_dai.png"
+    },
+    {
+      "id": "sujin_dai",
+      "file": "belts/sujin_dai.png"
+    },
+    {
+      "id": "yinsahua_dai",
+      "file": "belts/yinsahua_dai.png"
+    },
+    {
+      "id": "suyin_dai",
+      "file": "belts/suyin_dai.png"
+    },
+    {
+      "id": "wujiao_dai",
+      "file": "belts/wujiao_dai.png"
+    }
+  ],
+  "accessories": [
+    {
+      "id": "hanger_wood",
+      "file": "accessories/hanger_wood.png"
+    },
+    {
+      "id": "xiapei",
+      "file": "accessories/xiapei.png"
+    }
+  ],
+  "templates": [
+    {
+      "costume_id": "costume_yuanling_bufu",
+      "name": "圆领补服",
+      "era_min": 1,
+      "legacy_aliases": [
+        "civil_official_round_collar_robe",
+        "official_round_collar"
+      ],
+      "default_main": "qing_liaolan",
+      "default_trim": "su_bai",
+      "default_pattern": "cloud",
+      "default_fabric": "robe_silk",
+      "default_badge": "wen_02",
+      "default_headwear": "wushamao",
+      "default_belt": "yinsahua_dai",
+      "allowed_badge_sides": [
+        "civil",
+        "military"
+      ],
+      "allowed_headwear": [
+        "wushamao"
+      ],
+      "allowed_belts": [
+        "yu_dai",
+        "huaxi_dai",
+        "jinsahua_dai",
+        "sujin_dai",
+        "yinsahua_dai",
+        "suyin_dai",
+        "wujiao_dai"
+      ],
+      "badge_center_1x": [
+        384,
+        290
+      ],
+      "badge_size_1x": 126,
+      "has_xiapei": false,
+      "shares_base_with": null,
+      "collar_note": "圆领右衽暗扣，内露素白中衣领缘，前胸整块无缝方形补子（非清代对开）。"
+    },
+    {
+      "costume_id": "costume_daopao",
+      "name": "士人交领道袍",
+      "era_min": 1,
+      "legacy_aliases": [
+        "scholar_dao_robe",
+        "scholar_robe"
+      ],
+      "default_main": "songhua",
+      "default_trim": "xuan",
+      "default_pattern": "plain",
+      "default_fabric": "cotton_plain",
+      "default_badge": null,
+      "default_headwear": "pingdingjin",
+      "default_belt": "su_dai",
+      "allowed_badge_sides": [],
+      "allowed_headwear": [
+        "pingdingjin"
+      ],
+      "allowed_belts": [
+        "su_dai"
+      ],
+      "badge_center_1x": null,
+      "badge_size_1x": 0,
+      "has_xiapei": false,
+      "shares_base_with": null,
+      "collar_note": "标准交领右衽（呈小写 y 形，左襟压右襟），宽袖素缘，暗摆在内。"
+    },
+    {
+      "costume_id": "costume_yisao",
+      "name": "武官曳撒",
+      "era_min": 2,
+      "legacy_aliases": [
+        "military_official_ye_sa",
+        "military_yesa"
+      ],
+      "default_main": "fei_qiancao",
+      "default_trim": "xuan",
+      "default_pattern": "sea_cliff",
+      "default_fabric": "an_hua_ling",
+      "default_badge": "wu_02",
+      "default_headwear": "wushamao",
+      "default_belt": "jinsahua_dai",
+      "allowed_badge_sides": [
+        "military"
+      ],
+      "allowed_headwear": [
+        "wushamao"
+      ],
+      "allowed_belts": [
+        "yu_dai",
+        "huaxi_dai",
+        "jinsahua_dai",
+        "sujin_dai",
+        "yinsahua_dai",
+        "suyin_dai",
+        "wujiao_dai"
+      ],
+      "badge_center_1x": [
+        384,
+        294
+      ],
+      "badge_size_1x": 118,
+      "has_xiapei": false,
+      "shares_base_with": null,
+      "collar_note": "上衣交领右衽（y 形），下接细密马面褶裙与膝襕/裙襕；无清代马蹄袖。"
+    },
+    {
+      "costume_id": "costume_zhanpao",
+      "name": "军用战袍胖袄",
+      "era_min": 2,
+      "legacy_aliases": [
+        "military_fat_jacket",
+        "military_padded_coat"
+      ],
+      "default_main": "fei_qiancao",
+      "default_trim": "xuan",
+      "default_pattern": "plain",
+      "default_fabric": "cotton_plain",
+      "default_badge": null,
+      "default_headwear": null,
+      "default_belt": "su_dai",
+      "allowed_badge_sides": [],
+      "allowed_headwear": [],
+      "allowed_belts": [
+        "su_dai",
+        "wujiao_dai"
+      ],
+      "badge_center_1x": null,
+      "badge_size_1x": 0,
+      "has_xiapei": false,
+      "shares_base_with": null,
+      "collar_note": "景泰战时短身絮棉绗缝胖袄，交领右衽（y 形），平直利落袖口。"
+    },
+    {
+      "costume_id": "costume_nvzi_changfu",
+      "name": "立领长袄+马面裙（常服版）",
+      "era_min": 1,
+      "legacy_aliases": [
+        "womens_daily_attire"
+      ],
+      "default_main": "ouhe",
+      "default_trim": "songhua",
+      "default_pattern": "small_lotus",
+      "default_fabric": "su_chou",
+      "default_badge": null,
+      "default_headwear": null,
+      "default_belt": null,
+      "allowed_badge_sides": [],
+      "allowed_headwear": [],
+      "allowed_belts": [
+        "su_dai"
+      ],
+      "badge_center_1x": null,
+      "badge_size_1x": 0,
+      "has_xiapei": false,
+      "shares_base_with": "costume_nvzi_lifu",
+      "collar_note": "明代立领配两粒金属子母扣（非清代盘扣），大襟右衽，琵琶袖，马面裙两侧打褶+襕边。"
+    },
+    {
+      "costume_id": "costume_nvzi_lifu",
+      "name": "大袖衫+霞帔（礼服版）",
+      "era_min": 3,
+      "legacy_aliases": [
+        "female_wedding_attire",
+        "female_wedding_cape"
+      ],
+      "default_main": "fei_qiancao",
+      "default_trim": "lv",
+      "default_pattern": "branch_flower",
+      "default_fabric": "zhuang_hua_duan",
+      "default_badge": null,
+      "default_headwear": "fengguan",
+      "default_belt": null,
+      "allowed_badge_sides": [],
+      "allowed_headwear": [
+        "fengguan"
+      ],
+      "allowed_belts": [],
+      "badge_center_1x": null,
+      "badge_size_1x": 0,
+      "has_xiapei": true,
+      "shares_base_with": "costume_nvzi_changfu",
+      "collar_note": "与常服共用立领内袄与马面裙底层比例，外罩对襟阔大袖衫，叠加独立霞帔与凤冠层。"
+    }
+  ]
+}
