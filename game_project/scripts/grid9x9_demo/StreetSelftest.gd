@@ -56,7 +56,7 @@ func prepare() -> void:
 	await snap("00_origin")
 	game._build_at(Vector2i(2,2),"loom")
 	game._build_at(Vector2i(3,2),"embroidery_tailor")
-	game._build_at(Vector2i(5,4),"silk_market")
+	game._build_at(Vector2i(5,4),"market_stalls")
 	for x in range(1,8):
 		game._build_at(Vector2i(x,6),"plain_canal")
 	for y in [3,4,5,7,8]:

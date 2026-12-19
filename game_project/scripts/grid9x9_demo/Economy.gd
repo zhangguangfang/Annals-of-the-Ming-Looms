@@ -221,13 +221,13 @@ func has_founding_workshops() -> Dictionary:
 		if rec.origin != cell or rec.has("construction_remaining"):
 			continue
 		var bid := String(rec.get("id", ""))
-		if bid in ["grain_field", "wheat_field", "ramie_field", "mulberry_field"]:
+		if bid in ["grain_field", "wheat_field", "ramie_field", "cotton_field", "silkworm_house"]:
 			found["farm"] = true
 		elif bid == "mill":
 			found["mill"] = true
 		elif bid in ["loom", "jacquard_loom"]:
 			found["loom"] = true
-		elif bid in ["embroidery_tailor", "embroidery_workshop"]:
+		elif bid == "embroidery_tailor":
 			found["tailor"] = true
 	return found
 
@@ -285,7 +285,7 @@ func grain_forecast() -> Dictionary:
 		if rec.origin != cell or not rec.get("active",false) or rec.id not in ["grain_field","wheat_field","mill"]:
 			continue
 		farms.append({"mill":rec.id == "mill","progress":rec.progress,
-			"rate":game._shop_speed(rec.id, game._has_water_bonus(cell)),
+			"rate":game._shop_speed(rec.id, game._has_water_bonus(cell), cell),
 			"cycle":game.building_specs_by_id[rec.id].cycle})
 	var raw := int(game.inv.raw_grain)
 	var food := float(game.grain)

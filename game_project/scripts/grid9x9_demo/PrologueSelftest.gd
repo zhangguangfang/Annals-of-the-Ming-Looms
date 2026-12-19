@@ -45,7 +45,7 @@ func run() -> void:
 	check(lesson.note_page == 0 and lesson.step == 0 and demo.court_remaining == clock, "札记循环翻阅不推进教学与敕令时间")
 	lesson.prev_note.pressed.emit()
 	check("官青" in lesson.note.text and "绯红" in lesson.note.text, "往回翻可对照双敕令用色")
-	check("原粮" in text and "口粮" in text and "染料" in text and "生丝" in text and "金线" in text and "绸缎市集" in text, "札记覆盖粮食、织染与民单经营")
+	check("原粮" in text and "口粮" in text and "染料" in text and "生丝" in text and "金线" in text and "市集摊位" in text, "札记覆盖粮食、织染与民单经营")
 	demo._process(360.0)
 	check(demo.court_remaining == clock and demo.era_elapsed == 0 and demo.season_timer == 0, "读对白不消耗正式时间")
 	for i in 5:
@@ -57,6 +57,7 @@ func run() -> void:
 			demo._process(1.5)
 		check(lesson.step == i + 1, "点选金框 %d" % i)
 		check(not lesson.banner.visible and lesson.note_page == lesson.step, "实操后收起画卷并翻至本节札记")
+	check(demo.occupied.size() == 9 and not demo._has_mill_bonus(lesson.SITES[0]), "序章保持原有四项示范营建，不增设河道或无水增产")
 	check(demo.silver == 9 and demo.grain == 33 and demo.artisan_capacity == 5, "建造支出、磨粮、入籍席位")
 	lesson.action.pressed.emit()
 	var desk = demo.desk_modal
@@ -126,11 +127,14 @@ func run() -> void:
 			located = true
 			break
 	check(located and not demo.modal_host.visible, "正式排产单可点击缺少的补子")
-	check(demo.selected_build_id == "embroidery_tailor", "缺补子引导新建裁绣成衣坊")
+	check(demo.selected_build_id == "embroidery_tailor", "缺补子引导新建裁缝成衣坊")
+	demo.sound.stop_all()
+	await create_timer(0.3).timeout
 	demo.free()
 	demo = packed.instantiate()
 	root.add_child(demo)
 	demo.prologue.skip.pressed.emit()
+	check(not demo._can_place(Vector2i(3, 4), "mill").ok, "跳过教学后示范位置也必须临河")
 	check(demo.build_hint.visible, "跳过序章后恢复操作提示")
 	check(demo.prologue == null and demo.silver == 80 and demo.grain == 30 and demo.artisans == 3, "跳过保留原始开局")
 	# 第二次开局立即跳过，等待音频线程回收刚启动的昼夜音轨。

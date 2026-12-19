@@ -11,7 +11,7 @@ const CLIPS := [
 static func building(id: String) -> String:
 	match id:
 		"grain_field", "wheat_field": return "field"
-		"ramie_field", "mulberry_field": return "leaves"
+		"ramie_field", "cotton_field", "silkworm_house": return "leaves"
 		"mill": return "mill"
 		"warehouse": return "warehouse"
 		"official_granary": return "grain"
@@ -20,10 +20,9 @@ static func building(id: String) -> String:
 		"scenic_canal", "plain_canal", "silk_wash": return "water"
 		"dye_workshop": return "dye"
 		"loom", "jacquard_loom", "spinning_hall", "kesi_workshop": return "loom"
-		"embroidery_tailor", "tailor_v2", "embroidery_workshop", "yongle_tailor": return "snip"
-		"silk_market", "gold_silver", "market_stalls": return "coins"
-		"blacksmith", "porcelain_workshop": return "forge"
-		"academy", "painter", "ink_workshop": return "page"
+		"embroidery_workshop", "embroidery_tailor": return "snip"
+		"gold_silver", "market_stalls": return "coins"
+		"painter": return "page"
 		"temple": return "bell"
 		"office": return "decree"
 		_: return "home"

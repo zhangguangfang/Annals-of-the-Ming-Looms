@@ -152,6 +152,8 @@ func run() -> void:
 	game.silver = 500.0
 	game.artisans = 3
 	game.artisan_capacity = 5
+	game._build_at(Vector2i(3, 4), "plain_canal")
+	game._process_construction(game._year_seconds())
 	for item in [[2, "grain_field"], [3, "mill"], [4, "loom"], [5, "embroidery_tailor"]]:
 		game._build_at(Vector2i(item[0], 3), item[1])
 	game._process_construction(game._year_seconds())
@@ -237,7 +239,7 @@ func run() -> void:
 	bureau.layers._process(0.0)
 	await process_frame
 	await process_frame
-	check(("受益 1 处" in bureau.layers.legend.text), "水利模式标出河道影响范围与受益建筑")
+	check(("受益 2 处" in bureau.layers.legend.text), "水利模式标出受益的田地与临河磨坊")
 	await snap("06_map_water")
 	game.occupied.erase(Vector2i(2, 2))
 	bureau.layers.select(3)

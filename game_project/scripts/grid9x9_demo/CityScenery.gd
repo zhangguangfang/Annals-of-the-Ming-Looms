@@ -127,7 +127,7 @@ func sync(game, level: int, cloth: Material, awarded: bool) -> void:
 		if rec.origin != cell or not is_instance_valid(rec.get("node")):
 			continue
 		var office: bool = rec.id == "office"
-		if not ((office and awarded) or (rec.id in ["market_stalls","silk_market"] and (level>=2 or cloth))):
+		if not ((office and awarded) or (rec.id == "market_stalls" and (level>=2 or cloth))):
 			continue
 		active[cell] = true
 		var key := [rec.node,level,cloth]

@@ -158,8 +158,11 @@ func _draw() -> void:
 				var rec: Dictionary = game.occupied.get(cell,{})
 				if game.NETWORKS.is_canal(rec.get("id","")):
 					_tile(cell, Color("248af0"))
-				elif rec.is_empty() and game._has_water_bonus(cell):
-					_tile(cell, WATER)
+				elif rec.is_empty():
+					var irrigated: bool = game._has_water_bonus(cell)
+					var boosted: bool = game._has_mill_bonus(cell)
+					if irrigated or boosted:
+						_tile(cell, JADE if irrigated and boosted else (GOLD if boosted else WATER))
 	var running := 0
 	var waiting := 0
 	var beneficiaries := 0
@@ -181,8 +184,13 @@ func _draw() -> void:
 			2:
 				if id in game.IRRIGATED_BUILDINGS:
 					var wet: bool = game._has_water_bonus(cell)
-					if wet: beneficiaries += 1
-					if bool(Settings.get_value("show_water_bonus")):
+					var boosted: bool = id in ["grain_field", "wheat_field"] and game._has_mill_bonus(cell)
+					if wet or boosted: beneficiaries += 1
+					if not bool(Settings.get_value("show_water_bonus")):
+						continue
+					if boosted:
+						_tag(pos, "灌溉 · 粮+30%" if wet else "粮+30%", GOLD)
+					else:
 						_tag(pos, "受益" if wet else "未接水", JADE if wet else RED)
 			3:
 				var need := int(spec.get("workers",0))
@@ -191,7 +199,7 @@ func _draw() -> void:
 				elif need > 0:
 					_tag(pos, "%d/%d" % [need if rec.active else 0, need], JADE if rec.active else RED)
 			4:
-				if id == "silk_market":
+				if id == "market_stalls":
 					_tag(pos, "市集 +2单", GOLD)
 	if mode == 4:
 		for person in game.residents:
@@ -202,6 +210,6 @@ func _draw() -> void:
 			draw_circle(pos, 5, GOLD)
 			draw_arc(pos, 11, 0, TAU, 24, GOLD, 1.5, true)
 	legend.text = ["", "运转 %d　停工 %d　·　批次件数 / 日常进度" % [running, waiting],
-		"深蓝河道　浅蓝可灌空地　受益 %d 处" % beneficiaries,
+		"浅蓝灌溉　金色增粮　青绿兼得　受益 %d 处" % beneficiaries,
 		"派工 %d / %d　住宅 %d / %d　·　在岗 / 需求" % [game.assigned_artisans, game._effective_artisans(), game.artisans, game.artisan_capacity],
 		"%s　·　金点为潜在顾客 %d 人　成交 %d 单" % [game.street.STAGES[game.street.stage],visitors,game.civilian_sold_count]][mode]

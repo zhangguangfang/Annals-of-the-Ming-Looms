@@ -487,7 +487,7 @@ func _build_fabrics_section() -> void:
 
 
 func _build_ornaments_section() -> void:
-	_add_section_header("三 · 补子冠饰库", "裁绣成衣坊织绣之明代整方文禽武兽补子")
+	_add_section_header("三 · 补子冠饰库", "裁缝成衣坊织绣之明代整方文禽武兽补子")
 	var grid := GridContainer.new()
 	grid.columns = 3
 	grid.add_theme_constant_override("h_separation", 14)
@@ -545,7 +545,7 @@ func _build_garments_section() -> void:
 	_add_section_header("四 · 已制成衣柜与交付图录", "本局已落印交付之官造匹料、官造成衣与民间定制（共 %d 批）" % _garment_stock.size())
 	if _garment_stock.is_empty():
 		var empty := Label.new()
-		empty.text = "尚未交付匹料或成衣。点击敕令或前往绸缎市集接取民单，交付后成品样图将自动归档于此。"
+		empty.text = "尚未交付匹料或成衣。点击敕令或前往市集摊位接取民单，交付后成品样图将自动归档于此。"
 		empty.add_theme_font_override("font", _body_font)
 		empty.add_theme_font_size_override("font_size", 15)
 		empty.add_theme_color_override("font_color", COL_SUBINK)
