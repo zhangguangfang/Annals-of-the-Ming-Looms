@@ -330,6 +330,7 @@ var free_build := false
 var hover_cell := Vector2i(-1, -1)
 
 var terrain_root: Node3D
+var meadow_plants := preload("res://scripts/grid9x9_demo/MeadowPlants.gd").new()
 var buildings_root: Node3D
 var walker_root: Node3D
 var resident_root: Node3D
@@ -585,6 +586,9 @@ func _build_9x9_terrain() -> void:
 			var meadow := ShaderMaterial.new()
 			meadow.shader = SONGTING_MEADOW
 			mesh.material_override = meadow
+	meadow_plants.name = "MeadowPlants"
+	map.add_child(meadow_plants)
+	meadow_plants.plant(GRID_N, CELL_M)
 	_add_songting_grid()
 
 
@@ -656,6 +660,7 @@ func _refresh_network_tile(cell: Vector2i) -> void:
 
 
 func _refresh_networks(cells: Array[Vector2i]) -> void:
+	meadow_plants.sync(occupied)
 	var affected := {}
 	for cell in cells:
 		affected[cell] = true
