@@ -4,59 +4,150 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>大明织造录｜12 月 19 日中期核验</title>
 <style>
-:root{color-scheme:light;--paper:#f7f4ec;--ink:#242d29;--green:#245744;--line:#ded8cb}
+:root{color-scheme:light;--paper:#f7f4ec;--ink:#242d29;--green:#245744;--red:#9e3427;--gold:#9e783a;--line:#ded8cb;--ok:#1f6b4a;--warn:#9a6412;--todo:#8a3b2e}
 *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.7 "Microsoft YaHei","Noto Sans CJK SC",sans-serif}
-header{background:#203e35;color:#fff8e8;padding:40px max(24px,calc((100% - 1000px)/2));border-bottom:5px solid #a45b40}
-header p{margin:.5em 0 0}h1{margin:0;font-size:clamp(29px,5vw,46px);line-height:1.15}h2{font-size:22px;margin:0 0 12px}.lead{font-weight:700}
-main{max-width:1048px;margin:auto;padding:22px 24px 42px}section{margin-top:18px;padding:21px 24px;border:1px solid var(--line);background:#fffdf8;border-radius:8px}
-a{color:var(--green);text-underline-offset:3px}button{font:inherit}p{margin:8px 0}ol,ul{margin:8px 0;padding-left:23px}li+li{margin-top:5px}
-.gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(250px,100%),1fr));gap:12px;margin:14px 0}figure{margin:0;border:1px solid var(--line);overflow:hidden;border-radius:5px}img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:#e9e6da}figcaption{padding:5px 9px}
+header{background:#203e35;color:#fff8e8;padding:38px max(24px,calc((100% - 1060px)/2));border-bottom:5px solid #a45b40}
+header p{margin:.45em 0 0}h1{margin:0;font-size:clamp(28px,5vw,44px);line-height:1.15}h2{font-size:22px;margin:0 0 12px}h3{font-size:17px;margin:18px 0 8px}
+main{max-width:1108px;margin:auto;padding:22px 24px 46px}section{margin-top:18px;padding:21px 24px;border:1px solid var(--line);background:#fffdf8;border-radius:8px}
+a{color:var(--green);text-underline-offset:3px}p{margin:8px 0}ol,ul{margin:8px 0;padding-left:23px}li+li{margin-top:5px}
+code{background:#f0eadb;padding:1px 5px;border-radius:3px;font-size:.93em}
+.pills{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 2px}
+.pill{display:inline-block;padding:3px 11px;border-radius:999px;font-size:13px;font-weight:700;border:1px solid}
+.pill.ok{color:var(--ok);background:#e9f4ee;border-color:#bcdccb}.pill.warn{color:var(--warn);background:#fbf2df;border-color:#e8d3a5}.pill.todo{color:var(--todo);background:#f8e8e3;border-color:#e5beb4}
+table{width:100%;border-collapse:collapse;margin:12px 0;font-size:14.5px}th,td{border:1px solid var(--line);padding:8px 10px;vertical-align:top;text-align:left}th{background:#f1ecdf;font-weight:700}
+.gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(290px,100%),1fr));gap:12px;margin:14px 0}
+figure{margin:0;border:1px solid var(--line);overflow:hidden;border-radius:5px;background:#fff}img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:#e9e6da}figcaption{padding:6px 9px;font-size:14px}
 blockquote{margin:0;padding:0 0 0 16px;border-left:3px solid #a45b40}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(330px,100%),1fr));gap:14px}
+.card{border:1px solid var(--line);border-radius:6px;padding:12px 15px;background:#fbf8f0}
+.card h3{margin-top:0}.muted{color:#5d6a63;font-size:14px}
+.kbd{display:inline-block;padding:0 6px;border:1px solid #c9bfa9;border-bottom-width:2px;border-radius:4px;background:#fff;font-size:13px;font-family:Consolas,monospace}
 </style>
 <header>
 <h1>《大明织造录》中期核验</h1>
-<p>锦衣黑客松「文脉新生」 · AI 游戏赛题二《礼乐文明》</p>
-<p>12 月 19 日 10:00 · 永乐宴会厅 · 每队约 2 分钟</p>
+<p>锦衣黑客松「文脉新生」 · AI 游戏赛题二《礼乐文明》 · 明代官营织造与衣冠礼制</p>
+<p>12 月 19 日 10:00 · 永乐宴会厅 · 每队约 2 分钟 · <strong>无需提前交文件，打开电脑备查</strong></p>
 </header>
 <main>
+
 <section>
-<h2>现场打开顺序</h2>
-<ol>
-<li><strong>工程｜约 45 秒</strong>　用 Godot 4.7.2 打开主工程并按 F5，开场指给核验人员看织造署、建造栏、练习单和衣冠设计台。<a href="../game_project/">工程目录</a> · <a href="../game_project/project.godot">project.godot</a></li>
-<li><strong>AI 记录和截图｜约 40 秒</strong>　打开服饰分层纠偏对比，从下方截图点开形制驳回和完工交旨。<a href="../assets_raw/manual_fixes_comparison/fix01_garment_layering_and_xiapei_before_after.png">服饰纠偏对比</a> · <a href="#screenshots">五张实机图</a></li>
-<li><strong>下一步｜约 25 秒</strong>　讲完下方口述稿，留时间听组委会公布提交要求。</li>
-</ol>
-<p>统一主工程位于 <code>D:\MingZhizao_Hackathon\game_project</code>，核验版本为本机 <code>main</code> 的 <code>b1b6c6f</code>。Godot 自动验收 86 通过、0 失败、0 跳过。<a href="12-19_Godot验收自测.txt">完整验收日志</a></p>
+<h2>30 秒结论</h2>
+<div class="pills">
+<span class="pill ok">工程可运行：默认 F5 140 项自测通过</span>
+<span class="pill ok">v1.1 全流程 86 项自测通过</span>
+<span class="pill ok">8 张实机截图</span>
+<span class="pill ok">快照 SHA-256 已复核 + OneDrive 备份</span>
+<span class="pill ok">选题/授权/AI/分工台账已补全</span>
+<span class="pill warn">待队内确认：真实姓名、原作者、逐字 AI 会话</span>
+<span class="pill todo">待现场：U 盘、官方提交细则、正式录屏</span>
+</div>
+<p>当前统一主工程为 <code>main</code> 的 <code>ed72e2a</code>（12-19 04:32）。<strong>按 F5 默认启动 <code>res://scenes/Grid9x9Demo.tscn</code></strong>（GDD v2.1 松汀 9×9 沙盘）；v1.1 全流程 Demo <code>res://scenes/MingZhizaoDemo.tscn</code> 保留可手动打开复核。逐条自查见 <a href="06_中期核验自查与证据索引.md">06 自查与证据索引</a>。</p>
 </section>
+
 <section>
-<h2>口述稿</h2>
+<h2>现场 2 分钟打开顺序（默认 F5 主场景）</h2>
+<table>
+<tr><th style="width:88px">时间</th><th>操作</th><th>指给核验人员看什么</th></tr>
+<tr><td>0:00–0:15</td><td>Godot 4.7.2 打开 <code>game_project/project.godot</code> → 按 <span class="kbd">F5</span></td><td>松汀 9×9 活水沙盘、官营织造署（2×2 预置）、四维 HUD（库银 80 / 粮食 30 / 匠人 0/3·席 3 / 考成 65）、顶部朱批敕令栏、底部建造栏、右侧仓市/民单/政绩</td></tr>
+<tr><td>0:15–0:55</td><td>点顶部敕令栏 <strong>「落印交旨」</strong></td><td>衣冠设计台弹出：礼服形制 / 成料 / 草木正色 / 胸背补子逐项选择；保留不合制选项会出现红色<strong>【朱批驳回风险】</strong>与《大明会典》品级色说明；指「物勒工名 · 落印交旨」按钮</td></tr>
+<tr><td>0:55–1:15</td><td>按 <span class="kbd">Esc</span> 关闭设计台；指沙盘与建造栏（可选：点建一座作坊或切「自由建造」）</td><td>粮—匠—织联动（良田→磨坊→口粮→余粮增匠 / 断粮出逃 / 罢工问责）、道路河网与桥梁拼接、三幕时代能力（白浮清流等）</td></tr>
+<tr><td>1:15–1:45</td><td>打开本页 / 文件管理器</td><td>① <a href="../assets_raw/manual_fixes_comparison/fix01_garment_layering_and_xiapei_before_after.png">FIX-01 服饰分层与霞帔对比</a>、<a href="../assets_raw/manual_fixes_comparison/fix02_military_badges_before_after.png">FIX-02 武官补子与纹理偏色对比</a>；② 下方 8 张实机图；③ <a href="../assets_raw/ai_prompts_and_generations/README_pipeline_and_qa.md">服饰管线与 QA</a>；④ <a href="../docs/明代官营织造考据速查手册.md">考据速查</a></td></tr>
+<tr><td>1:45–2:00</td><td>口述“已完成 + 下一步 + 待确认”，留时间听组委会公布提交细则</td><td>见下方口述稿；同时记录官方两份记录表模板与 23:00 提交细则</td></tr>
+</table>
+<p class="muted">备选：如核验人员想看 v1.1 完整经营流程，可在 Godot 中手动运行 <code>res://scenes/MingZhizaoDemo.tscn</code>（对应下方 <code>01~05</code> 截图、86 项自测与 13 秒录屏）。</p>
+</section>
+
+<section>
+<h2>口述稿（约 45 秒）</h2>
 <blockquote>
-<p>我们做的是《大明织造录》。玩家管理明代官营织造，从布料生产到衣冠设计，最后按礼制交付。现在已经跑通建造、裁绣、练习单和官民订单。官单把文献里的品级用色转成了玩法。以这张官青圆领补服订单为例，选错形制会收到驳回提示，修正后才能裁绣交旨。</p>
-<p>服饰制作使用了 AI 辅助写脚本，保留了分层穿帮、霞帔对比和武官补子修订前后的记录。下一步优先让队友从开局完整试玩，核对三样真实内容的出处及素材归属，再封板导出和录制正式试玩。</p>
+<p>我们做的是《大明织造录》。玩家执掌明代官营织造署，在 9×9 松汀活水沙盘上统筹银两、粮食、匠人、考成，经历永乐朝会、景泰军礼急造、万历张居正考成大典三幕，亲手在衣冠设计台按礼制完成冠服，再经「物勒工名 · 落印交旨」交付。粮不够匠人会出逃、罢工，考成会掉，所以必须一边保粮养匠，一边织染。</p>
+<p>官服规则来自《大明会典·冠服》《明史·舆服志》，草木染与花楼提花机来自《天工开物》，机构与职官看《明史·职官志三》；馆藏只作形制考据，不使用馆藏图像。沙盘是微缩布局，“织造署”是综合化官署名，数值周期为玩法压缩，补子样纹逐枚品级对应还在考据定版。</p>
+<p>服饰管线用 AI 辅助写脚本，保留了分层穿帮、霞帔对比和武官补子修订的前后记录。下一步：合并队友新提交并复测，补齐素材作者确认与逐字 AI 记录，21:00 封板导出、录 4 分钟试玩，23:00 前提交。</p>
 </blockquote>
 </section>
+
 <section id="screenshots">
-<h2>实机进度</h2>
-<p>12 月 19 日 00:58 补采，覆盖同一次 Godot 演示的五个状态。录屏中的订单测试使用独立运行实例和测试库存。12 月 18 日的工程快照另有存档。<a href="../recordings/1219_midterm_v11.avi">13 秒实机录屏</a> · <a href="../snapshots/">快照目录</a></p>
-<div class="gallery"><figure><a href="screenshots/01_开局沙盘.png"><img src="screenshots/01_开局沙盘.png" alt="开局沙盘与官营织造署"></a><figcaption>开局沙盘与官营织造署</figcaption></figure>
-<figure><a href="screenshots/02_作坊落成.png"><img src="screenshots/02_作坊落成.png" alt="农圃、织机坊、裁绣坊落成"></a><figcaption>农圃、织机坊、裁绣坊落成</figcaption></figure>
-<figure><a href="screenshots/03_衣冠设计台.png"><img src="screenshots/03_衣冠设计台.png" alt="练习单与分层衣冠设计台"></a><figcaption>练习单与分层衣冠设计台</figcaption></figure>
-<figure><a href="screenshots/04_官单形制驳回.png"><img src="screenshots/04_官单形制驳回.png" alt="官单选错形制后收到提示"></a><figcaption>官单选错形制后收到提示</figcaption></figure>
-<figure><a href="screenshots/05_官单完工交旨.png"><img src="screenshots/05_官单完工交旨.png" alt="样本官单完工，拨银并加考成"></a><figcaption>样本官单完工，拨银并加考成</figcaption></figure></div>
+<h2>实机进度（8 张）</h2>
+<h3>默认 F5 主场景 <code>Grid9x9Demo.tscn</code>（12-19 09:15 补拍，临时运行实例，不改工程存档）</h3>
+<div class="gallery">
+<figure><a href="screenshots/06_主场景F5_松汀沙盘开局.png"><img src="screenshots/06_主场景F5_松汀沙盘开局.png" alt="默认 F5 主场景开局：松汀 9×9 沙盘、织造署、敕令栏与建造栏"></a><figcaption>06 开局：松汀 9×9 沙盘、官营织造署、朱批敕令栏、建造栏与仓市</figcaption></figure>
+<figure><a href="screenshots/07_主场景F5_设计台礼制驳回.png"><img src="screenshots/07_主场景F5_设计台礼制驳回.png" alt="衣冠设计台：朱批敕令验看，显示礼制驳回提示"></a><figcaption>07 衣冠设计台：形制/袍料/正色/补子逐项选择，不合制出现【朱批驳回风险】与品级色说明</figcaption></figure>
+<figure><a href="screenshots/08_主场景F5_作坊落成.png"><img src="screenshots/08_主场景F5_作坊落成.png" alt="临时实例布置良田、磨坊、染坊、织作坊、裁绣坊与四合院"></a><figcaption>08 作坊落成：良田、磨坊、染坊、织作坊、裁绣坊、四合院（临时运行实例）</figcaption></figure>
+</div>
+<h3>v1.1 全流程 Demo <code>MingZhizaoDemo.tscn</code>（12-19 00:58 补拍，86 项自测通过）</h3>
+<div class="gallery">
+<figure><a href="screenshots/01_开局沙盘.png"><img src="screenshots/01_开局沙盘.png" alt="v1.1 开局沙盘与官营织造署"></a><figcaption>01 开局沙盘与官营织造署</figcaption></figure>
+<figure><a href="screenshots/02_作坊落成.png"><img src="screenshots/02_作坊落成.png" alt="农圃、织机坊、裁绣坊落成"></a><figcaption>02 农圃、织机坊、裁绣坊落成</figcaption></figure>
+<figure><a href="screenshots/03_衣冠设计台.png"><img src="screenshots/03_衣冠设计台.png" alt="练习单与分层衣冠设计台"></a><figcaption>03 练习单与分层衣冠设计台</figcaption></figure>
+<figure><a href="screenshots/04_官单形制驳回.png"><img src="screenshots/04_官单形制驳回.png" alt="官单选错形制后收到提示"></a><figcaption>04 官单选错形制后收到提示</figcaption></figure>
+<figure><a href="screenshots/05_官单完工交旨.png"><img src="screenshots/05_官单完工交旨.png" alt="样本官单完工，拨银并加考成"></a><figcaption>05 样本官单完工，拨银并加考成</figcaption></figure>
+</div>
+<p class="muted">录屏：<a href="file:///D:/MingZhizao_Hackathon/recordings/1219_midterm_v11.avi">13 秒实机录屏（v1.1，AVI）</a> · 快照：<a href="file:///D:/MingZhizao_Hackathon/snapshots/">D:\MingZhizao_Hackathon\snapshots\</a>（12-18 与 12-19 两份 zip + .sha256） · OneDrive：<code>C:\Users\ZhuanZ\OneDrive\大明织造录_中期核验备份\</code></p>
 </section>
+
 <section>
-<h2>创作与留痕</h2>
-<p><a href="01_工程进度与版本快照日志.md">工程进度和快照</a> · <a href="02_选题依据与真实出处表.md">选题出处和虚构边界</a> · <a href="03_素材来源与授权凭证清单.md">素材来源和许可</a> · <a href="04_AI使用与现场人工修改记录.md">AI 及人工修改台账</a> · <a href="05_团队分工与现场完成清单.md">团队分工</a></p>
-<p><a href="../assets_raw/ai_prompts_and_generations/README_pipeline_and_qa.md">服饰生成管线与 QA</a> · <a href="既有素材原始留痕/营城建筑_01/Reference/PROMPTS.md">既有建筑原始提示词</a> · <a href="../assets_raw/manual_fixes_comparison/fix02_military_badges_before_after.png">武官补子和纹理纠偏</a> · <a href="../docs/明代官营织造考据速查手册.md">史料速查</a></p>
-<p>可现场展示已有提示词来源、QA 与前后对照。原 AI 会话全文、队员姓名和实际分工、历史地点及身份的实机对应需队员确认。白浮水车是 12 月 15 日的既有素材，已登记为复用。</p>
+<h2>组委会两张说明逐条自查</h2>
+<table>
+<tr><th style="width:26px">#</th><th>检查项</th><th style="width:64px">状态</th><th>证据 / 动作</th></tr>
+<tr><td>1</td><td>至少一人留到核验结束；外宿者 10:00 前签到</td><td><span class="pill todo">现场</span></td><td>队内指定留场人与签到人，写入 05 表</td></tr>
+<tr><td>2</td><td>打开电脑备查；无需提前交文件</td><td><span class="pill ok">就绪</span></td><td>本页 + 工程 + 留痕目录</td></tr>
+<tr><td>3</td><td>打开工程</td><td><span class="pill ok">就绪</span></td><td>默认 F5 <code>Grid9x9Demo.tscn</code>：<a href="12-19_Godot验收自测_v2.1主场景.txt">140 通过 / 0 失败</a>；v1.1：<a href="12-19_Godot验收自测.txt">86 通过 / 0 失败</a></td></tr>
+<tr><td>4</td><td>打开 AI 生成记录</td><td><span class="pill ok">就绪</span></td><td><a href="04_AI使用与现场人工修改记录.md">04 台账</a>、<a href="../assets_raw/ai_prompts_and_generations/README_pipeline_and_qa.md">管线与 QA</a>、<a href="../assets_raw/ai_prompts_and_generations/civilian_four/README.md">civilian_four 生成说明</a>、<a href="既有素材原始留痕/营城建筑_01/Reference/PROMPTS.md">既有建筑提示词</a>、两张纠偏对比图；逐字会话待现场打开原会话</td></tr>
+<tr><td>5</td><td>打开进度截图</td><td><span class="pill ok">就绪</span></td><td>上方 8 张（<code>01~08</code>）</td></tr>
+<tr><td>6</td><td>说明已完成部分与下一步计划</td><td><span class="pill ok">就绪</span></td><td>口述稿 + 下方「已完成 / 下一步」</td></tr>
+<tr><td>7</td><td>按时间另存工程</td><td><span class="pill ok">就绪</span></td><td>Git 47+ 次提交（12-18 12:25 起）；两份快照 zip；<a href="01_工程进度与版本快照日志.md">01 日志</a></td></tr>
+<tr><td>8</td><td>保存录屏</td><td><span class="pill warn">部分</span></td><td>已有 13 秒 v1.1 录屏；正式 4 分钟 1080p 试玩待 21:00 封板后录</td></tr>
+<tr><td>9</td><td>提示词和生成历史</td><td><span class="pill warn">部分</span></td><td>脚本 8 个 + QA + 提示词 + 对比图 + Git；逐字 AI 会话待队员补导出</td></tr>
+<tr><td>10</td><td>定时备份到 U 盘或网盘</td><td><span class="pill warn">部分</span></td><td>OneDrive 已备份 zip + sha256 并复核哈希一致；<strong>U 盘待拷</strong>（快照 zip、录屏、<code>exports\windows\MingZhizao.exe</code>）</td></tr>
+<tr><td>11</td><td>素材作者、出处、授权方式与凭证</td><td><span class="pill warn">部分</span></td><td><a href="03_素材来源与授权凭证清单.md">03 清单</a> 已补全（复用/现场原创分栏、<a href="../game_project/assets/fonts/OFL_LICENSE.txt">OFL 许可</a>、<a href="既有素材原始留痕/营城建筑_01/ASSET_LICENSES.md">既有素材登记</a>）；松汀 47 GLB / 6 首音频 / 部分 Blender 母版原作者待确认</td></tr>
+<tr><td>12</td><td>选题依据：史料、馆藏、出处、虚构部分</td><td><span class="pill ok">就绪</span></td><td><a href="02_选题依据与真实出处表.md">02 表</a> 已定案三样真实内容与 6 条虚构边界</td></tr>
+<tr><td>13</td><td>团队分工：每人做了什么、哪些现场完成</td><td><span class="pill warn">部分</span></td><td><a href="05_团队分工与现场完成清单.md">05 表</a> 已按 Git 证据整理；<strong>真实姓名 / 口述人 / 留场人待填</strong></td></tr>
+<tr><td>14</td><td>AI 使用：工具、模型、用途、人工修改</td><td><span class="pill warn">部分</span></td><td><a href="04_AI使用与现场人工修改记录.md">04 表</a> 已列 AI-01～06 + FIX-01/02；AI-06 各队员自用工具与 OpenDev 状态待补</td></tr>
+</table>
+<p class="muted">完整逐条核对、优先级与负责人见 <a href="06_中期核验自查与证据索引.md">06 中期核验自查与证据索引</a>。</p>
 </section>
+
 <section>
-<h2>签到、留场与提交</h2>
+<h2>已完成 / 下一步</h2>
+<div class="grid2">
+<div class="card">
+<h3>已完成（可当场演示）</h3>
 <ul>
-<li>前一晚外宿的选手各自在 10:00 前回场签到。每队至少一人留到现场宣布核验结束。</li>
-<li>核验无需提前交文件。现场记下提交入口、必交材料、模板、命名与格式，然后同步全队。</li>
-<li>12 月 19 日 23:00 截止提交。内部安排按 21:00 封板，具体提交细则以现场公告为准。</li>
+<li><strong>默认主场景（GDD v2.1）</strong>：9×9 松汀活水沙盘、粮匠联动（良田→磨坊→口粮→余粮增匠 / 断粮出逃 / 罢工问责）、四维经营、道路河网与桥梁自动拼接、三幕时代（永乐 1409–1424 / 景泰 1449–1457 / 万历 1573–1582）与时代能力、朱批敕令倒计时与逾期问责、衣冠设计台礼制核验、物勒工名落印交旨、民间礼服订单；<strong>140 项自测通过</strong>。</li>
+<li><strong>v1.1 全流程 Demo</strong>：24×24 建造、农圃/织机/裁绣、练习单、官单形制与错色驳回、交旨结算、民单估价、跳幕；<strong>86 项自测通过</strong>。</li>
+<li><strong>美术与留痕</strong>：v1.1 分层服饰 67 PNG + Shader + 两轮人工纠偏对比；扩展模板 14 套；松汀 47 GLB + 既有《负岳》建筑；五份台账 + 快照（SHA-256 已校验）+ OneDrive 备份 + 8 张截图 + 13 秒录屏。</li>
+</ul>
+</div>
+<div class="card">
+<h3>下一步（到 12.19 23:00）</h3>
+<ol>
+<li><strong>核验现场</strong>：记下官方两份记录表模板与提交细则，立刻同步全队；确认口述人与留场人。</li>
+<li><strong>核验后白天</strong>：合并队友新提交（<code>origin/UI</code> 界面与时间印章、<code>r1版本</code> 三朝配乐/落成动画等）并重跑 140 + 86 项自测；补齐原作者/授权确认与各队员 AI 补记；补子逐枚品级考据定版。</li>
+<li><strong>21:00 封板</strong>：离线通测 → 导出 <code>MingZhizao.exe</code> → 录 4 分钟 1080p 试玩 → 填官方两份记录表 → 打 U 盘包并异机验证。</li>
+<li><strong>23:00 前</strong>：正式提交并留存成功截图。</li>
+<li><strong>12.20 10:30</strong>：明十三陵游客中心现场演示（5 分钟边玩边讲 + 2 分钟问答）。</li>
+</ol>
+</div>
+</div>
+</section>
+
+<section>
+<h2>签到、留场与提交（现场核对）</h2>
+<ul>
+<li>前一晚外宿的选手<strong>各自在 10:00 前回场签到</strong>；<strong>每队至少一人留到现场宣布核验结束</strong>。</li>
+<li>核验<strong>无需提前交文件</strong>：工作人员逐队查看电脑，每队约 2 分钟，以现场宣布结束为准。</li>
+<li>核验时记下：提交入口、必交材料、<strong>两份记录表官方模板</strong>、命名与格式；<strong>核验后立即同步全队</strong>。</li>
+<li><strong>12 月 19 日 23:00 截止提交</strong>；内部按 21:00 封板，具体细则以现场公告为准。</li>
+<li>现场网络：Wi-Fi <strong>锦衣黑客松</strong>，密码 <code>88888888</code>。</li>
 </ul>
 </section>
+
+<section>
+<h2>创作与留痕索引</h2>
+<p><a href="01_工程进度与版本快照日志.md">01 工程进度与快照</a> · <a href="02_选题依据与真实出处表.md">02 选题出处和虚构边界</a> · <a href="03_素材来源与授权凭证清单.md">03 素材来源和许可</a> · <a href="04_AI使用与现场人工修改记录.md">04 AI 及人工修改台账</a> · <a href="05_团队分工与现场完成清单.md">05 团队分工</a> · <a href="06_中期核验自查与证据索引.md">06 自查与证据索引</a></p>
+<p><a href="../game_project/project.godot">project.godot</a> · <a href="../game_project/scenes/Grid9x9Demo.tscn">默认主场景 Grid9x9Demo.tscn</a> · <a href="../game_project/scenes/MingZhizaoDemo.tscn">v1.1 场景 MingZhizaoDemo.tscn</a> · <a href="../assets_raw/ai_prompts_and_generations/README_pipeline_and_qa.md">服饰生成管线与 QA</a> · <a href="../assets_raw/ai_prompts_and_generations/civilian_four/README.md">civilian_four 生成说明</a> · <a href="既有素材原始留痕/营城建筑_01/Reference/PROMPTS.md">既有建筑原始提示词</a> · <a href="../docs/明代官营织造考据速查手册.md">史料速查</a> · <a href="../docs/GDD_大明织造录_终版_v2.1.md">GDD v2.1</a> · <a href="../docs/现场演示与应急脚本模板.md">现场演示脚本</a></p>
+<p class="muted">诚实说明：当前可现场展示提示词来源、QA 与前后对照；原 AI 会话逐字记录、队员真实姓名与实际分工、松汀/音频/部分 3D 原作者及授权、历史地点/身份逐项对应需队员确认。白浮水车等《负岳》建筑为 12 月 15 日既有素材，已在 03 表登记为复用；松汀套件与 6 首音频的复用/原创归属以队员确认为准。</p>
+</section>
+
 </main>
 </html>
