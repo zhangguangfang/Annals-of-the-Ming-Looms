@@ -4,8 +4,12 @@ const Layers := preload("res://scripts/grid9x9_demo/CityLayers.gd")
 var layers := Layers.new()
 var game
 var toolbar: VBoxContainer
+var archive_button: Button
+var archive_paper := Panel.new()
+var archive_motion: Tween
+const ARCHIVE_ICON_SIZE := 52.0
+const ARCHIVE_PAPER_WIDTH := 152.0
 var strip := HBoxContainer.new()
-var progress := Button.new()
 var alert := Button.new()
 var alert_tab := ""
 var panels := {}
@@ -16,6 +20,7 @@ var archive := ColorRect.new()
 var page := 0
 var index := ItemList.new()
 var art := TextureRect.new()
+var locked_garment := TextureRect.new()
 var title := Label.new()
 var detail := RichTextLabel.new()
 var nav: Array[Button] = []
@@ -24,6 +29,7 @@ var archive_controls := HFlowContainer.new()
 var rename_input := LineEdit.new()
 var archive_status := Label.new()
 var compendium_filter := "all"
+var return_to_desk := false
 var history_filter := "log"
 var history_banner := TextureRect.new()
 var history_meta := Label.new()
@@ -51,23 +57,11 @@ func setup(host, stack: VBoxContainer, bar: VBoxContainer) -> void:
 	game.hud_root.add_child(layers)
 	game.hud_root.move_child(layers, 0)
 	layers.setup(host, toolbar)
-	_button(toolbar.get_child(0), "典藏", open_archive.bind(0)).tooltip_text = "衣冠图鉴、名匠列传、历史事件"
-	game.hud_root.add_child(strip)
-	strip.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	strip.offset_left = -296
-	strip.offset_right = 296
-	strip.offset_top = 130
+	_build_archive_launcher()
+	game.notice_stack.add_child(strip)
+	game.notice_stack.move_child(strip, 0)
 	strip.alignment = BoxContainer.ALIGNMENT_CENTER
-	strip.add_theme_constant_override("separation", 6)
-	progress.focus_mode = Control.FOCUS_NONE
-	progress.custom_minimum_size = Vector2(300, 34)
-	progress.pressed.connect(show_tab.bind("queue"))
-	progress.add_theme_font_size_override("font_size", 13)
-	progress.add_theme_color_override("font_color", game.COL_INK)
-	progress.add_theme_stylebox_override("normal", game._style_box(Color("fbf4e4ee"), game.COL_BORDER, 1, 6, 12, 5, true))
-	progress.add_theme_stylebox_override("hover", game._style_box(game.COL_TEAL_LIGHT, game.COL_TEAL, 1, 6, 12, 5, true))
-	progress.add_theme_stylebox_override("pressed", game._style_box(game.COL_TEAL, game.COL_TEAL, 1, 6, 12, 5, true))
-	strip.add_child(progress)
+	strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	alert.focus_mode = Control.FOCUS_NONE
 	alert.pressed.connect(func(): show_tab(alert_tab))
 	alert.add_theme_font_size_override("font_size", 13)
@@ -106,6 +100,80 @@ func setup(host, stack: VBoxContainer, bar: VBoxContainer) -> void:
 	_button(game.tab_goals, "历史事件", open_archive.bind(2))
 	_build_archive()
 
+func _build_archive_launcher() -> void:
+	archive_button = _button(game.hud_root, "", open_archive.bind(0))
+	archive_button.accessibility_name = "百科典藏"
+	archive_button.position = game.build_launcher.position + Vector2(0, game.build_launcher.size.y + 10)
+	archive_button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	for state in ["normal", "hover", "pressed"]:
+		archive_button.add_theme_stylebox_override(state, StyleBoxEmpty.new())
+	archive_button.size = Vector2.ONE * ARCHIVE_ICON_SIZE
+	archive_button.hide()
+
+	# 从书册圆心向右裁切，让纸框和题字一起从图标背后滑出。
+	var mask := Control.new()
+	mask.position = Vector2(ARCHIVE_ICON_SIZE / 2, 5)
+	mask.size = Vector2(ARCHIVE_PAPER_WIDTH, ARCHIVE_ICON_SIZE - 10)
+	mask.clip_contents = true
+	mask.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	archive_button.add_child(mask)
+	var paper: StyleBoxTexture = game._build_paper_style(0)
+	for side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
+		paper.set_texture_margin(side, 16)
+	archive_paper.add_theme_stylebox_override("panel", paper)
+	archive_paper.size = mask.size
+	archive_paper.position.x = -ARCHIVE_PAPER_WIDTH
+	archive_paper.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mask.add_child(archive_paper)
+	var caption := Label.new()
+	caption.text = "百科典藏"
+	caption.add_theme_font_override("font", game.font_serif)
+	caption.add_theme_font_size_override("font_size", game.HUD_ACTION_FONT_SIZE)
+	caption.add_theme_color_override("font_color", game.COL_INK)
+	caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	caption.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	archive_paper.add_child(caption)
+	caption.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	caption.offset_left = ARCHIVE_ICON_SIZE / 2
+
+	var icon := TextureRect.new()
+	var art_region := Rect2(40, 40, 432, 432)
+	var book := game._build_art("archive", art_region) as AtlasTexture
+	if book.atlas != null:
+		# 未生成导入缓存时，原图比 512 像素的导入纹理大四倍。
+		var ratio := book.atlas.get_width() / 512.0
+		book.region = Rect2(art_region.position * ratio, art_region.size * ratio)
+	icon.texture = book
+	icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.size = archive_button.size
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	archive_button.add_child(icon)
+	archive_button.mouse_entered.connect(_slide_archive.bind(true))
+	archive_button.mouse_exited.connect(_slide_archive.bind(false))
+	archive_button.hidden.connect(_slide_archive.bind(false))
+	game.build_launcher.visibility_changed.connect(_sync_archive_launcher)
+	toolbar.visibility_changed.connect(_sync_archive_launcher)
+	archive.visibility_changed.connect(_sync_archive_launcher)
+
+func _sync_archive_launcher() -> void:
+	archive_button.visible = toolbar.visible and game.build_launcher.visible and not archive.visible
+
+func _slide_archive(expand: bool) -> void:
+	if archive_motion != null and archive_motion.is_valid():
+		archive_motion.kill()
+	if not archive_button.is_visible_in_tree():
+		_set_archive_slide(-ARCHIVE_PAPER_WIDTH)
+		return
+	archive_motion = create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	archive_motion.tween_method(_set_archive_slide, archive_paper.position.x,
+		0.0 if expand else -ARCHIVE_PAPER_WIDTH, 0.18 if expand else 0.14)
+
+func _set_archive_slide(x: float) -> void:
+	archive_paper.position.x = x
+	archive_button.size.x = maxf(ARCHIVE_ICON_SIZE, ARCHIVE_ICON_SIZE / 2 + ARCHIVE_PAPER_WIDTH + x)
+
 func _dispatch() -> void:
 	game.economy_panel.open()
 	game.economy_panel.show_tab(1)
@@ -127,7 +195,7 @@ func _process(delta: float) -> void:
 	var active: bool = not game.prologue and not game.game_over
 	var viewing: bool = game.street != null and game.street.following
 	toolbar.visible = active and not viewing
-	strip.visible = active and not viewing
+	strip.visible = active and not viewing and alert.visible
 	if not active or game.court_order.is_empty():
 		return
 	last_refresh -= delta
@@ -151,32 +219,6 @@ func summarize() -> void:
 	var seconds := ceili(game.ERAS[game.era_index].duration - game.era_elapsed)
 	var garment := not bool(game.court_done or game.court_failed)
 	if garment: seconds = mini(seconds, ceili(game.court_remaining))
-	var total: int = game.production_queue.size()
-	var status := "暂无排产"
-	var stopped := ""
-	if total:
-		status = "%d 批  ·  %s" % [total, game._job_status(game.production_queue[0])]
-		for job in game.production_queue:
-			if game._staffed(job.stages[0].shop) == 0:
-				stopped = game._shop_name(job.stages[0].shop)
-				break
-	else:
-		var top := -1.0
-		var idle := ""
-		for cell in game.occupied:
-			var rec: Dictionary = game.occupied[cell]
-			if cell != rec.origin: continue
-			var cycle := float(game.building_specs_by_id.get(rec.id, {}).get("cycle",0))
-			if cycle <= 0: continue
-			var state := layers.production(rec)
-			if state.begins_with("缺") or state.begins_with("待") or state.begins_with("施工"):
-				if idle.is_empty(): idle = rec.label + " · " + state
-			elif float(rec.progress) / cycle > top:
-				top = float(rec.progress) / cycle
-				status = rec.label + "  " + state
-		if not idle.is_empty():
-			status = idle
-	progress.text = "生产   " + status
 	alert_tab = "goals"
 	var warning := ""
 	var soonest := 31
@@ -197,9 +239,12 @@ func summarize() -> void:
 	elif season <= soonest and game.silver < 2 * game.artisans:
 		warning = "库银不足发薪 · %d 秒" % season
 		alert_tab = "finance"
-	elif warning.is_empty() and not stopped.is_empty():
-		warning = stopped + "停工"
-		alert_tab = "workers"
+	elif warning.is_empty():
+		for job in game.production_queue:
+			if game._staffed(job.stages[0].shop) == 0:
+				warning = game._shop_name(job.stages[0].shop) + "停工"
+				alert_tab = "workers"
+				break
 	alert.visible = not warning.is_empty()
 	alert.text = warning
 
@@ -237,13 +282,14 @@ func _refresh_details() -> void:
 				callbacks.append(_focus.bind(cell))
 		"workers":
 			heading.text = "在籍 %d / %d　空闲 %d　征调 %d" % [game.artisans, game.artisan_capacity, game._recalc_assigned_artisans(), game.conscripted_artisans]
-			captions.append("点击一处优先派工，再点恢复自动排班。优先派工可能导致其他作坊停工。")
+			captions.append("人口视图中，左键派工，右键撤回。点击下列作坊优先派工，再点恢复自动排班。")
 			for cell in game.occupied:
 				var rec: Dictionary = game.occupied[cell]
 				if rec.origin != cell: continue
 				var n := int(game.building_specs_by_id.get(rec.id,{}).get("workers",0))
 				if n == 0: continue
-				captions.append("%s%s  (%d,%d)　%d/%d" % ["★ " if cell == game.staff_first else "",rec.label,cell.x+1,cell.y+1,n if rec.active else 0,n])
+				var mark := "★ " if cell == game.staff_first else ("手动 " if rec.has("staff_target") else "")
+				captions.append("%s%s  (%d,%d)　%d/%d" % [mark,rec.label,cell.x+1,cell.y+1,rec.get("staff_count", 0),n])
 				callbacks.append(_prioritize.bind(cell))
 	var rows: VBoxContainer = lists[key]
 	var offset := captions.size() - callbacks.size()
@@ -281,6 +327,7 @@ func _focus(cell: Vector2i) -> void:
 	layers.select(1)
 
 func _prioritize(cell: Vector2i) -> void:
+	game.occupied[cell].erase("staff_target")
 	game.staff_first = game.OUTSIDE if game.staff_first == cell else cell
 	game._recalc_building_staffing()
 	layers.select(3)
@@ -332,6 +379,14 @@ func _build_archive() -> void:
 	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	row.add_child(art)
+	# 预览图含纸色背景，用同尺寸的衣料底图透明通道限定遮罩轮廓。
+	art.add_child(locked_garment)
+	locked_garment.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	locked_garment.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	locked_garment.stretch_mode = art.stretch_mode
+	locked_garment.self_modulate = Color(0, 0, 0, 0.72)
+	locked_garment.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	locked_garment.hide()
 	var copy := VBoxContainer.new()
 	copy.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	copy.add_theme_constant_override("separation",14)
@@ -391,6 +446,22 @@ func open_archive(section: int) -> void:
 	game.sound.play("open")
 
 
+func open_desk_form(form_id: String) -> void:
+	if game.prologue or game.game_over or not game.desk_modal.visible:
+		return
+	compendium_filter = "all"
+	open_archive(0)
+	for i in _page_forms.size():
+		if _page_forms[i].id == form_id:
+			index.select(i)
+			index.ensure_current_is_visible()
+			_read_entry(i)
+			return_to_desk = true
+			game.desk_modal.hide()
+			return
+	close_archive()
+
+
 func open_archive_master(resident_id: String) -> void:
 	open_archive(1)
 	if not archive.visible:
@@ -414,6 +485,9 @@ func close_archive() -> void:
 		return
 	archive.hide()
 	game.paused = archive_was_paused
+	if return_to_desk:
+		return_to_desk = false
+		game.desk_modal.show()
 	game.sound.play("confirm", 0.9)
 	game._refresh_all_ui()
 
@@ -508,6 +582,7 @@ func _read_entry(i: int) -> void:
 	_clear_controls()
 	archive_status.text = ""
 	art.visible = page == 0
+	locked_garment.hide()
 	history_banner.visible = false
 	history_meta.visible = false
 	history_meta.text = ""
@@ -523,6 +598,8 @@ func _read_entry(i: int) -> void:
 			art.visible = true
 			art.texture = game._get_costume_tex("templates/%s/preview_default.png" % form.costume_id)
 			if entry.is_empty():
+				locked_garment.texture = game._get_costume_tex("templates/%s/base_gray.png" % form.costume_id)
+				locked_garment.show()
 				title.text = String(form.label)
 				detail.text = "尚未收录\n\n%s\n\n%s\n\n收录方式：交付一件该形制成衣后自动入鉴，并记录五维物料、染色工艺、名匠与成交价。" % [String(form.collar_note), game.compendium.culture_for(String(form.id))]
 				archive_status.text = "图鉴共收录 %d 类 / %d 件" % [game.compendium.entries.size(), game.compendium.total_crafted_count()]

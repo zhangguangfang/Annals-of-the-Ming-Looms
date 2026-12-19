@@ -53,7 +53,7 @@ func run() -> void:
 	check(sound.last_sfx == "person", "居民衣袂和玉佩声")
 	game._close_resident_editor()
 	await process_frame
-	game.ledger_btn.pressed.emit()
+	game.street.button.pressed.emit()
 	await process_frame
 	check(sound.last_sfx == "open", "业务层已有开卷声，按钮不再叠加通用声")
 	sound.set_muted(true)

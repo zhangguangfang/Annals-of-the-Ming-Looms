@@ -84,7 +84,7 @@ func run() -> void:
 	check(demo.build_launcher.is_visible_in_tree(), "序章后半段保留建造入口")
 	check(demo.drawer_toggle_btn.is_visible_in_tree(), "序章后半段保留侧栏入口")
 	demo.drawer_tab_btns["finance"].pressed.emit()
-	check(demo.ledger_btn.is_visible_in_tree(), "侧栏财政页保留经营总览入口")
+	check(demo.street.button.is_visible_in_tree(), "打开财政页时仍可从阶段牌进入经营总览")
 	demo.drawer_toggle_btn.pressed.emit()
 	lesson.action.pressed.emit()
 	await process_frame

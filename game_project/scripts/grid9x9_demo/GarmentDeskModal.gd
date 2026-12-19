@@ -5,6 +5,7 @@ signal submitted(result: Dictionary)
 signal rejected_ritual(reason: String, penalty_exam: float)
 signal closed
 signal locate_material(key: String)
+signal archive_requested(form_id: String)
 
 const BROCADE_SHADER := preload("res://scripts/grid9x9_demo/GarmentBrocade.gdshader")
 const FABRIC_SHADER := preload("res://scripts/grid9x9_demo/FabricSwatch.gdshader")
@@ -393,6 +394,7 @@ var _sample_auto_btn: Button
 var _sample_auto_light := true
 var _sample_light_phase := 0.0
 var _seal_panel: PanelContainer
+var _archive_help := TextureButton.new()
 var _seal_lbl: Label
 var _zoom_btn: Button
 var _caption_title_lbl: Label
@@ -1226,6 +1228,19 @@ func _build_ui() -> void:
 	_seal_lbl.add_theme_color_override("font_color", Color("fcf3e0"))
 	_seal_panel.add_child(_seal_lbl)
 	_stage_clip.add_child(_seal_panel)
+	_archive_help.texture_normal = preload("res://assets/songting/ui/build/garment_help.png")
+	_archive_help.ignore_texture_size = true
+	_archive_help.stretch_mode = TextureButton.STRETCH_SCALE
+	_archive_help.focus_mode = Control.FOCUS_NONE
+	_archive_help.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	_archive_help.tooltip_text = "在百科典藏中查看当前衣样"
+	_archive_help.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	_archive_help.offset_left = -66
+	_archive_help.offset_right = -18
+	_archive_help.offset_top = -124
+	_archive_help.offset_bottom = -76
+	_archive_help.pressed.connect(func(): archive_requested.emit(String(FORMS[_sel_form_idx].id)))
+	_stage_clip.add_child(_archive_help)
 
 	# 右侧 5 页工艺面板（第 0 页就是布料前置选择！）
 	for i in range(TAB_NAMES.size()):
@@ -1571,6 +1586,7 @@ func open_for_order(order: Dictionary, inventory: Dictionary, quality_score: flo
 
 	var is_court := String(_order.get("kind", "civilian")) == "court"
 	_is_fabric_order = String(_order.get("order_type", "garment")) == "fabric"
+	_archive_help.visible = not _is_fabric_order and not _order.get("lesson", false) and archive_requested.has_connections()
 	_garment_blind = is_court and not _is_fabric_order and not bool(_order.get("lesson", false)) and _era_index >= 1
 	_blind_rejected_msg = ""
 	_blind_last_checked_sig = ""

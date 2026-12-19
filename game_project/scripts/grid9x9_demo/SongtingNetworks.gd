@@ -7,6 +7,15 @@ const STRAIGHT := 5
 const DYE_CANAL_SOCKET := Vector2i(1, 1)
 const DYE_CANAL_OUTWARD := Vector2i.DOWN
 const MODELS := {
+	"wall": {
+		0: preload("res://assets/songting/wall_straight.scn"),
+		1: preload("res://assets/songting/wall_end.scn"),
+		STRAIGHT: preload("res://assets/songting/wall_straight.scn"),
+		6: preload("res://assets/songting/wall_corner.scn"),
+		14: preload("res://assets/songting/wall_tee.scn"),
+		15: preload("res://assets/songting/wall_cross.scn"),
+	},
+	"gate": {STRAIGHT: preload("res://assets/songting/wall_gate.scn")},
 	"road": {
 		0: preload("res://assets/songting/road_pad_1x1.glb"),
 		1: preload("res://assets/songting/road_end_1x1.glb"),
@@ -65,8 +74,41 @@ static func dye_has_canal(occupied: Dictionary, anchor: Vector2i, turn: int, req
 	return is_canal(String(canal.get("id", ""))) and _joins_canal(canal, cell, direction, edge)
 
 
+static func gate_turn(occupied: Dictionary, cell: Vector2i, fallback: int) -> int:
+	var road_axis := -1
+	for i in 4:
+		var neighbor: Dictionary = occupied.get(cell + DIRECTIONS[i], {})
+		if neighbor.get("id") in ["wall", "gate"]:
+			return i % 2 + (fallback & 2)
+		if neighbor.get("id") == "road":
+			road_axis = (i+1) % 2
+	return fallback if road_axis < 0 else road_axis + (fallback & 2)
+
+
+static func wall_fits(occupied: Dictionary, cell: Vector2i, kind: String) -> bool:
+	var axis := -1
+	for i in 4:
+		var other: Vector2i = cell + DIRECTIONS[i]
+		var neighbor: Dictionary = occupied.get(other, {})
+		if kind == "gate" and neighbor.get("id") in ["wall", "gate"]:
+			if axis != -1 and axis != i % 2:
+				return false
+			axis = i % 2
+		if neighbor.get("id") == "gate":
+			for j in [(i+1)%4,(i+3)%4]:
+				if occupied.get(other + DIRECTIONS[j], {}).get("id") in ["wall", "gate"]:
+					return false
+	return true
+
+
 static func layout_at(occupied: Dictionary, cell: Vector2i, kind: String) -> Vector2i:
-	var edges := canal_edges_at(occupied, cell) if kind != "road" else 0
+	if kind == "gate":
+		return Vector2i(STRAIGHT, gate_turn(occupied, cell, occupied[cell].turn))
+	var edges := canal_edges_at(occupied, cell) if is_canal(kind) else 0
+	if kind == "wall":
+		for i in 4:
+			if occupied.get(cell + DIRECTIONS[i], {}).get("id") in ["wall","gate"]:
+				edges |= 1 << i
 	if kind == "road":
 		for i in DIRECTIONS.size():
 			var step: Vector2i = DIRECTIONS[i]
@@ -98,6 +140,8 @@ static func canal_edges_at(occupied: Dictionary, cell: Vector2i) -> int:
 
 
 static func _joins_road(occupied: Dictionary, cell: Vector2i, neighbor: Dictionary, edge: int) -> bool:
+	if neighbor.get("id") == "gate":
+		return gate_turn(occupied, cell, neighbor.turn) % 2 != edge % 2
 	if not neighbor.get("bridge", false):
 		return false
 	var canal_layout := layout_at(occupied, cell, neighbor["id"])
@@ -123,6 +167,8 @@ static func model_at(occupied: Dictionary, cell: Vector2i, kind: String, layout:
 	if layout.x == STRAIGHT and occupied[cell].get("bridge", false):
 		return BRIDGE_MODELS[kind]
 	if kind == "road" and layout.x == 1:
+		if occupied.get(cell + DIRECTIONS[layout.y], {}).get("id") == "gate":
+			return MODELS.road[1]
 		for step: Vector2i in DIRECTIONS:
 			var neighbor: Dictionary = occupied.get(cell + step, {})
 			var neighbor_kind := String(neighbor.get("id", ""))

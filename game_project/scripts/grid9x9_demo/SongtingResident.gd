@@ -1,7 +1,7 @@
 extends Node3D
 class_name SongtingResident
 
-## 松汀 9×9 动态沙盘立体明代市井人物（融合自 MingResident.gd，适配动态路网、双款拱桥与多格建筑零穿模寻路）
+## 松汀 动态沙盘立体明代市井人物（融合自 MingResident.gd，适配动态路网、双款拱桥与多格建筑零穿模寻路）
 
 const NETWORKS := preload("res://scripts/grid9x9_demo/SongtingNetworks.gd")
 
@@ -53,6 +53,8 @@ const BRIDGE_LANE_OFFSET := 0.24
 const WORK_OFFSET := 1.12
 const MAX_NAME_LENGTH := 12
 const GRID_N := 9
+var map_side := GRID_N
+
 const CELL_M := 7.0
 const GRID_CENTER := (GRID_N - 1) * 0.5
 const HALF_EXTENT := GRID_N * CELL_M * 0.5
@@ -623,22 +625,22 @@ func _bundle(color: String) -> void:
 		_box(body, "58351f", Vector3(side * 0.32, 1.37, -0.77), Vector3(0.09, 1.28, 0.88))
 
 
-# === 松汀 9×9 动态沙盘零穿模导航、桥梁拱高贴合与避让系统 ===
+# === 松汀 动态沙盘零穿模导航、桥梁拱高贴合与避让系统 ===
 
-static func cell_to_world_xz(cell: Vector2i) -> Vector3:
-	return Vector3((float(cell.x) - GRID_CENTER) * CELL_M, 0.0, (float(cell.y) - GRID_CENTER) * CELL_M)
-
-
-static func world_to_cell(pos: Vector3) -> Vector2i:
-	return Vector2i(floori((pos.x + HALF_EXTENT) / CELL_M), floori((pos.z + HALF_EXTENT) / CELL_M))
+static func cell_to_world_xz(cell: Vector2i, side_len: int = GRID_N) -> Vector3:
+	return Vector3((float(cell.x) - ((side_len - 1) * 0.5)) * CELL_M, 0.0, (float(cell.y) - ((side_len - 1) * 0.5)) * CELL_M)
 
 
-static func in_grid(cell: Vector2i) -> bool:
-	return cell.x >= 0 and cell.x < GRID_N and cell.y >= 0 and cell.y < GRID_N
+static func world_to_cell(pos: Vector3, side_len: int = GRID_N) -> Vector2i:
+	return Vector2i(floori((pos.x + (side_len * CELL_M * 0.5)) / CELL_M), floori((pos.z + (side_len * CELL_M * 0.5)) / CELL_M))
 
 
-static func is_walkable_cell(cell: Vector2i, occupied: Dictionary) -> bool:
-	if not in_grid(cell):
+static func in_grid(cell: Vector2i, side_len: int = GRID_N) -> bool:
+	return cell.x >= 0 and cell.x < side_len and cell.y >= 0 and cell.y < side_len
+
+
+static func is_walkable_cell(cell: Vector2i, occupied: Dictionary, side_len: int = GRID_N) -> bool:
+	if not in_grid(cell, side_len):
 		return false
 	if not occupied.has(cell):
 		return true
@@ -646,7 +648,7 @@ static func is_walkable_cell(cell: Vector2i, occupied: Dictionary) -> bool:
 	if rec.has("dock") or rec.has("construction_remaining"):
 		return false
 	var kind := String(rec.get("id", ""))
-	if kind == "road":
+	if kind in ["road","gate"]:
 		return true
 	if NETWORKS.is_canal(kind):
 		return bool(rec.get("bridge", false))
@@ -657,6 +659,8 @@ static func bridge_travel_axis(cell: Vector2i, occupied: Dictionary) -> Vector2i
 	# 返回桥梁允许通行的轴向：Vector2i(1,0) 表示东西通行，Vector2i(0,1) 表示南北通行；非桥梁返回 ZERO
 	var rec: Dictionary = occupied.get(cell, {})
 	var kind := String(rec.get("id", ""))
+	if kind == "gate":
+		return Vector2i.RIGHT if NETWORKS.gate_turn(occupied, cell, rec.turn) % 2 == 0 else Vector2i.DOWN
 	if not NETWORKS.is_canal(kind) or not bool(rec.get("bridge", false)):
 		return Vector2i.ZERO
 	var canal_layout := NETWORKS.layout_at(occupied, cell, kind)
@@ -666,8 +670,8 @@ static func bridge_travel_axis(cell: Vector2i, occupied: Dictionary) -> Vector2i
 	return Vector2i(1, 0) if (canal_layout.y % 2 == 0) else Vector2i(0, 1)
 
 
-static func can_step_between(from_cell: Vector2i, to_cell: Vector2i, occupied: Dictionary) -> bool:
-	if not is_walkable_cell(from_cell, occupied) or not is_walkable_cell(to_cell, occupied):
+static func can_step_between(from_cell: Vector2i, to_cell: Vector2i, occupied: Dictionary, side_len: int = GRID_N) -> bool:
+	if not is_walkable_cell(from_cell, occupied, side_len) or not is_walkable_cell(to_cell, occupied, side_len):
 		return false
 	var step := to_cell - from_cell
 	if absi(step.x) + absi(step.y) != 1:
@@ -681,14 +685,16 @@ static func can_step_between(from_cell: Vector2i, to_cell: Vector2i, occupied: D
 	return true
 
 
-static func sample_ground_y(pos: Vector3, occupied: Dictionary) -> float:
-	var cell := world_to_cell(pos)
-	if not in_grid(cell) or not occupied.has(cell):
+static func sample_ground_y(pos: Vector3, occupied: Dictionary, side_len: int = GRID_N) -> float:
+	var cell := world_to_cell(pos, side_len)
+	if not in_grid(cell, side_len) or not occupied.has(cell):
 		return 0.06
 	var rec: Dictionary = occupied[cell]
 	var kind := String(rec.get("id", ""))
-	var center := cell_to_world_xz(cell)
+	var center := cell_to_world_xz(cell, side_len)
 	var local := pos - center
+	if kind == "gate":
+		return 0.075
 	if kind == "road":
 		# 道路踏面实测 0.32m + root 0.02m = 0.34m；若邻格是草甸则在边缘 0.65m 平滑过渡
 		var edge_x := (CELL_M * 0.5) - absf(local.x)
@@ -730,31 +736,31 @@ func place_on_cell(cell: Vector2i, occupied: Dictionary) -> void:
 	waypoints.clear()
 	_refresh_travel_activity()
 	var on_b := bridge_travel_axis(cell, occupied) != Vector2i.ZERO
-	var p := cell_to_world_xz(cell) + _lane_right_vec(move_dir, on_b)
-	p.y = sample_ground_y(p, occupied)
+	var p := cell_to_world_xz(cell, map_side) + _lane_right_vec(move_dir, on_b)
+	p.y = sample_ground_y(p, occupied, map_side)
 	position = p
 	rotation.y = atan2(float(move_dir.x), float(move_dir.y))
 
 
 func ensure_not_trapped(occupied: Dictionary) -> void:
 	# 当玩家在脚下或目标格建房、挖河、拆桥时，立即将小人安全撤至最近可行走格，杜绝穿模！
-	var cur_actual := world_to_cell(position)
-	var bad_cur := not is_walkable_cell(current_cell, occupied) or not is_walkable_cell(cur_actual, occupied)
-	var bad_target := (target_cell != current_cell) and not can_step_between(current_cell, target_cell, occupied)
+	var cur_actual := world_to_cell(position, map_side)
+	var bad_cur := not is_walkable_cell(current_cell, occupied, map_side) or not is_walkable_cell(cur_actual, occupied, map_side)
+	var bad_target := (target_cell != current_cell) and not can_step_between(current_cell, target_cell, occupied, map_side)
 	if not bad_cur and not bad_target:
 		return
-	var seed_cell := current_cell if in_grid(current_cell) else Vector2i(4, 4)
-	var safe := find_nearest_walkable(seed_cell, occupied)
+	var seed_cell := current_cell if in_grid(current_cell, map_side) else Vector2i.ONE * (map_side >> 1)
+	var safe := find_nearest_walkable(seed_cell, occupied, map_side)
 	# 选一个合法的初始朝向
 	for d: Vector2i in NETWORKS.DIRECTIONS:
-		if can_step_between(safe, safe + d, occupied):
+		if can_step_between(safe, safe + d, occupied, map_side):
 			move_dir = d
 			break
 	place_on_cell(safe, occupied)
 
 
-static func find_nearest_walkable(start: Vector2i, occupied: Dictionary) -> Vector2i:
-	if is_walkable_cell(start, occupied):
+static func find_nearest_walkable(start: Vector2i, occupied: Dictionary, side_len: int = GRID_N) -> Vector2i:
+	if is_walkable_cell(start, occupied, side_len):
 		return start
 	var queue: Array[Vector2i] = [start]
 	var visited := {start: true}
@@ -762,16 +768,16 @@ static func find_nearest_walkable(start: Vector2i, occupied: Dictionary) -> Vect
 		var c: Vector2i = queue.pop_front()
 		for d: Vector2i in NETWORKS.DIRECTIONS:
 			var nb := c + d
-			if not in_grid(nb) or visited.has(nb):
+			if not in_grid(nb, side_len) or visited.has(nb):
 				continue
 			visited[nb] = true
-			if is_walkable_cell(nb, occupied):
+			if is_walkable_cell(nb, occupied, side_len):
 				return nb
 			queue.append(nb)
 	return Vector2i(0, 0)
 
 
-static func bfs_next_step(start: Vector2i, goal: Vector2i, occupied: Dictionary) -> Vector2i:
+static func bfs_next_step(start: Vector2i, goal: Vector2i, occupied: Dictionary, side_len: int = GRID_N) -> Vector2i:
 	if start == goal:
 		return start
 	var queue: Array[Vector2i] = [start]
@@ -782,7 +788,7 @@ static func bfs_next_step(start: Vector2i, goal: Vector2i, occupied: Dictionary)
 			break
 		for d: Vector2i in NETWORKS.DIRECTIONS:
 			var nb := c + d
-			if parent.has(nb) or not can_step_between(c, nb, occupied):
+			if parent.has(nb) or not can_step_between(c, nb, occupied, side_len):
 				continue
 			parent[nb] = c
 			queue.append(nb)
@@ -807,7 +813,7 @@ func _find_adjacent_work_dir(cell: Vector2i, occupied: Dictionary, others: Array
 		if rec.has("construction_remaining"):
 			continue
 		if String(rec.get("id", "")) in job_ids:
-			var spot := cell_to_world_xz(cell) + Vector3(float(d.x), 0.0, float(d.y)) * WORK_OFFSET
+			var spot := cell_to_world_xz(cell, map_side) + Vector3(float(d.x), 0.0, float(d.y)) * WORK_OFFSET
 			var taken := false
 			for o in others:
 				if o != self and is_instance_valid(o):
@@ -834,7 +840,7 @@ func _choose_next_cell(occupied: Dictionary) -> Vector2i:
 		if current_cell == transient_goal:
 			transient_finished = true
 			return current_cell
-		var step_cell := bfs_next_step(current_cell, transient_goal, occupied)
+		var step_cell := bfs_next_step(current_cell, transient_goal, occupied, map_side)
 		if step_cell != current_cell:
 			return step_cell
 		transient_finished = true
@@ -844,7 +850,7 @@ func _choose_next_cell(occupied: Dictionary) -> Vector2i:
 	var weights: Array[float] = []
 	for d: Vector2i in NETWORKS.DIRECTIONS:
 		var nb := current_cell + d
-		if not can_step_between(current_cell, nb, occupied):
+		if not can_step_between(current_cell, nb, occupied, map_side):
 			continue
 		var w := 1.0
 		var rec: Dictionary = occupied.get(nb, {})
@@ -904,8 +910,8 @@ func _plan_next_leg(occupied: Dictionary, others: Array) -> void:
 		var wdir := _find_adjacent_work_dir(current_cell, occupied, others)
 		if wdir != Vector2i.ZERO:
 			work_neighbor = current_cell + wdir
-			var spot := cell_to_world_xz(current_cell) + Vector3(float(wdir.x), 0.0, float(wdir.y)) * WORK_OFFSET
-			spot.y = sample_ground_y(spot, occupied)
+			var spot := cell_to_world_xz(current_cell, map_side) + Vector3(float(wdir.x), 0.0, float(wdir.y)) * WORK_OFFSET
+			spot.y = sample_ground_y(spot, occupied, map_side)
 			waypoints = [spot]
 			target_cell = current_cell
 			prev_cell = current_cell
@@ -923,10 +929,10 @@ func _plan_next_leg(occupied: Dictionary, others: Array) -> void:
 	var new_dir := next_c - current_cell
 	var cur_bridge := bridge_travel_axis(current_cell, occupied) != Vector2i.ZERO
 	var nxt_bridge := bridge_travel_axis(next_c, occupied) != Vector2i.ZERO
-	var start_wp := cell_to_world_xz(current_cell) + _lane_right_vec(new_dir, cur_bridge or nxt_bridge)
-	start_wp.y = sample_ground_y(start_wp, occupied)
-	var end_wp := cell_to_world_xz(next_c) + _lane_right_vec(new_dir, nxt_bridge)
-	end_wp.y = sample_ground_y(end_wp, occupied)
+	var start_wp := cell_to_world_xz(current_cell, map_side) + _lane_right_vec(new_dir, cur_bridge or nxt_bridge)
+	start_wp.y = sample_ground_y(start_wp, occupied, map_side)
+	var end_wp := cell_to_world_xz(next_c, map_side) + _lane_right_vec(new_dir, nxt_bridge)
+	end_wp.y = sample_ground_y(end_wp, occupied, map_side)
 
 	waypoints.clear()
 	if Vector2(position.x, position.z).distance_to(Vector2(start_wp.x, start_wp.z)) > 0.15:
@@ -1002,7 +1008,7 @@ func advance(delta: float, occupied: Dictionary, others: Array = []) -> void:
 	var step_len := speed * delta
 	var new_xz := cur_xz.move_toward(dst_xz, step_len)
 	var new_pos := Vector3(new_xz.x, 0.0, new_xz.y)
-	new_pos.y = sample_ground_y(new_pos, occupied)
+	new_pos.y = sample_ground_y(new_pos, occupied, map_side)
 	position = new_pos
 
 	if new_xz.distance_to(dst_xz) <= 0.02:
