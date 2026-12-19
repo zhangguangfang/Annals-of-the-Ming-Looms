@@ -629,6 +629,10 @@ func _read_entry(i: int) -> void:
 				lines.append("冠带　%s" % String(entry.get("equipment", "")))
 			lines.append("年代　%s　｜　%s 年　｜　匠人　%s" % [String(entry.get("last_era_label", entry.get("era_label", ""))), str(int(entry.get("last_crafted_year", entry.get("crafted_year", 0)))), String(entry.get("last_craftsman", entry.get("craftsman", "")))])
 			lines.append("藏品　最高品质 %d　｜　历史最高成交 %d 两　｜　累计 %d 件" % [int(entry.get("best_quality", 0)), roundi(float(entry.get("highest_price", 0.0))), int(entry.get("crafted_count", 1))])
+			for sample: Dictionary in game.compendium.official_samples_for(String(form.id)).values():
+				lines.append("礼部验牒　%s　·　核验通过，品质 ≥ %d" % [sample.get("title", "官造"), int(sample.get("quality_min", 65))])
+				if not return_to_desk and not game.prologue:
+					_button(archive_controls, "重试" + String(sample.get("title", "官样")).left(2) + "官样", _retry_official_sample.bind(sample)).tooltip_text = "仅供练习，免耗料，不计考成。"
 			detail.text = "\n".join(lines) + "\n\n" + String(entry.get("culture_intro", ""))
 			if not is_instance_valid(rename_input):
 				rename_input = LineEdit.new()
@@ -926,6 +930,13 @@ func _era_dossiers() -> Array[Dictionary]:
 
 func _category_label(cat: String) -> String:
 	return String(game.compendium.CATEGORY_LABELS.get(cat, "民服"))
+
+
+func _retry_official_sample(sample: Dictionary) -> void:
+	if return_to_desk or game.prologue:
+		return
+	close_archive()
+	game.desk_modal.open_sample_practice(sample)
 
 
 func _rename_current() -> void:

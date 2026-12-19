@@ -183,6 +183,8 @@ func record_delivery(selection: Dictionary, ctx: Dictionary) -> Dictionary:
 			existing["last_order_title"] = order_title
 			if String(existing.get("craftsman", "")).is_empty():
 				existing["craftsman"] = craftsman
+			if ctx.has("official_sample"):
+				existing["official_sample"] = ctx.official_sample
 			entries[i] = existing
 			save_to_disk()
 			return {"is_new": false, "new_high_price": new_record_price, "entry": existing.duplicate(true)}
@@ -224,6 +226,8 @@ func record_delivery(selection: Dictionary, ctx: Dictionary) -> Dictionary:
 		"order_title": order_title,
 		"last_order_title": order_title,
 	}
+	if ctx.has("official_sample"):
+		entry["official_sample"] = ctx.official_sample
 	entries.push_front(entry)
 	save_to_disk()
 	return {"is_new": true, "new_high_price": price > 0.0, "entry": entry.duplicate(true)}
@@ -268,6 +272,15 @@ func find_entry_for_form(form_id: String) -> Dictionary:
 		if String(item.get("form_id", "")) == form_id:
 			return item
 	return {}
+
+
+func official_samples_for(form_id: String) -> Dictionary:
+	var samples := {}
+	for entry in entries:
+		if entry.get("form_id") == form_id and entry.get("official_sample") is Dictionary:
+			var sample: Dictionary = entry.official_sample
+			samples.get_or_add(String(sample.get("id", "")), sample.duplicate(true))
+	return samples
 
 
 func total_crafted_count() -> int:

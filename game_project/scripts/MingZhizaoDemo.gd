@@ -155,7 +155,7 @@ const CompendiumSystemScript := preload("res://scripts/GarmentCompendiumSystem.g
 const CompendiumPanelScript := preload("res://scripts/ui/v11_demo/GarmentCompendiumPanel.gd")
 const OfficialReceiptScript := preload("res://scripts/ui/v11_demo/OfficialReceiptPanel.gd")
 const TutorialPanelScript := preload("res://scripts/ui/v11_demo/TutorialPanel.gd")
-const DEFAULT_RESIDENT_NAMES_FILE := "user://ming_resident_names.json"
+const DEFAULT_RESIDENT_NAMES_FILE := "user://ming_chronicle_resident_names.json"
 var resident_names_path := DEFAULT_RESIDENT_NAMES_FILE
 var residents: Array[Resident] = []
 var master_system: MasterSystemScript

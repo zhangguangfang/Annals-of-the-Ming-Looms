@@ -4498,11 +4498,20 @@ func _compendium_context(result: Dictionary, actual_payout: int) -> Dictionary:
 	}
 
 
-func _record_compendium(result: Dictionary, _job: Dictionary, actual_payout: int) -> void:
+func _record_compendium(result: Dictionary, job: Dictionary, actual_payout: int) -> void:
 	if compendium == null:
 		return
 	var sel: Dictionary = result.get("selection", {})
-	var rec: Dictionary = compendium.record_delivery(sel, _compendium_context(result, actual_payout))
+	var context := _compendium_context(result, actual_payout)
+	var order: Dictionary = job.get("order", result.get("order", {}))
+	if result.get("is_court", false) and not order.get("debug_order", false) and not order.get("lesson", false) and order.has("req_form"):
+		# 只留验样条件，去掉批次号、时限、报酬和行情。
+		var sample := {"kind": "court", "order_type": "garment", "era": era_index}
+		for key in order:
+			if String(key).begins_with("req_") or key in ["id", "title", "desc", "quality_min"]:
+				sample[key] = order[key]
+		context["official_sample"] = sample.duplicate(true)
+	var rec: Dictionary = compendium.record_delivery(sel, context)
 	if rec.is_empty():
 		return
 	var entry: Dictionary = rec.get("entry", {})

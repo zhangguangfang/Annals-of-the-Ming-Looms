@@ -1559,6 +1559,17 @@ func _apply_form_defaults() -> void:
 	_switch_page(0 if _tab_locked(page) else page)
 
 
+func open_sample_practice(sample: Dictionary) -> void:
+	var order := sample.duplicate(true)
+	order["_practice"] = true
+	open_for_order(order, {"gold_thread": 1}, 100.0, int(order.get("era", 0)))
+	_garment_blind = true
+	_sel_badge_idx = 0
+	_archive_help.hide()
+	_title_lbl.text = "官样重试  ·  免耗料"
+	apply_fabric_spec(FabricSpec.default_spec())
+
+
 func open_for_order(order: Dictionary, inventory: Dictionary, quality_score: float, era_index: int, civilian_bonus: float = 1.0) -> void:
 	for t in _motion.values():
 		t.kill()
@@ -1810,7 +1821,7 @@ func _evaluate() -> Dictionary:
 	if bool(sel["gold"]) and gold_qty < 1:
 		missing.append("缺少金线")
 
-	if _batch:
+	if _batch or _order.get("_practice", false):
 		# The plan prices any shortfall before the player commits.
 		missing.clear()
 	var eff_quality := minf(100.0, _quality_score + float(BatchPlan.QUALITY[_mode]) + FabricSpec.quality_bonus(fspec) + (8.0 if bool(sel["gold"]) else 0.0))
@@ -2180,6 +2191,9 @@ func _refresh_state() -> void:
 			if issue.is_empty() and court:
 				_eval_lbl.text = "样式合礼，确认排产后扣料，完工自动交付"
 		_fabric_stock_lbl.text = "同款现货 %d 匹 · 本单需 %d 匹" % [BatchPlan.count_exact(_inventory["_stock"], fspec), CivilianMarketEngine.total_batch_count(_order)]
+	if _order.get("_practice", false):
+		_submit_btn.text = "核验练习"
+		_eval_lbl.text = "对照官样复原衣冠，练习不扣考成、不计收益。"
 	if _order.get("lesson", false):
 		_submit_btn.text = "请掌柜验样" if not errors.is_empty() else ("织成首匹" if _is_fabric_order else "落印交付")
 	_style_chip_btn(_submit_btn, true, not missing.is_empty() or (not court and issue != ""))
@@ -2306,6 +2320,16 @@ func _on_submit_pressed() -> void:
 	if not visible or _receipt.visible:
 		return
 	var ev := _evaluate()
+	if _order.get("_practice", false):
+		var errors: Array = ev["ritual_errors"]
+		if not errors.is_empty():
+			_eval_lbl.text = "试样未合 · " + String(errors[0])
+			_eval_lbl.add_theme_color_override("font_color", COL_CINNABAR)
+		else:
+			_show_receipt(ev)
+			_letter_amount.text = "试样合礼"
+			_letter_detail.text = "此为复原练习，不计入正式交付。"
+		return
 	var missing: Array = ev["missing"]
 	if not missing.is_empty():
 		return

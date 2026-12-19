@@ -1,5 +1,4 @@
 extends RefCounted
-class_name MasterCraftsmanSystem
 
 const MAX_SKILL_LEVEL := 5
 const LEVEL_TITLES := ["一阶·初成", "二阶·熟手", "三阶·名手", "四阶·宗师", "五阶·国手"]

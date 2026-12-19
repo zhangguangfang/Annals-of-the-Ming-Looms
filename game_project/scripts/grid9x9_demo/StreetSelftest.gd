@@ -170,6 +170,23 @@ func _run() -> void:
 	game.cam_zoom = 4.2
 	game._update_camera()
 	await snap("14_night_market")
+	var sample: Dictionary = game.compendium.official_samples_for(String(game.court_order.get("req_form", ""))).get("court_yongle", {})
+	check(not sample.is_empty() and not sample.has("_batch_id"), "官服交付保存验样条件，不复用生产批次")
+	if not sample.is_empty():
+		var silver_before: float = game.silver
+		var exam_before: float = game.court_exam
+		var stock_before: Dictionary = game.inv.duplicate(true)
+		game.bureau.open_archive(0)
+		game.bureau._retry_official_sample(sample)
+		desk = game.desk_modal
+		check(desk.visible and desk._garment_blind, "衣冠图鉴可重开官样盲练")
+		desk._on_submit_pressed()
+		check(desk._eval_lbl.text.contains("试样未合"), "错误试样给出礼制反馈")
+		desk._sel_badge_idx = 1
+		desk.apply_fabric_spec(sample.req_fabric_spec)
+		desk._on_submit_pressed()
+		check(desk._receipt.visible, "正确复原官样可查看验牒")
+		check(game.inv == stock_before and game.silver == silver_before and game.court_exam == exam_before and game.production_queue.is_empty(), "重试不扣料、不改考成和银两、不重复排产")
 	game.sound.stop_all()
 	await create_timer(0.3).timeout
 	game.queue_free()

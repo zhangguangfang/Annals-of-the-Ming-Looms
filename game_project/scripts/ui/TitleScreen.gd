@@ -31,6 +31,7 @@ const ClothingEncyclopedia := preload("res://scripts/ui/ClothingEncyclopedia.gd"
 const MENU_ITEMS := [
 	["new", "新城　24×24"],
 	["classic", "经典　9×9"],
+	["volumes", "任务专卷"],
 	["load", "读取存档"],
 	["demo", "演示存档"],
 	["credits", "史料与制作"],
@@ -433,7 +434,7 @@ func _build_menu() -> void:
 	var menu := VBoxContainer.new()
 	menu.position = Vector2(148, 244)
 	menu.size = Vector2(320, 0)
-	menu.add_theme_constant_override("separation", 12)
+	menu.add_theme_constant_override("separation", 8)
 	add_child(menu)
 	for pair in MENU_ITEMS:
 		var item_id := String(pair[0])
@@ -442,7 +443,7 @@ func _build_menu() -> void:
 		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		btn.focus_mode = Control.FOCUS_NONE
 		btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-		btn.custom_minimum_size = Vector2(320, 58)
+		btn.custom_minimum_size = Vector2(320, 55)
 		btn.add_theme_font_override("font", _font)
 		btn.add_theme_font_size_override("font_size", 27)
 		btn.add_theme_color_override("font_color", COL_INK)
@@ -484,6 +485,8 @@ func _on_menu_pressed(item_id: String) -> void:
 			_play_intro_and_start_game()
 		"load":
 			_open_modal("load")
+		"volumes":
+			_open_modal("volumes")
 		"demo":
 			_open_modal("demo")
 		"credits":
@@ -579,6 +582,8 @@ func _open_modal(kind: String) -> void:
 			_build_settings_modal()
 		"load":
 			_build_load_modal()
+		"volumes":
+			_build_volumes_modal()
 		"demo":
 			_build_demo_modal()
 		"credits":
@@ -870,6 +875,27 @@ func _on_delete_slot(slot: String) -> void:
 	SaveManager.delete_slot(slot)
 	_play_sfx("close")
 	_open_modal("load")
+
+
+func _build_volumes_modal() -> void:
+	_modal_title.text = "任务专卷"
+	for item in [
+		["官局纪事", "跟随掌柜学织造，承接书生与女眷的民单。对照官样制衣，查验礼部回执，再从图鉴重试。三朝另有六项特贡。", "res://scenes/MingZhizaoDemo.tscn"],
+		["五道敕令", "从两匹素棉布起步，依次完成祭礼正色、孔雀补服、京营战袍与织金朝服。逾期须领罚补办。", "res://scenes/Main.tscn"],
+	]:
+		var button := _make_button(item[0], 23, true)
+		button.custom_minimum_size.y = 54
+		button.pressed.connect(_go_to_scene.bind(item[2], false))
+		_modal_body.add_child(button)
+		var description := _label(item[1], 19, COL_INK)
+		description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_modal_body.add_child(description)
+	var note := _label("专卷独立开局，不保存城建进度。按 F2 返回标题，官局纪事中按 F1 重温教习。", 17, COL_INK_MUTED)
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_modal_body.add_child(note)
+	var back := _make_button("返回", 19, true)
+	back.pressed.connect(_close_modal)
+	_modal_footer.add_child(back)
 
 
 func _build_demo_modal() -> void:
