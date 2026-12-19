@@ -126,6 +126,16 @@
       "production_seconds": 12,
       "kit_node": "Kit_Workshop"
     },
+    "gauze_loom": {
+      "label": "织罗机",
+      "footprint": [1, 1],
+      "cost": 26,
+      "artisans": 1,
+      "unlock_phase": 3,
+      "production_seconds": 12,
+      "kit_node": "Kit_Workshop",
+      "event_gate": "yongle_colored_gauze"
+    },
     "jacquard_loom": {
       "label": "花楼提花坊",
       "footprint": [1, 1],
@@ -162,6 +172,7 @@
     "silk_wash",
     "dye_workshop",
     "loom",
+    "gauze_loom",
     "jacquard_loom",
     "embroidery_tailor",
     "silk_market"

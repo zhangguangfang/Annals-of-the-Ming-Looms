@@ -27,7 +27,7 @@
     "eras": [
       {
         "id": "yongle",
-        "label": "永乐·礼乐初定",
+        "label": "永乐·礼制重建",
         "year_start": 1409,
         "year_end": 1424,
         "duration_seconds": 360,
@@ -42,12 +42,13 @@
         "year_end": 1505,
         "duration_seconds": 360,
         "seconds_per_year": 20,
+        "wage_subsidy_fraction": "10/18",
         "lighting_profile": "autumn_evening",
         "minimum_order_quality": 75
       },
       {
         "id": "wanli",
-        "label": "万历·礼奢宁俭",
+        "label": "万历·奢华与财政",
         "year_start": 1573,
         "year_end": 1582,
         "duration_seconds": 420,
@@ -198,6 +199,7 @@
     {"phase": 4, "era": "wanli", "resource_ids": ["gold_thread"], "building_ids": ["flower_loom_upgrade"]}
   ],
   "resources": {
+    "grain": {"label": "粮食", "market_price_taels": 2, "unlock_phase": 1, "farm_produced": true},
     "cotton": {"label": "棉花", "market_price_taels": 2, "unlock_phase": 1, "farm_produced": true},
     "ramie": {"label": "苎麻", "market_price_taels": 2, "unlock_phase": 1, "farm_produced": true},
     "plant_dye": {
@@ -208,7 +210,7 @@
       "variants": ["madder", "indigo", "sophora_yellow", "oak_gall"]
     },
     "silkworm_cocoons": {"label": "蚕茧", "market_price_taels": 5, "unlock_phase": 3, "farm_produced": true},
-    "gold_thread": {"label": "金线", "market_price_taels": 12, "market_unit": "轴", "unlock_phase": 4, "farm_produced": false}
+    "gold_thread": {"label": "金线", "market_price_taels": 12, "market_unit": "轴", "unlock_phase": 3, "ledger_from_era": "hongzhi", "farm_produced": false}
   },
   "buildings": {
     "weaving_office": {
@@ -344,7 +346,7 @@
       "debuff_duration": "one_season"
     },
     "hongzhi": {
-      "event_id": "camp_deadline_censure",
+      "event_id": "relief_deadline_censure",
       "fine_taels": 35,
       "court_performance_delta": -30,
       "artisan_pool_delta": -1,

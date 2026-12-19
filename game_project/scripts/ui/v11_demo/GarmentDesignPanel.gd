@@ -19,6 +19,7 @@ const FALLBACK_SHAPES := [
 	{"id": "official_round_collar", "name": "文武圆领补服", "scope": "official", "silhouette": "round"},
 	{"id": "military_yesa", "name": "武官曳撒", "scope": "military", "silhouette": "yesa"},
 	{"id": "military_padded_coat", "name": "军用战袍胖袄", "scope": "military", "silhouette": "short"},
+	{"id": "womens_daily_attire", "name": "女子日常长袄·马面裙", "scope": "civilian", "wearer_class": "commoner", "silhouette": "skirt", "unlock_phase": 1},
 	{"id": "female_wedding_attire", "name": "女子昏礼吉服", "scope": "wedding", "wearer_class": "civilian_or_mingfu_by_order", "silhouette": "skirt", "unlock_phase": 1, "unlock_era_index": 2},
 	{"id": "female_wedding_cape", "name": "昏礼大袖霞帔", "scope": "wedding", "wearer_class": "civilian_or_mingfu_by_order", "silhouette": "cape", "unlock_phase": 1, "unlock_era_index": 2}
 ]
@@ -32,7 +33,8 @@ const FALLBACK_COLORS := [
 	{"id": "scarlet_feihong", "name": "绯红", "hex": "#9e2a22", "forbidden": false},
 	{"id": "azure_qing", "name": "官青", "hex": "#223a52", "forbidden": false},
 	{"id": "official_green", "name": "官绿", "hex": "#3b6b52", "forbidden": false},
-	{"id": "deep_black_xuan", "name": "玄色", "hex": "#1f2024", "forbidden": false}
+	{"id": "deep_black_xuan", "name": "玄色", "hex": "#1f2024", "forbidden": false},
+	{"id": "juchen", "name": "鞠尘（桑黄）", "hex": "#c9a96a", "forbidden": false}
 ]
 
 const FALLBACK_BADGES := [
@@ -56,7 +58,8 @@ const COLOR_ALIAS_GROUPS := [
 	["fei_qiancao", "vermilion", "scarlet_feihong", "绯红", "茜绯", "茜草绯", "绯色"],
 	["qing_liaolan", "official_blue", "azure_qing", "官青", "青蓼蓝", "蓼蓝"],
 	["ouhe", "藕荷"],
-	["xuan", "black", "deep_black_xuan", "玄", "玄色"]
+	["xuan", "black", "deep_black_xuan", "玄", "玄色"],
+	["juchen", "鞠尘", "鞠尘色", "鞠尘（桑黄）"]
 ]
 const MATERIAL_ALIAS_GROUPS := [
 	["cotton_plain", "cotton_cloth", "棉布", "素棉布"],
@@ -191,6 +194,8 @@ func set_order_context(requirements: Dictionary, has_gold_thread: bool = false) 
 		var order_kind := str(requirements.get("type", requirements.get("order_type", "")))
 		if order_kind == "official" or order_kind == "官府敕令":
 			_select_item(order_select, "官府敕令")
+		elif order_kind in ["tribute", "特贡订单", "特贡", "event"]:
+			_select_item(order_select, "特贡订单")
 		elif order_kind in ["practice", "civilian", "民间礼俗订单"]:
 			_select_item(order_select, "民间礼俗订单")
 	_refresh_design()
@@ -644,9 +649,9 @@ func _build_ui() -> void:
 	options.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	options_scroll.add_child(options)
 
-	order_select = _option_row(options, "订单性质", ["民间礼俗订单", "官府敕令"])
+	order_select = _option_row(options, "订单性质", ["民间礼俗订单", "官府敕令", "特贡订单"])
 	customer_select = _option_row(options, "民间客群", ["百姓日用", "士人冠礼/乡试", "良家昏礼", "命妇礼服", "富户女眷"])
-	role_select = _option_row(options, "穿着身份", ["民间礼俗", "文官", "武官", "京营将士", "命妇/昏礼"])
+	role_select = _option_row(options, "穿着身份", ["民间礼俗", "文官", "武官", "京营将士", "命妇/昏礼", "御用"])
 	shape_select = _option_row(options, "服装形制", _available_shape_entries())
 	material_select = _option_row(options, "选用袍料", _filtered_material_entries())
 	rank_select = _option_row(options, "官员品级", ["1 品", "2 品", "3 品", "4 品", "5 品", "6 品", "7 品", "8 品", "9 品"])
@@ -710,6 +715,9 @@ func _apply_defaults() -> void:
 
 
 func _apply_design(design: Dictionary) -> void:
+	gold_thread_toggle.set_pressed_no_signal(gold_thread_available and design.get("gold_thread", false))
+	if design.has("material_id"):
+		_select_item_by_metadata(material_select, "id", str(design.material_id))
 	_select_item_by_metadata(shape_select, "id", str(design.get("shape_id", "")))
 	_select_item_by_metadata(color_select, "id", str(design.get("color_id", "")))
 	_select_item(rank_select, "%d 品" % int(design.get("rank", 9)))
@@ -783,6 +791,11 @@ func _refresh_design() -> void:
 		quality_label.add_theme_color_override("font_color", MUTED)
 	if is_civilian_order and bool(design.quote_available):
 		quote_label.text = _quote_description(design)
+		if current_era_index > 0:
+			var extra := 16 if current_era_index == 1 and design.gold_thread else 0
+			var factor := 1.3 if order_requirements.get("partner", false) else 1.0
+			if extra or factor > 1:
+				quote_label.text = "原价 %.2f 两 × 商约 %.1f + 织金 %d 两，预计成交 %.2f 两" % [design.estimated_price, factor, extra, design.estimated_price * factor + extra]
 	elif is_civilian_order:
 		quote_label.text = "估价待接入本批袍料品质与料工值。"
 	else:
@@ -945,6 +958,7 @@ func _shape_values_equivalent(left: String, right: String) -> bool:
 		["costume_daopao", "scholar_dao_robe", "scholar_robe"],
 		["costume_yisao", "military_official_ye_sa", "military_yesa"],
 		["costume_zhanpao", "military_fat_jacket", "military_padded_coat"],
+		["costume_nvzi_changfu", "womens_daily_attire"],
 		["costume_nvzi_lifu", "female_wedding_attire", "female_wedding_cape"]
 	]
 	var left_token := _design_token(left)
@@ -1346,7 +1360,7 @@ func _validate_design(design: Dictionary) -> Dictionary:
 		return {"valid": false, "reason": "订单核验：所选颜色不在本单允许范围内。"}
 	if not _order_catalog_value_allowed("material", {"id": material_id, "name": str(design.material_name), "base_name": str(design.material_base_name)}):
 		return {"valid": false, "reason": "订单核验：所选袍料不在本单允许范围内。"}
-	if not _order_catalog_value_allowed("badge", {"id": str(design.badge_id), "name": str(design.badge)}):
+	if not _order_catalog_value_allowed("badge", {"id": str(design.badge_id), "name": str(design.badge), "badge_side": design.badge_side}):
 		return {"valid": false, "reason": "订单核验：所选补子不在本单允许范围内。"}
 	if not _order_catalog_value_allowed("headwear", str(design.headwear)):
 		return {"valid": false, "reason": "订单核验：所选冠帽不在本单允许范围内。"}
@@ -1355,7 +1369,32 @@ func _validate_design(design: Dictionary) -> Dictionary:
 	if bool(design.motif_forbidden):
 		return {"valid": false, "reason": "礼制核验：所选纹样属于禁用纹样，不能落印。"}
 	if has_sample_checks:
-		return {"valid": true, "reason": "练习画样已提交，由本单检查项判定结果。"}
+		if order_type == "官府敕令" and current_era_index > 0:
+			var era_name := "弘治" if current_era_index == 1 else "万历"
+			var required_form := str(order_requirements.get("garment_form_id", order_requirements.get("shape_id", "")))
+			if required_form != "" and str(design.shape_id) != required_form:
+				return {"valid": false, "reason": "%s官单的服装形制与敕令不符。" % era_name}
+			var required_rank := int(order_requirements.get("rank", 0))
+			if required_rank > 0 and int(design.rank) != required_rank:
+				return {"valid": false, "reason": "%s官单须按敕令品级：%d 品。" % [era_name, required_rank]}
+			var required_color := str(order_requirements.get("required_color_id", ""))
+			if required_color != "" and not _color_matches(required_color, str(design.color_id)):
+				return {"valid": false, "reason": "%s官单的袍色与敕令不符。" % era_name}
+			var required_side := str(order_requirements.get("required_badge_class", ""))
+			var badge := "tiger" if current_era_index == 1 else "crane"
+			if (required_side != "" and design.badge_class != required_side) or design.badge_id != badge:
+				return {"valid": false, "reason": "%s须%s。" % [era_name, "武官虎补" if current_era_index == 1 else "文官仙鹤补"]}
+			var minimum_quality := int(order_requirements.get("minimum_quality", 0))
+			if int(design.quality) < minimum_quality:
+				return {"valid": false, "reason": "%s官单袍料品质须达 %d 分。" % [era_name, minimum_quality]}
+			if current_era_index == 1 and material_id != "robe_fabric":
+				return {"valid": false, "reason": "弘治官单须用普通袍料，锦缎与金线留作奢靡之戒。"}
+			if current_era_index == 2:
+				if material_id != "gold_brocade_robe_fabric" or not design.gold_thread:
+					return {"valid": false, "reason": "御用朝服须用织金袍料并勾选金线。"}
+				if not gold_thread_available:
+					return {"valid": false, "reason": "库存没有金线，暂不能制作御用织金袍料。"}
+		return {"valid": true, "reason": "确认后按本单要求验收。"}
 	if order_type == "官府敕令" and role == "民间礼俗":
 		return {"valid": false, "reason": "礼制核验：官府敕令需指定文官、武官或京营将士身份。"}
 	if role == "命妇/昏礼" and order_type == "官府敕令":
@@ -1516,6 +1555,9 @@ func _add_missing_shapes() -> void:
 	for entry in shape_entries:
 		var form_id := str(entry.get("id", ""))
 		ids.append(form_id)
+		if form_id == "womens_daily_attire":
+			entry["unlock_phase"] = 1
+			entry["unlock_era_index"] = 0
 		if form_id in ["civil_official_round_collar_robe", "military_official_ye_sa"]:
 			entry["unlock_phase"] = max(3, int(entry.get("unlock_phase", 3)))
 		elif form_id in ["military_fat_jacket"]:
@@ -1523,6 +1565,16 @@ func _add_missing_shapes() -> void:
 		elif _is_ceremonial_womens_attire(entry):
 			entry["unlock_phase"] = 1
 			entry["unlock_era_index"] = 2
+	if not ids.has("womens_daily_attire"):
+		shape_entries.append({
+			"id": "womens_daily_attire",
+			"name": "女子日常长袄·马面裙",
+			"scope": "civilian",
+			"wearer_class": "commoner",
+			"silhouette": "skirt",
+			"unlock_phase": 1,
+			"unlock_era_index": 0
+		})
 	if not ids.has("female_wedding_cape"):
 		shape_entries.append({
 			"id": "female_wedding_cape",

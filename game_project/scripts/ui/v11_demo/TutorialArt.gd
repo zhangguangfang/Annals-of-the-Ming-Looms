@@ -24,8 +24,8 @@ var _scroll_texture: Texture2D = null
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_process(false)
-	if _scroll_texture == null and ResourceLoader.exists("res://assets/city/Yunjian_scroll.png"):
-		_scroll_texture = load("res://assets/city/Yunjian_scroll.png") as Texture2D
+	if _scroll_texture == null and ResourceLoader.exists("res://Fuyue_City/Art/Model/Yunjian_scroll.png"):
+		_scroll_texture = load("res://Fuyue_City/Art/Model/Yunjian_scroll.png") as Texture2D
 
 
 func set_art(id: String) -> void:
@@ -215,8 +215,8 @@ func _draw_bust(center: Vector2, scale_px: float, robe_color: Color, hat_kind: S
 func _draw_scroll(w: float, h: float) -> void:
 	var top := 6.0
 	var img_h := 208.0
-	if _scroll_texture == null and ResourceLoader.exists("res://assets/city/Yunjian_scroll.png"):
-		_scroll_texture = load("res://assets/city/Yunjian_scroll.png") as Texture2D
+	if _scroll_texture == null and ResourceLoader.exists("res://Fuyue_City/Art/Model/Yunjian_scroll.png"):
+		_scroll_texture = load("res://Fuyue_City/Art/Model/Yunjian_scroll.png") as Texture2D
 	if _scroll_texture != null:
 		var tex_w := float(_scroll_texture.get_width())
 		var tex_h := float(_scroll_texture.get_height())

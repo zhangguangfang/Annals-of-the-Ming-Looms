@@ -216,8 +216,8 @@ func _build_ui() -> void:
 	header_art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	header_art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	header_art.modulate = Color(1.0, 0.94, 0.82, 0.13)
-	if ResourceLoader.exists("res://assets/city/Yunjian_scroll.png"):
-		header_art.texture = load("res://assets/city/Yunjian_scroll.png") as Texture2D
+	if ResourceLoader.exists("res://Fuyue_City/Art/Model/Yunjian_scroll.png"):
+		header_art.texture = load("res://Fuyue_City/Art/Model/Yunjian_scroll.png") as Texture2D
 	header.add_child(header_art)
 
 	var header_row := HBoxContainer.new()

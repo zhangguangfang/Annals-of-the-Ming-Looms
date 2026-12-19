@@ -6,6 +6,7 @@
     {"id": "costume_daopao", "name": "士人交领道袍", "era_min": 1},
     {"id": "costume_yisao", "name": "武官曳撒", "era_min": 2},
     {"id": "costume_zhanpao", "name": "军用战袍胖袄", "era_min": 2},
+    {"id": "costume_nvzi_changfu", "name": "立领长袄+马面裙（常服版）", "era_min": 1},
     {"id": "costume_nvzi_lifu", "name": "大袖衫+霞帔（礼服版）", "era_min": 3}
   ],
   "colors": [
@@ -95,6 +96,36 @@
         "patterns": ["small_lotus", "plain"]
       },
       "preferences": {"colors": ["songhua"], "fabric": "su_chou", "pattern": "small_lotus"},
+      "pricing": {
+        "base_price_liang": 6.0,
+        "fit_match": {"costume": 1.25, "color": 1.15, "fabric": 1.10},
+        "fit_mismatch": {"color": 0.85, "fabric": 0.90},
+        "fit_clamp": [0.6, 1.6],
+        "era_trend": 1.05,
+        "quality_coef_formula": "0.75 + quality * 0.007",
+        "example_quality": 78,
+        "prestige_rule": {"quality_gte": 75, "prestige": 3}
+      },
+      "costs": [{"item": "fabric_chosen", "qty": 1}],
+      "flags": {"counts_toward_exam": false, "consumes_inventory": true, "production_queue": true},
+      "production": {"building": "tailor_shop", "seconds": 8}
+    },
+    {
+      "id": "ord_civil_nvzi_01",
+      "type": "civilian",
+      "era_min": 1,
+      "title": "富户女眷 · 春日新服",
+      "brief": "城南富户夫人备春日新装：立领长袄配马面裙，颜色要藕荷或松花，料子求素绸，纹样小小缠枝莲便好，太艳太素都不合春日的心意。",
+      "customer": "mingfu",
+      "costume_id": "costume_nvzi_changfu",
+      "checks": [],
+      "quality_min": 0,
+      "options": {
+        "colors": ["ouhe", "songhua", "xuan"],
+        "fabrics": ["su_chou", "cotton_plain", "an_hua_ling"],
+        "patterns": ["small_lotus", "plain"]
+      },
+      "preferences": {"colors": ["ouhe", "songhua"], "fabric": "su_chou", "pattern": "small_lotus"},
       "pricing": {
         "base_price_liang": 6.0,
         "fit_match": {"costume": 1.25, "color": 1.15, "fabric": 1.10},
