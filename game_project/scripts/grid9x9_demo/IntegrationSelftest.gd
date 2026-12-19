@@ -35,11 +35,21 @@ func run() -> void:
 		await process_frame
 		if side == 24:
 			await shot("title")
-			for tab in ["settings", "credits", "demo", "load"]:
+			for tab in ["settings", "demo", "load"]:
 				title._on_menu_pressed(tab)
 				await process_frame
 				check(title._modal_layer.visible, "主菜单 " + tab)
 				title._close_modal()
+			title._on_menu_pressed("credits")
+			await process_frame
+			var book: Control = title._encyclopedia
+			check(book != null and book.visible and book._catalog.item_count == 74, "主菜单史料与制作打开服饰百科")
+			if book != null:
+				book.credits_requested.emit()
+				check(title._modal_layer.visible and not book.visible, "百科打开制作名单")
+				title._close_modal()
+				check(book.visible and not title._modal_layer.visible, "制作名单返回百科")
+				book.closed.emit()
 		title._on_menu_pressed("new" if side == 24 else "classic")
 		await process_frame
 		if side == 24:
