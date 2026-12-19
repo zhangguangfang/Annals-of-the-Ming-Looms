@@ -12,15 +12,28 @@ const COATS := {
 	"courtesan": ["c32b67", "683887"], "porter": ["825037", "436059"],
 }
 const JOBS := {
-	"official": ["office"],
-	"farmer": ["farm"],
-	"merchant": ["silk_market", "residence"],
-	"weaver": ["loom", "jacquard_loom", "embroidery_tailor", "dye_workshop", "silk_wash"],
-	"scholar": ["residence"],
+	"official": ["office", "loom", "embroidery_tailor", "silk_market"],
+	"farmer": ["residence", "farm", "waterwheel", "silk_wash", "loom"],
+	"dyer": ["farm", "dye_workshop", "waterwheel", "loom"],
+	"merchant": ["silk_market", "residence", "embroidery_tailor"],
+	"weaver": ["loom", "jacquard_loom", "embroidery_tailor", "silk_market"],
+	"embroiderer": ["embroidery_tailor", "silk_market", "residence"],
+	"scholar": ["silk_market", "residence"],
 	"woman": ["silk_market", "residence"],
-	"courtesan": ["residence"],
-	"porter": ["waterwheel", "silk_market", "farm"],
+	"courtesan": ["residence", "silk_market"],
+	"porter": ["waterwheel", "farm", "silk_wash", "dye_workshop", "loom", "jacquard_loom", "embroidery_tailor", "silk_market"],
 }
+const CARGO_COLORS := {
+	"新收棉麻": "efe7cf",
+	"织成布匹": "4c98b5",
+	"绣制官补": "d96858",
+	"精染彩布": "2e947f",
+	"采购绸缎": "c97a96",
+	"新购衣冠": "5c82b8",
+	"作坊物料": "b8864b",
+	"官署文书": "d8b263",
+}
+signal task_completed(resident: Node3D, building_type: String, task_label: String)
 enum Route { ROAD, APPROACH, RETURN, DEPART }
 const CLEARANCE := 3.2 # Two swept silhouettes, including hat wings and tools.
 const MAX_NAME_LENGTH := 12
@@ -56,11 +69,21 @@ var rest := 0.0
 var working := false
 var phase := 0.0
 var destination: Vector3
+var routine_stage := 0
+var carrying := ""
+var activity_text := ""
+var active_building_type := ""
+var completed_tasks := 0
+var master_badge_text := ""
 var body := Node3D.new()
 var hands := Node3D.new()
 var feet: Array[Node3D] = []
 var materials := {}
 var parts: Array[MeshInstance3D] = []
+var cargo_prop: MeshInstance3D
+var cargo_material: StandardMaterial3D
+var master_ring: MeshInstance3D
+var master_ring_material: StandardMaterial3D
 
 
 func _init(kind: String, full_name: String, initial_age: int, initial_job: String, track: float, start: int, step: int, second := false) -> void:
@@ -82,6 +105,77 @@ func _init(kind: String, full_name: String, initial_age: int, initial_job: Strin
 	direction = step
 	speed = 1.25 + _age % 7 * 0.09
 	_model()
+	_build_runtime_props()
+	_refresh_travel_activity()
+
+
+func routine_kind() -> String:
+	if role == "farmer" and (alternate and _job.contains("染")):
+		return "dyer"
+	if role == "weaver" and alternate:
+		return "embroiderer"
+	return role
+
+
+func set_master_highlight(is_master: bool, is_chief: bool = false, badge_text: String = "") -> void:
+	master_badge_text = badge_text
+	if master_ring:
+		master_ring.visible = is_master
+	if master_ring_material:
+		master_ring_material.albedo_color = Color(1.0, 0.84, 0.36, 0.72) if is_chief else Color(0.92, 0.78, 0.44, 0.44)
+	_refresh_profile()
+
+
+func hover_summary() -> String:
+	var lines: Array[String] = [profile]
+	if not master_badge_text.is_empty():
+		lines.append(master_badge_text)
+	if not activity_text.is_empty():
+		var line := "动态：%s" % activity_text
+		if not carrying.is_empty():
+			line += "（携%s）" % carrying
+		lines.append(line)
+	if completed_tasks > 0:
+		lines.append("已成差事：%d 趟" % completed_tasks)
+	return "\n".join(lines)
+
+
+func _build_runtime_props() -> void:
+	cargo_prop = MeshInstance3D.new()
+	var cargo_mesh := BoxMesh.new()
+	cargo_mesh.size = Vector3(0.46, 0.30, 0.36)
+	cargo_prop.mesh = cargo_mesh
+	cargo_prop.position = Vector3(0.0, -0.34, 0.76)
+	cargo_material = StandardMaterial3D.new()
+	cargo_material.albedo_color = Color("b8864b")
+	cargo_material.roughness = 0.85
+	cargo_prop.material_override = cargo_material
+	cargo_prop.visible = false
+	hands.add_child(cargo_prop)
+
+	master_ring = MeshInstance3D.new()
+	var ring_mesh := CylinderMesh.new()
+	ring_mesh.top_radius = 0.68
+	ring_mesh.bottom_radius = 0.72
+	ring_mesh.height = 0.03
+	ring_mesh.radial_segments = 24
+	master_ring.mesh = ring_mesh
+	master_ring.position = Vector3(0.0, 0.03, 0.0)
+	master_ring_material = StandardMaterial3D.new()
+	master_ring_material.albedo_color = Color(0.92, 0.78, 0.44, 0.44)
+	master_ring_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	master_ring_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	master_ring.material_override = master_ring_material
+	master_ring.visible = false
+	add_child(master_ring)
+
+
+func _set_cargo(item_name: String) -> void:
+	carrying = item_name
+	if cargo_prop:
+		cargo_prop.visible = not carrying.is_empty()
+		if cargo_prop.visible and cargo_material:
+			cargo_material.albedo_color = Color(String(CARGO_COLORS.get(carrying, "b8864b")))
 
 
 func job_title_label() -> String:
@@ -318,16 +412,29 @@ func _bundle(color: String) -> void:
 
 
 func _work_side(occupied: Dictionary, at_row: int) -> float:
+	var allowed: Array = JOBS.get(routine_kind(), JOBS.get(role, []))
 	for side in [signf(lane), -signf(lane)]:
 		var cell := Vector2i(10 if side < 0 else 13, at_row)
-		if occupied.get(cell, {}).get("type", "") in JOBS[role]:
+		if occupied.get(cell, {}).get("type", "") in allowed:
 			return side
 	return 0.0
 
 
+func _work_building_type(occupied: Dictionary, at_row: int) -> String:
+	var allowed: Array = JOBS.get(routine_kind(), JOBS.get(role, []))
+	if role == "official" and at_row == 4:
+		return "office"
+	var side := signf(position.x) if absf(position.x) > 5.0 else _work_side(occupied, at_row)
+	if side == 0.0:
+		return ""
+	var cell := Vector2i(10 if side < 0 else 13, at_row)
+	var btype := String(occupied.get(cell, {}).get("type", ""))
+	return btype if btype in allowed else ""
+
+
 func _at_work(occupied: Dictionary) -> bool:
 	if role == "official":
-		return row == 4
+		return row == 4 or (absf(position.x) > 5.0 and _work_side(occupied, row) == signf(position.x))
 	return absf(position.x) > 5.0 and _work_side(occupied, row) == signf(position.x)
 
 
@@ -348,15 +455,170 @@ func _path_clear(target: Vector3, others: Array) -> bool:
 	return true
 
 
-func _pause_at_stop(at_work: bool) -> void:
+func _pause_at_stop(at_work: bool, building_type: String = "") -> void:
 	working = at_work
+	active_building_type = building_type if working else ""
 	rest = 5.0 if working else 2.0
 	rotation.y = signf(position.x) * (1.3 if working else -0.55)
-	if working and role == "official":
+	if working and role == "official" and row == 4:
 		rotation.y = PI
 	body.position.y = 0
 	feet[0].rotation.x = 0
 	feet[1].rotation.x = 0
+	_update_stop_activity(working, active_building_type)
+
+
+func _update_stop_activity(at_work: bool, building_type: String) -> void:
+	var kind := routine_kind()
+	if at_work:
+		match kind:
+			"farmer":
+				match building_type:
+					"residence":
+						activity_text = "于住宅备好农具出发"
+						_set_cargo("")
+					"farm":
+						activity_text = "在农田耕作收获棉麻"
+						_set_cargo("新收棉麻")
+					_:
+						activity_text = "将收获棉麻送抵磨坊作坊"
+						_set_cargo("")
+			"dyer":
+				match building_type:
+					"farm":
+						activity_text = "于染料圃采选草木料"
+						_set_cargo("作坊物料")
+					"dye_workshop":
+						activity_text = "在染坊调配缸色漂染"
+						_set_cargo("精染彩布")
+					_:
+						activity_text = "送呈精染彩布至作坊"
+						_set_cargo("")
+			"weaver":
+				if building_type in ["loom", "jacquard_loom"]:
+					activity_text = "在织作坊上机织造布匹"
+					_set_cargo("织成布匹")
+				else:
+					activity_text = "搬运织成布匹交付作坊"
+					_set_cargo("")
+			"embroiderer":
+				if building_type == "embroidery_tailor":
+					activity_text = "在绣坊制作官补与刺绣"
+					_set_cargo("绣制官补")
+				elif building_type == "silk_market":
+					activity_text = "向绸缎庄送交绣品样衣"
+					_set_cargo("")
+				else:
+					activity_text = "回宅院整理绣线花样"
+					_set_cargo("")
+			"merchant":
+				if building_type == "silk_market":
+					activity_text = "在绸缎庄验货采购绸缎"
+					_set_cargo("采购绸缎")
+				elif building_type == "embroidery_tailor":
+					activity_text = "向裁绣坊洽谈成衣采办"
+					_set_cargo("采购绸缎")
+				else:
+					activity_text = "在坊市客舍核对商账"
+					_set_cargo("")
+			"official":
+				if building_type == "office":
+					activity_text = "在织造署巡视并验收订单"
+					_set_cargo("官署文书")
+				else:
+					activity_text = "巡查坊市作坊核验工料"
+					_set_cargo("官署文书")
+			"scholar":
+				if building_type == "silk_market":
+					activity_text = "在街市绸缎庄选购服饰"
+					_set_cargo("新购衣冠")
+				else:
+					activity_text = "于雅苑宅院参加文人诗会"
+					_set_cargo("")
+			"porter":
+				if building_type in ["waterwheel", "farm"]:
+					activity_text = "自河岸作坊装货启运"
+					_set_cargo("作坊物料")
+				else:
+					activity_text = "向作坊与仓库搬运货物"
+					_set_cargo("")
+			"woman":
+				activity_text = "在市集采买花果杂货" if building_type == "silk_market" else "归家打理庭院家务"
+			"courtesan":
+				activity_text = "于市集雅座抚琴清唱" if building_type == "silk_market" else "在雅院排练丝竹新曲"
+		return
+	# 非作坊端点停驻（河桥码头 / 官署仓库 / 街市游览 / 诗会）
+	match kind:
+		"merchant":
+			if row >= 11 and row <= 13:
+				activity_text = "自官河码头入城整装"
+				_set_cargo("")
+			else:
+				activity_text = "沿街访市打听绸缎行情"
+		"porter":
+			if row >= 11 and row <= 13:
+				activity_text = "在官河码头装卸船货"
+				_set_cargo("作坊物料")
+			elif row <= 6:
+				activity_text = "于官署仓库点验入库"
+				_set_cargo("")
+			else:
+				activity_text = "候命往返作坊转运货物"
+		"scholar":
+			if row >= 11 and row <= 13:
+				activity_text = "临河石桥吟咏参加诗会"
+			else:
+				activity_text = "漫步坊市游览街市风物"
+		"official":
+			activity_text = "巡视官道秩序与坊市商情"
+		"farmer":
+			activity_text = "自宅院整装准备下田" if carrying.is_empty() else "肩挑棉麻赴磨坊作坊"
+		"dyer":
+			activity_text = "巡看官河水质筹备染缸"
+		"weaver":
+			activity_text = "理丝整杼候机织造"
+		"embroiderer":
+			activity_text = "摹绘古纹筹备补子绣样"
+		"woman":
+			activity_text = "街畔叫卖鲜花时果"
+		"courtesan":
+			activity_text = "临街赏景赴雅集献艺"
+
+
+func _refresh_travel_activity() -> void:
+	var kind := routine_kind()
+	match kind:
+		"farmer":
+			activity_text = "运送棉麻前往磨坊作坊" if not carrying.is_empty() else "从住宅前往农田耕作"
+		"dyer":
+			activity_text = "护送精染彩布赴织作坊" if not carrying.is_empty() else "前往草木染坊调色漂染"
+		"weaver":
+			activity_text = "搬运布匹送往裁绣与市集" if not carrying.is_empty() else "前往织作坊上机织造"
+		"embroiderer":
+			activity_text = "携绣制官补送验交付" if not carrying.is_empty() else "前往绣坊制作补子与刺绣"
+		"merchant":
+			activity_text = "携采购绸缎返码头运销" if not carrying.is_empty() else "自码头入城前往绸缎庄采购"
+		"official":
+			activity_text = "前往织造署巡视与验收订单" if direction < 0 else "沿坊市巡查作坊工期"
+		"scholar":
+			activity_text = "携新购服饰赴文人诗会" if not carrying.is_empty() else "游览街市寻访衣冠诗会"
+		"porter":
+			activity_text = "在码头、仓库与作坊间运货" if not carrying.is_empty() else "往码头与仓库提运货物"
+		"woman":
+			activity_text = "穿行街坊售卖鲜花果蔬"
+		"courtesan":
+			activity_text = "行经官道赴雅集清歌"
+
+
+func _complete_work_cycle() -> void:
+	var done_building := active_building_type
+	var done_label := activity_text
+	active_building_type = ""
+	routine_stage += 1
+	if not done_building.is_empty():
+		completed_tasks += 1
+		task_completed.emit(self, done_building, done_label)
+	_refresh_travel_activity()
 
 
 func _plan(occupied: Dictionary, spacing: float, others: Array) -> void:
@@ -364,7 +626,7 @@ func _plan(occupied: Dictionary, spacing: float, others: Array) -> void:
 		route = Route.RETURN
 		destination.x = lane
 		if _at_work(occupied):
-			_pause_at_stop(true)
+			_pause_at_stop(true, _work_building_type(occupied, row))
 		return
 	if route == Route.ROAD:
 		if row == first or row == last:
@@ -378,12 +640,14 @@ func _plan(occupied: Dictionary, spacing: float, others: Array) -> void:
 				return
 		route = Route.DEPART
 		if row == first or row == last:
-			_pause_at_stop(_at_work(occupied))
+			var at_work_here := _at_work(occupied)
+			_pause_at_stop(at_work_here, _work_building_type(occupied, row) if at_work_here else "")
 			return
 	var next := position + Vector3.BACK * direction * spacing
 	if _path_clear(next, others):
 		route = Route.ROAD
 		destination = next
+		_refresh_travel_activity()
 
 
 func advance(delta: float, occupied: Dictionary, spacing: float, others: Array = []) -> void:
@@ -391,11 +655,17 @@ func advance(delta: float, occupied: Dictionary, spacing: float, others: Array =
 		rest = maxf(0, rest - delta)
 		if working and not _at_work(occupied):
 			rest = 0
+			active_building_type = ""
 		phase += delta * 4
 		hands.rotation.x = 0.21 * sin(phase) if working else 0.0
 		body.rotation.x = 0.04 * (1 + sin(phase)) if working else 0.0
 		if rest == 0:
+			var was_working := working
 			working = false
+			if was_working:
+				_complete_work_cycle()
+			else:
+				_refresh_travel_activity()
 		return
 	if position == destination:
 		_plan(occupied, spacing, others)

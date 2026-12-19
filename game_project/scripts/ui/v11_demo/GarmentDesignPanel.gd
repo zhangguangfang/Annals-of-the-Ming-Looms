@@ -123,6 +123,11 @@ var headwear_select: OptionButton
 var belt_select: OptionButton
 var motif_select: OptionButton
 var preview: GarmentCanvas
+var subtitle_label: Label
+var official_ref_panel: PanelContainer
+var official_ref_canvas: OfficialReferenceCanvas
+var official_ref_title: Label
+var official_ref_hint: Label
 var status_label: Label
 var rule_label: Label
 var quality_label: Label
@@ -132,7 +137,7 @@ var confirm_button: Button
 
 
 func _ready() -> void:
-	custom_minimum_size = Vector2(820.0, 580.0)
+	custom_minimum_size = Vector2(880.0, 620.0)
 	_load_reference()
 	_build_catalogs()
 	_build_ui()
@@ -249,13 +254,75 @@ func set_market_context(base_material_labor_value: float, era_fashion_multiplier
 
 func confirm_design() -> bool:
 	_refresh_design()
-	var validation := _validate_design(_collect_design())
+	var design := _collect_design()
+	if _is_official_blind_mode():
+		if not _can_submit_official_blind(design):
+			return false
+		design_confirmed.emit(design)
+		if hide_after_confirm:
+			visible = false
+		return true
+	var validation := _validate_design(design)
 	if not bool(validation.valid):
 		return false
-	design_confirmed.emit(_collect_design())
+	design_confirmed.emit(design)
 	if hide_after_confirm:
 		visible = false
 	return true
+
+
+func _is_official_blind_mode() -> bool:
+	var order_kind := str(order_requirements.get("order_type", order_requirements.get("type", "")))
+	return order_kind in ["official", "官府敕令"]
+
+
+func _can_submit_official_blind(design: Dictionary) -> bool:
+	if not rules_ready:
+		return false
+	if int(design.material_quantity) <= 0:
+		return false
+	if bool(design.color_forbidden) or bool(design.motif_forbidden):
+		return false
+	return true
+
+
+func _resolve_official_reference_visual() -> Dictionary:
+	var req_form := str(order_requirements.get("garment_form_id", order_requirements.get("shape_id", "")))
+	var silhouette := "round"
+	if req_form.contains("ye_sa") or req_form.contains("yesa"):
+		silhouette = "yesa"
+	elif req_form.contains("fat_jacket") or req_form.contains("padded"):
+		silhouette = "short"
+	elif req_form.contains("wedding") or req_form.contains("cape"):
+		silhouette = "cape"
+	elif req_form.contains("daily_attire"):
+		silhouette = "skirt"
+	elif req_form.contains("dao_robe") or req_form.contains("commoner"):
+		silhouette = "robe"
+	for entry in shape_entries:
+		if str(entry.get("id", "")) == req_form:
+			silhouette = str(entry.get("silhouette", silhouette))
+			break
+	var req_color_id := str(order_requirements.get("required_color_id", order_requirements.get("visual_color_id", order_requirements.get("color_id", "official_blue"))))
+	var color_hex := "#315a78"
+	for entry in color_entries:
+		if _choice_values_equivalent("color", req_color_id, str(entry.get("id", ""))) or _choice_values_equivalent("color", req_color_id, str(entry.get("name", ""))):
+			color_hex = str(entry.get("hex", color_hex))
+			break
+	var badge_side := _normalize_badge_side(str(order_requirements.get("required_badge_class", order_requirements.get("visual_badge_class", order_requirements.get("badge_class", "civil")))))
+	var badge_name := str(order_requirements.get("visual_badge", ""))
+	if badge_name.is_empty():
+		badge_name = "文禽" if badge_side == "civil" else ("武兽" if badge_side == "military" else "")
+	var motif_id := str(order_requirements.get("visual_motif_id", order_requirements.get("motif_id", "plain")))
+	var gold_thread := bool(order_requirements.get("requires_gold_thread", false))
+	return {
+		"silhouette": silhouette,
+		"color_hex": color_hex,
+		"badge_side": badge_side,
+		"badge_name": badge_name,
+		"motif_id": motif_id,
+		"gold_thread": gold_thread,
+	}
 
 
 func _load_reference() -> void:
@@ -504,26 +571,68 @@ func _build_ui() -> void:
 	margin.add_child(body)
 
 	var header := HBoxContainer.new()
-	header.add_child(_label("衣冠画样 · 规范设计台", 21, INK))
-	var spacer := Control.new()
-	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	header.add_child(spacer)
+	header.add_theme_constant_override("separation", 12)
+	var title_lbl := _label("衣冠画样 · 规范设计台", 21, INK)
+	title_lbl.autowrap_mode = TextServer.AUTOWRAP_OFF
+	title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	header.add_child(title_lbl)
 	var close_button := _button("收起", Color("#76593a"))
+	close_button.custom_minimum_size = Vector2(84.0, 34.0)
 	close_button.pressed.connect(close_panel)
 	header.add_child(close_button)
 	body.add_child(header)
-	body.add_child(_label("调整形制、正色、补子与冠带。合礼设计可用于民间礼俗订单或官府敕令。", 13, MUTED))
+	subtitle_label = _label("调整形制、正色、补子与冠带。合礼设计可用于民间礼俗订单或官府敕令。", 13, MUTED)
+	subtitle_label.autowrap_mode = TextServer.AUTOWRAP_OFF
+	body.add_child(subtitle_label)
 
 	var main_row := HBoxContainer.new()
 	main_row.add_theme_constant_override("separation", 16)
 	main_row.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	body.add_child(main_row)
 
+	var left_col := VBoxContainer.new()
+	left_col.add_theme_constant_override("separation", 8)
+	left_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	left_col.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	main_row.add_child(left_col)
+
+	official_ref_panel = PanelContainer.new()
+	var ref_style := StyleBoxFlat.new()
+	ref_style.bg_color = Color("#ede2c9")
+	ref_style.border_color = Color("#a87b3c")
+	ref_style.set_border_width_all(2)
+	ref_style.set_corner_radius_all(6)
+	ref_style.content_margin_left = 8.0
+	ref_style.content_margin_right = 8.0
+	ref_style.content_margin_top = 6.0
+	ref_style.content_margin_bottom = 6.0
+	official_ref_panel.add_theme_stylebox_override("panel", ref_style)
+	var ref_box := VBoxContainer.new()
+	ref_box.add_theme_constant_override("separation", 4)
+	official_ref_panel.add_child(ref_box)
+	var ref_head := HBoxContainer.new()
+	official_ref_title = _label("敕令官样图", 14, Color("#6e2e26"))
+	official_ref_title.autowrap_mode = TextServer.AUTOWRAP_OFF
+	ref_head.add_child(official_ref_title)
+	var ref_spacer := Control.new()
+	ref_spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ref_head.add_child(ref_spacer)
+	official_ref_hint = _label("依图自行搭配 · 交付前无提示", 11, MUTED)
+	official_ref_hint.autowrap_mode = TextServer.AUTOWRAP_OFF
+	ref_head.add_child(official_ref_hint)
+	ref_box.add_child(ref_head)
+	official_ref_canvas = OfficialReferenceCanvas.new()
+	official_ref_canvas.custom_minimum_size = Vector2(316.0, 128.0)
+	official_ref_canvas.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ref_box.add_child(official_ref_canvas)
+	official_ref_panel.visible = false
+	left_col.add_child(official_ref_panel)
+
 	preview = GarmentCanvas.new()
-	preview.custom_minimum_size = Vector2(340.0, 430.0)
+	preview.custom_minimum_size = Vector2(340.0, 290.0)
 	preview.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	preview.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	main_row.add_child(preview)
+	left_col.add_child(preview)
 
 	var options_scroll := ScrollContainer.new()
 	options_scroll.custom_minimum_size = Vector2(390.0, 0.0)
@@ -633,6 +742,36 @@ func _refresh_design() -> void:
 		str(design.silhouette),
 		bool(design.gold_thread)
 	)
+	var official_blind := _is_official_blind_mode()
+	if is_instance_valid(official_ref_panel):
+		official_ref_panel.visible = official_blind
+	if official_blind and is_instance_valid(official_ref_canvas):
+		official_ref_canvas.set_reference(_resolve_official_reference_visual())
+	preview.custom_minimum_size = Vector2(340.0, 286.0) if official_blind else Vector2(340.0, 430.0)
+	if is_instance_valid(subtitle_label):
+		if official_blind:
+			subtitle_label.text = "依左上角敕令官样图自行搭配配色与样式。交付前不提示是否合礼，呈交后由礼部核验。"
+		else:
+			subtitle_label.text = "调整形制、正色、补子与冠带。合礼设计可用于民间礼俗订单或官府敕令。"
+	var is_civilian_order := str(design.order_type) == "民间礼俗订单" and not official_blind
+	if is_instance_valid(customer_select) and is_instance_valid(customer_select.get_parent()):
+		customer_select.get_parent().visible = is_civilian_order
+	quote_label.visible = is_civilian_order
+	if official_blind:
+		var can_submit := _can_submit_official_blind(design)
+		status_label.text = "敕令盲验中：交付前不提示是否符合标准，请对照左上角官样图自行搭配。" if can_submit else "缺少可用袍料或规则表未就绪，暂无法呈交。"
+		status_label.add_theme_color_override("font_color", Color("#6a583f") if can_submit else Color("#984a3e"))
+		if int(design.quality) >= 0:
+			quality_label.text = "袍料品质：%d / 100" % int(design.quality)
+		else:
+			quality_label.text = "袍料品质：待产线验收"
+		quality_label.add_theme_color_override("font_color", MUTED)
+		rule_label.text = "呈交后由礼部核验；是否符合官方布料与形制要求将在交付后揭晓。"
+		confirm_button.text = "呈交核验"
+		confirm_button.disabled = not can_submit
+		confirm_button.tooltip_text = "呈交当前画样给礼部核验（交付前不提示结果）" if can_submit else "须具备可用袍料且规则表已载入后方可呈交"
+		preview_updated.emit(design)
+		return
 	var validation := _validate_design(design)
 	status_label.text = str(validation.reason)
 	status_label.add_theme_color_override("font_color", Color("#49634b") if validation.valid else Color("#984a3e"))
@@ -642,10 +781,6 @@ func _refresh_design() -> void:
 	else:
 		quality_label.text = "袍料品质：待产线验收"
 		quality_label.add_theme_color_override("font_color", MUTED)
-	var is_civilian_order := str(design.order_type) == "民间礼俗订单"
-	if is_instance_valid(customer_select) and is_instance_valid(customer_select.get_parent()):
-		customer_select.get_parent().visible = is_civilian_order
-	quote_label.visible = is_civilian_order
 	if is_civilian_order and bool(design.quote_available):
 		quote_label.text = _quote_description(design)
 	elif is_civilian_order:
@@ -653,6 +788,7 @@ func _refresh_design() -> void:
 	else:
 		quote_label.text = "朝廷敕令按任务验收，不作民间交易估价。"
 	rule_label.text = rules_message
+	confirm_button.text = "确认画样"
 	confirm_button.disabled = not bool(validation.valid)
 	confirm_button.tooltip_text = "规则数据完整且画样合礼后可确认" if not validation.valid else "确认当前服饰画样"
 	preview_updated.emit(design)
@@ -1974,3 +2110,131 @@ class GarmentCanvas extends Control:
 				break
 			draw_line(Vector2(cx - 27.0 * unit, y), Vector2(cx - 15.0 * unit, y - 7.0 * unit), ink, 1.4 * unit, true)
 			draw_line(Vector2(cx + 15.0 * unit, y - 7.0 * unit), Vector2(cx + 27.0 * unit, y), ink, 1.4 * unit, true)
+
+
+class OfficialReferenceCanvas extends Control:
+	var ref_data: Dictionary = {}
+	const OUTLINE := Color("#3a2e23")
+	const GOLD := Color("#b88d48")
+	const CLOTH := Color("#efe5d2")
+
+	func set_reference(data: Dictionary) -> void:
+		ref_data = data.duplicate(true)
+		queue_redraw()
+
+	func _notification(what: int) -> void:
+		if what == NOTIFICATION_RESIZED:
+			queue_redraw()
+
+	func _draw() -> void:
+		var w := size.x
+		var h := size.y
+		if w < 120.0 or h < 70.0 or ref_data.is_empty():
+			return
+		var col_hex := str(ref_data.get("color_hex", "#315a78"))
+		var garment_color := Color.from_string(col_hex, Color("#315a78"))
+		var silhouette := str(ref_data.get("silhouette", "round"))
+		var badge_side := str(ref_data.get("badge_side", ""))
+		var badge_name := str(ref_data.get("badge_name", ""))
+		var motif_id := str(ref_data.get("motif_id", "plain"))
+		var gold_thread := bool(ref_data.get("gold_thread", false))
+
+		var gap := 10.0
+		var half_w := (w - gap) * 0.5
+		var left_box := Rect2(Vector2(0.0, 0.0), Vector2(half_w, h))
+		var right_box := Rect2(Vector2(half_w + gap, 0.0), Vector2(half_w, h))
+
+		# 左：官样整体形制缩略图（不含文字答案）
+		draw_rect(left_box, Color("#f7f0e0"))
+		draw_rect(left_box, Color("#beab88"), false, 1.2)
+		var lcx := left_box.get_center().x
+		var top := 10.0
+		var shoulder := top + 16.0
+		var waist := top + 60.0
+		var hem := minf(h - 10.0, waist + (26.0 if silhouette == "short" else 48.0))
+		var sleeve_w := 44.0
+		var sleeve_d := 26.0
+		var left_s := PackedVector2Array([
+			Vector2(lcx - 14.0, shoulder), Vector2(lcx - sleeve_w, shoulder + 6.0),
+			Vector2(lcx - sleeve_w + 5.0, shoulder + sleeve_d), Vector2(lcx - 16.0, shoulder + 18.0)
+		])
+		var right_s := PackedVector2Array([
+			Vector2(lcx + 14.0, shoulder), Vector2(lcx + sleeve_w, shoulder + 6.0),
+			Vector2(lcx + sleeve_w - 5.0, shoulder + sleeve_d), Vector2(lcx + 16.0, shoulder + 18.0)
+		])
+		draw_colored_polygon(left_s, garment_color.darkened(0.09))
+		draw_colored_polygon(right_s, garment_color.darkened(0.09))
+		_stroke_poly(left_s, OUTLINE, 1.1)
+		_stroke_poly(right_s, OUTLINE, 1.1)
+		var bottom_half := 26.0 if silhouette in ["yesa", "skirt", "cape"] else 21.0
+		var body_p := PackedVector2Array([
+			Vector2(lcx - 17.0, shoulder - 2.0), Vector2(lcx + 17.0, shoulder - 2.0),
+			Vector2(lcx + 19.0, waist), Vector2(lcx + bottom_half, hem),
+			Vector2(lcx - bottom_half, hem), Vector2(lcx - 19.0, waist)
+		])
+		draw_colored_polygon(body_p, garment_color)
+		_stroke_poly(body_p, OUTLINE, 1.2)
+		if silhouette == "round":
+			draw_arc(Vector2(lcx, shoulder + 3.0), 8.0, 0.0, TAU, 18, CLOTH, 3.0, true)
+			draw_arc(Vector2(lcx, shoulder + 3.0), 8.0, 0.0, TAU, 18, OUTLINE, 0.8, true)
+		else:
+			draw_line(Vector2(lcx - 9.0, shoulder - 1.0), Vector2(lcx + 7.0, shoulder + 19.0), CLOTH, 3.0, true)
+			draw_line(Vector2(lcx + 9.0, shoulder - 1.0), Vector2(lcx - 7.0, shoulder + 19.0), CLOTH, 3.0, true)
+		if silhouette == "yesa" or silhouette == "skirt":
+			for i in [-2, -1, 1, 2]:
+				draw_line(Vector2(lcx + i * 5.0, waist + 3.0), Vector2(lcx + i * 6.5, hem - 2.0), garment_color.darkened(0.25), 0.9, true)
+		draw_rect(Rect2(lcx - 18.0, waist - 2.0, 36.0, 4.5), garment_color.darkened(0.26))
+		if gold_thread:
+			draw_line(Vector2(lcx - bottom_half + 2.0, hem - 5.0), Vector2(lcx + bottom_half - 2.0, hem - 5.0), Color("#e6c46a"), 1.8, true)
+		if badge_side in ["civil", "military"] or (not badge_name.is_empty() and badge_name != "无补"):
+			var bs := 16.0
+			var brect := Rect2(Vector2(lcx - bs * 0.5, shoulder + 20.0), Vector2(bs, bs))
+			draw_rect(brect, Color("#ebd8b2"))
+			draw_rect(brect, GOLD, false, 1.3)
+			_draw_badge_glyph(brect, badge_side)
+
+		# 右：布料配色与织纹放大样块（不含文字答案）
+		draw_rect(right_box, Color("#f7f0e0"))
+		draw_rect(right_box, Color("#beab88"), false, 1.2)
+		var swatch := right_box.grow(-8.0)
+		draw_rect(swatch, garment_color)
+		var warp := garment_color.lightened(0.18)
+		warp.a = 0.42
+		var weft := Color("#e6c46a") if gold_thread else garment_color.darkened(0.20)
+		weft.a = 0.65 if gold_thread else 0.34
+		for x in range(int(swatch.position.x) + 6, int(swatch.end.x), 8):
+			draw_line(Vector2(x, swatch.position.y), Vector2(x, swatch.end.y), warp, 1.0)
+		for y in range(int(swatch.position.y) + 6, int(swatch.end.y), 8):
+			draw_line(Vector2(swatch.position.x, y), Vector2(swatch.end.x, y), weft, 1.1 if gold_thread else 1.0)
+		if motif_id != "plain" and not motif_id.is_empty():
+			var sc := swatch.get_center()
+			var mc := Color("#f2d47e") if gold_thread else garment_color.lightened(0.42)
+			mc.a = 0.72
+			for k in 5:
+				var ang := k * TAU / 5.0
+				draw_circle(sc + Vector2(cos(ang), sin(ang)) * 10.0, 4.0, mc)
+			draw_circle(sc, 3.5, GOLD)
+		elif gold_thread:
+			draw_rect(swatch.grow(-6.0), Color("#e6c46a"), false, 1.8)
+		draw_rect(swatch, OUTLINE, false, 1.1)
+
+	func _stroke_poly(pts: PackedVector2Array, col: Color, width: float) -> void:
+		if pts.is_empty():
+			return
+		var closed := pts.duplicate()
+		closed.append(pts[0])
+		draw_polyline(closed, col, width, true)
+
+	func _draw_badge_glyph(rect: Rect2, badge_side: String) -> void:
+		var c := rect.get_center()
+		if badge_side == "civil":
+			# 简化禽鸟翼影
+			draw_circle(c + Vector2(0, -1.5), 2.5, Color("#8b5a2f"))
+			draw_line(c + Vector2(-4.5, -2.5), c + Vector2(4.5, 1.5), Color("#5c3d22"), 1.3, true)
+			draw_line(c + Vector2(0, 1.0), c + Vector2(0, 5.0), Color("#5c3d22"), 1.1, true)
+		else:
+			# 简化兽面轮廓
+			draw_rect(Rect2(c - Vector2(3.5, 3.0), Vector2(7.0, 6.0)), Color("#7e3d28"))
+			draw_circle(c + Vector2(-1.6, -1.0), 0.9, Color("#f2d47e"))
+			draw_circle(c + Vector2(1.6, -1.0), 0.9, Color("#f2d47e"))
+
