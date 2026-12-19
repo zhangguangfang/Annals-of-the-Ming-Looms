@@ -2640,7 +2640,6 @@ func _process_production(dt: float) -> void:
 			_produce_cycle(b_id, has_water)
 	if lock_resources:
 		_apply_resource_lock()
-	_set_night_mode(bool(state.get("is_night", false)), true)
 
 
 func _produce_cycle(b_id: String, has_water: bool) -> void:
@@ -2827,7 +2826,6 @@ func _settle_season() -> void:
 	_recalc_building_staffing()
 	if lock_resources:
 		_apply_resource_lock()
-	_set_night_mode(bool(state.get("is_night", false)), true)
 	_refresh_civilian_orders()
 	_maybe_autosave()
 
@@ -4135,7 +4133,6 @@ func _open_batch_desk(order: Dictionary, bonus: float = 1.0) -> void:
 	draft["exam_civil_mult"] = _exam_civil_payout_mult()
 	if lock_resources:
 		_apply_resource_lock()
-	_set_night_mode(bool(state.get("is_night", false)), true)
 	var stock := inv.duplicate()
 	stock["_stock"] = fabric_stock
 	var quality := base_quality + (8.0 if unlocked_abilities.has("military_farm") else 0.0)
@@ -4308,7 +4305,6 @@ func _start_batch(result: Dictionary) -> void:
 	economy.bought(plan.buy)
 	if lock_resources:
 		_apply_resource_lock()
-	_set_night_mode(bool(state.get("is_night", false)), true)
 	production_queue.append(plan)
 	_toast("已排产 · " + _job_status(plan) + ("　" + bonus_note if not bonus_note.is_empty() else ""), COL_TEAL)
 
