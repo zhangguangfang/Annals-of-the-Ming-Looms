@@ -37,7 +37,7 @@ static func button(b: BaseButton, game) -> String:
 	# 优先按控件身份判断，动态生成的按钮可用 sfx 元数据指定音色。
 	if b.has_meta("sfx"):
 		return String(b.get_meta("sfx"))
-	if b == game.speed_seal or b == game.fast_forward or b == game.era_forward:
+	if b == game.speed_seal or b == game.fast_forward or b == game.era_forward or b == game.day_night_btn:
 		return "time"
 	if b == game.court_launcher or b == game.court_action_btn or b == game.court_fabric_btn:
 		return "decree"

@@ -10,8 +10,9 @@ var boats := {}
 var clock := 0.0
 var sun: DirectionalLight3D
 var environment: Environment
-var last_light := 0.0
+var last_light := -1.0
 var night := 0.0
+var is_night := false
 
 
 static func paint(color: Color, glow := 0.0) -> StandardMaterial3D:
@@ -160,27 +161,42 @@ func remove_fixture(cell: Vector2i) -> void:
 	fixtures.erase(cell)
 
 
-func advance(dt: float, game, _level: int) -> void:
-	clock += dt
-	night = smoothstep(0.05, 0.82, -cos(clock*TAU/48.0))
-	for cell in boats:
-		var b: Dictionary = boats[cell]
-		var phase := clock*0.53 + float(cell.x+cell.y)
-		b.hull.position = game._cell_to_world(cell) + b.axis*(1.74*sin(phase)) + Vector3.UP*(0.19+0.04*sin(phase*5.0))
+func set_night(enabled: bool, game = null, immediate := false) -> void:
+	is_night = enabled
+	if immediate:
+		night = 1.0 if enabled else 0.0
+		last_light = -1.0
+	if game != null:
+		apply_lighting(0.0, game)
+
+
+func apply_lighting(real_dt: float, game) -> void:
+	var target := 1.0 if is_night else 0.0
+	if real_dt > 0.0:
+		night = move_toward(night, target, real_dt * 1.6)
 	if not sun:
 		sun = game.sun_light if game.sun_light != null else game.find_children("*","DirectionalLight3D",false,false).front()
 		environment = game.world_env.environment if game.world_env != null else game.camera.get_world_3d().environment
 	if sun == null or environment == null:
 		return
-	if absf(night-last_light)>0.005:
+	if absf(night - last_light) > 0.002:
 		last_light = night
-		sun.light_energy = lerpf(0.82,0.23,night)
-		sun.light_color = Color("fff4df").lerp(Color("9faad7"),night)
-		environment.ambient_light_color = Color("edece4").lerp(Color("8994ac"),night)
-		environment.background_color = Color("435354").lerp(Color("172338"),night)
+		sun.light_energy = lerpf(0.82, 0.23, night)
+		sun.light_color = Color("fff4df").lerp(Color("9faad7"), night)
+		environment.ambient_light_color = Color("edece4").lerp(Color("8994ac"), night)
+		environment.background_color = Color("435354").lerp(Color("172338"), night)
 		for f in fixtures.values():
 			var root_node: Node3D = f.get("root")
 			if is_instance_valid(root_node):
 				var lamp := root_node.get_node_or_null("NightLamp") as OmniLight3D
 				if lamp != null:
 					lamp.light_energy = lerpf(0.25, 2.4, night)
+
+
+func advance(dt: float, game, _level: int) -> void:
+	clock += dt
+	for cell in boats:
+		var b: Dictionary = boats[cell]
+		var phase := clock*0.53 + float(cell.x+cell.y)
+		b.hull.position = game._cell_to_world(cell) + b.axis*(1.74*sin(phase)) + Vector3.UP*(0.19+0.04*sin(phase*5.0))
+	apply_lighting(0.0, game)

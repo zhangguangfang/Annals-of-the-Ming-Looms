@@ -68,9 +68,14 @@ func prepare() -> void:
 	check(street.stage == 1,"作坊开业")
 	var day_energy: float = game.sun_light.light_energy
 	street.scenery.advance(24.0, game, street.stage)
-	var early_night_energy: float = game.sun_light.light_energy
-	street.scenery.advance(24.0, game, street.stage)
-	check(early_night_energy < 0.35 and game.sun_light.light_energy > 0.75 and day_energy > 0.75, "低阶即同步昼夜光影循环")
+	check(not street.scenery.is_night and street.scenery.night == 0.0 and is_equal_approx(game.sun_light.light_energy, day_energy) and game.day_night_btn.texture_normal == game.DAY_NIGHT_DAY_TEX, "默认白昼不随时间自动变化，显示白天轮盘")
+	game.day_night_btn.pressed.emit()
+	street.scenery.apply_lighting(1.0, game)
+	var night_energy: float = game.sun_light.light_energy
+	check(street.scenery.is_night and street.scenery.night == 1.0 and night_energy < 0.35 and game.day_night_btn.texture_normal == game.DAY_NIGHT_NIGHT_TEX, "点击轮盘切入黑夜并切换黑夜贴图")
+	game.day_night_btn.pressed.emit()
+	street.scenery.apply_lighting(1.0, game)
+	check(not street.scenery.is_night and street.scenery.night == 0.0 and game.sun_light.light_energy > 0.75 and game.day_night_btn.texture_normal == game.DAY_NIGHT_DAY_TEX, "再次点击切回白天并恢复白天贴图")
 	var order := {"kind":"civilian","title":"江南书生 · 诗会","desc":"深紫云纹道袍","pref_form":"scholar_dao_robe","pref_dye":"deep_purple","pref_fabric":"colored_cloth","pref_trim":"green","pref_pattern":"cloud","audience":[{"group":"scholar","count":5}],"remaining":110.0}
 	game.civilian_orders.clear()
 	game.civilian_orders.append(order)
@@ -153,8 +158,9 @@ func _run() -> void:
 	street.court_count = 2
 	game.civilian_sold_count = 4
 	street.refresh()
+	game._set_night_mode(true, true)
 	street.tick(24.0)
-	check(street.stage==4 and street.scenery.boats.size()>=2 and street.scenery.fixtures.has(Vector2i(6,3)),"江南织造中心与绸缎市集灯饰")
+	check(street.stage==4 and street.scenery.boats.size()>=2 and street.scenery.fixtures.has(Vector2i(6,3)) and street.scenery.night == 1.0,"江南织造中心与绸缎市集灯饰")
 	for i in range(32):
 		street.tick(0.5)
 	await snap("13_stage4_night")

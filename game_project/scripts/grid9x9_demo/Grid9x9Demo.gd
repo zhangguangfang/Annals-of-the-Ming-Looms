@@ -5,6 +5,8 @@ const SONGTING_MAP := preload("res://assets/songting/map.glb")
 const WAREHOUSE_PATH := "res://assets/songting/warehouse_1x1.glb"
 const STORAGE_IDS := ["warehouse", "official_granary"]
 var START_WAREHOUSE_CELL := Vector2i(6, 1)
+const DAY_NIGHT_DAY_TEX := preload("res://assets/songting/ui/resources/day_night_day.png")
+const DAY_NIGHT_NIGHT_TEX := preload("res://assets/songting/ui/resources/day_night_night.png")
 const SONGTING_MEADOW := preload("res://scripts/grid9x9_demo/SongtingMeadow.gdshader")
 const NETWORKS := preload("res://scripts/grid9x9_demo/SongtingNetworks.gd")
 const ConstructionArt := preload("res://scripts/grid9x9_demo/ConstructionArt.gd")
@@ -454,6 +456,7 @@ var dock_cards_row: VBoxContainer
 var inspector := preload("res://scripts/grid9x9_demo/BuildingInspector.gd").new()
 var build_window: PanelContainer
 var build_launcher: TextureButton
+var day_night_btn: TextureButton
 var build_scroll: ScrollContainer
 var build_hint: PanelContainer
 var hint_expanded := true
@@ -1440,6 +1443,7 @@ func _process(delta: float) -> void:
 	_animate_world(delta)
 	var reading := court_overlay.visible or market_overlay.visible or era_prompt.visible
 	street.tick(0.0 if paused or reading else delta * time_speed)
+	street.scenery.apply_lighting(delta, self)
 	sound.recompute_night(delta)
 
 	if toast_timer > 0.0:
@@ -2636,6 +2640,7 @@ func _process_production(dt: float) -> void:
 			_produce_cycle(b_id, has_water)
 	if lock_resources:
 		_apply_resource_lock()
+	_set_night_mode(bool(state.get("is_night", false)), true)
 
 
 func _produce_cycle(b_id: String, has_water: bool) -> void:
@@ -2822,6 +2827,7 @@ func _settle_season() -> void:
 	_recalc_building_staffing()
 	if lock_resources:
 		_apply_resource_lock()
+	_set_night_mode(bool(state.get("is_night", false)), true)
 	_refresh_civilian_orders()
 	_maybe_autosave()
 
@@ -3051,6 +3057,7 @@ func capture_save_state() -> Dictionary:
 		"staff_first": _save_cell(staff_first),
 		"free_build": free_build,
 		"lock_resources": lock_resources,
+		"is_night": street.scenery.is_night if street != null and street.scenery != null else false,
 		"buildings": buildings, "docks": docks,
 		"bureau_history": bureau.history.duplicate(true) if bureau != null else [],
 		"masters": {
@@ -3176,6 +3183,7 @@ func _apply_save_state(state: Dictionary) -> void:
 	lock_resources_btn.set_pressed_no_signal(lock_resources)
 	if lock_resources:
 		_apply_resource_lock()
+	_set_night_mode(bool(state.get("is_night", false)), true)
 
 	var saved_masters: Dictionary = state.get("masters", {})
 	masters.masters.clear()
@@ -4127,6 +4135,7 @@ func _open_batch_desk(order: Dictionary, bonus: float = 1.0) -> void:
 	draft["exam_civil_mult"] = _exam_civil_payout_mult()
 	if lock_resources:
 		_apply_resource_lock()
+	_set_night_mode(bool(state.get("is_night", false)), true)
 	var stock := inv.duplicate()
 	stock["_stock"] = fabric_stock
 	var quality := base_quality + (8.0 if unlocked_abilities.has("military_farm") else 0.0)
@@ -4299,6 +4308,7 @@ func _start_batch(result: Dictionary) -> void:
 	economy.bought(plan.buy)
 	if lock_resources:
 		_apply_resource_lock()
+	_set_night_mode(bool(state.get("is_night", false)), true)
 	production_queue.append(plan)
 	_toast("已排产 · " + _job_status(plan) + ("　" + bonus_note if not bonus_note.is_empty() else ""), COL_TEAL)
 
@@ -5085,6 +5095,13 @@ func _build_ui() -> void:
 	build_launcher.add_child(caption)
 	build_launcher.pressed.connect(_set_build_open.bind(true))
 
+	day_night_btn = _art_button(DAY_NIGHT_DAY_TEX, Vector2(56, 56))
+	day_night_btn.position = Vector2(14, 240)
+	day_night_btn.accessibility_name = "昼夜切换"
+	day_night_btn.pressed.connect(_toggle_day_night)
+	root.add_child(day_night_btn)
+	_sync_day_night_btn()
+
 	build_window = PanelContainer.new()
 	build_window.hide()
 	root.add_child(build_window)
@@ -5626,6 +5643,28 @@ func _show_left_launchers(enabled: bool) -> void:
 	build_launcher.visible = enabled
 	court_launcher.visible = enabled
 	build_hint.visible = enabled and prologue == null and bool(Settings.get_value("show_hint_panel"))
+	_sync_day_night_btn()
+
+
+func _toggle_day_night() -> void:
+	if street == null or street.scenery == null:
+		return
+	_set_night_mode(not street.scenery.is_night, false)
+
+
+func _set_night_mode(enabled: bool, immediate := false) -> void:
+	if street != null and street.scenery != null:
+		street.scenery.set_night(enabled, self, immediate)
+	_sync_day_night_btn()
+
+
+func _sync_day_night_btn() -> void:
+	if day_night_btn == null:
+		return
+	var dark := street != null and street.scenery != null and street.scenery.is_night
+	day_night_btn.texture_normal = DAY_NIGHT_NIGHT_TEX if dark else DAY_NIGHT_DAY_TEX
+	day_night_btn.tooltip_text = "切换昼夜 · 当前：黑夜（点击切换为白天）" if dark else "切换昼夜 · 当前：白天（点击切换为黑夜）"
+	day_night_btn.visible = build_launcher.visible and prologue == null and (bureau == null or not bureau.archive.visible)
 
 
 func _set_build_open(opened: bool) -> void:
@@ -6167,6 +6206,7 @@ func _refresh_all_ui() -> void:
 		_supply_fast_forward()
 	if lock_resources and not game_over:
 		_apply_resource_lock()
+	_sync_day_night_btn()
 	inspector.refresh()
 	var era: Dictionary = ERAS[era_index]
 	# ① 资源与人口条

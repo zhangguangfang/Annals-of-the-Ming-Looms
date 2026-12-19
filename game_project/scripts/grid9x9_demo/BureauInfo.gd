@@ -168,6 +168,7 @@ func _build_archive_launcher() -> void:
 
 func _sync_archive_launcher() -> void:
 	archive_button.visible = toolbar.visible and game.build_launcher.visible and not archive.visible
+	game._sync_day_night_btn()
 
 func _slide_archive(expand: bool) -> void:
 	if archive_motion != null and archive_motion.is_valid():
