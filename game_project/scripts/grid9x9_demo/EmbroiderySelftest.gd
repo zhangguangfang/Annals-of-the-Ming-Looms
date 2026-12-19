@@ -1,7 +1,7 @@
 ﻿extends SceneTree
 
 const DESK := preload("res://scripts/grid9x9_demo/GarmentDeskModal.gd")
-const SOURCE := preload("res://scripts/grid9x9_demo/Grid9x9Demo.gd")
+
 const STOCK := {"plain_cloth":5,"colored_cloth":5,"robe_fabric":5,"gold_brocade":5,"badge":5,"gold_thread":5,"gold_badge":5}
 var failed := false
 
@@ -14,11 +14,12 @@ func _check(ok: bool, message: String) -> void:
 		printerr("[FAIL] ",message)
 
 func _test() -> void:
+	var source = load("res://scripts/grid9x9_demo/Grid9x9Demo.gd")
 	var desk := DESK.new()
 	root.add_child(desk)
 	var issued := []
 	desk.submitted.connect(func(r): issued.append(r))
-	desk.open_for_order(SOURCE.CIVILIAN_TEMPLATES[0],STOCK,80,0)
+	desk.open_for_order(source.CIVILIAN_TEMPLATES[0],STOCK,80,0)
 	desk._fabric_preview_box.pressed.emit()
 	for fabric in [[0,0],[1,0],[2,2],[2,1],[2,0]]:
 		desk._choose("material",fabric[0])
@@ -35,7 +36,7 @@ func _test() -> void:
 	desk._switch_page(1)
 	_check(not desk._cloth_sheet.visible,"切换版型页收起布样")
 	desk._open_cloth()
-	desk.open_for_order(SOURCE.ERAS[0]["court_order"],STOCK,85,0)
+	desk.open_for_order(source.ERAS[0]["court_order"],STOCK,85,0)
 	_check(not desk._cloth_sheet.visible,"跨单收起布样")
 	desk._switch_page(4)
 	_check(desk._hoop.visible,"预选补子可预览")
@@ -55,8 +56,8 @@ func _test() -> void:
 	desk._on_submit_pressed()
 	desk._on_submit_pressed()
 	_check(not desk._hoop.visible and desk._receipt.visible and issued.size() == 1,"刺绣中交付只入账一次")
-	desk.open_for_order(SOURCE.ERAS[0]["court_fabric_order"],STOCK,85,0)
-	desk.apply_fabric_spec(SOURCE.ERAS[0]["court_fabric_order"]["req_fabric_spec"])
+	desk.open_for_order(source.ERAS[0]["court_fabric_order"],STOCK,85,0)
+	desk.apply_fabric_spec(source.ERAS[0]["court_fabric_order"]["req_fabric_spec"])
 	desk._switch_page(4)
 	_check(not desk._hoop.visible and not desk._receipt.visible,"匹料不显示刺绣")
 	desk._fabric_preview_box.pressed.emit()
@@ -64,7 +65,7 @@ func _test() -> void:
 	desk._on_submit_pressed()
 	_check(not desk._cloth_sheet.visible,"交付即收样")
 	_check(desk._receipt.visible and desk._letter_amount.text.contains("验布"),"验布回执")
-	for order in SOURCE.CIVILIAN_TEMPLATES:
+	for order in source.CIVILIAN_TEMPLATES:
 		_check(DESK.CustomerLetter.VOICES.has(order.title.get_slice("·",0).strip_edges()),order.title+" 专属口吻")
 		desk.open_for_order(order,STOCK,80,order["era_min"])
 		var before := issued.size()
@@ -85,5 +86,5 @@ func _test() -> void:
 	_check(dissent.contains("商贾") and dissent.contains("农夫") and dissent.contains("太贵"),"合单回笺反映不同客群出价")
 	desk.free()
 	if not failed:
-		print("[PASS] 织物展样与移光、补子切换、跨单、验布与 %d 封顾客回笺" % SOURCE.CIVILIAN_TEMPLATES.size())
+		print("[PASS] 织物展样与移光、补子切换、跨单、验布与 %d 封顾客回笺" % source.CIVILIAN_TEMPLATES.size())
 	quit(1 if failed else 0)

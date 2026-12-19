@@ -180,7 +180,7 @@ func _show_step() -> void:
 	site = game.OFFICE_CELLS.front()
 	if step > 0:
 		game.selected_build_id = BUILDS[step - 1]
-		site = SITES[step - 1]
+		site = SITES[step - 1] + game.town_offset
 		while game.occupied.has(site):
 			site.x = (site.x + 1) % game.GRID_N
 	marker.position.y = 11.5 if step == 0 else 5.4

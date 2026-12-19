@@ -39,15 +39,15 @@ func _run_tests() -> void:
 	# ==========================================================================
 	var specs: Dictionary = demo.get("building_specs_by_id")
 	var categories := {
-		"民生粮匠": "田地 种植麦田 种植棉田 种植麻田 蚕室 仓库 官仓 水力磨坊",
+		"民生粮匠": "田地 种植麦田 种植棉田 种植麻田 蚕室 仓库 官仓 水力磨坊 桑园",
 		"成布工艺": "打线堂 织作坊 缫丝坊 缂丝作 提花坊",
-		"装饰工艺": "草木染坊 绣花房 裁缝成衣坊 金银作坊 画坊",
-		"坊市景观": "市集摊位 孔庙",
+		"装饰工艺": "草木染坊 绣花房 裁缝成衣坊 金银作坊 画坊 裁缝铺 墨坊 永乐裁缝铺",
+		"坊市景观": "市集摊位 孔庙 树林 石头堆 绸缎市集 铁匠铺 瓷器作坊 云笺书院",
 		"居民住房": "匠坊四合院 村宅 I型民房 L型民房",
-		"道路河流": "石板道路 素河道 景观河道 桥梁 码头",
+		"道路河流": "石板道路 城墙 城门 素河道 景观河道 桥梁 码头",
 	}
 	var tabs: Dictionary = demo.get("cat_btns")
-	_assert_true(tabs.size() == 6 and specs.size() == 29, "六类建造共29项")
+	_assert_true(tabs.size() == 6 and specs.size() == 41, "六类建造共41项")
 	for cat in tabs:
 		var labels := PackedStringArray()
 		for spec in specs.values():
@@ -59,7 +59,7 @@ func _run_tests() -> void:
 	_assert_true(float(demo.get("silver")) == 80.0 and float(demo.get("grain")) == 30.0 and int(demo.get("artisans")) == 3 and int(demo.get("artisan_capacity")) == 3, "GDD v2.1 初始四维数值正确 (80两/30粮/3匠/3席)")
 	var landscape := demo.get_node("Terrain9x9/SongtingLandscape") as Node3D
 	_assert_true(landscape.scene_file_path == "res://assets/songting/map.glb", "主场景加载松汀 3D 地形 map.glb")
-	_assert_true(landscape.get_parent().get_child_count() == 2, "开局地形仅包含原地形和格线，无预置道路、桥或河道")
+	_assert_true(landscape.get_parent().get_child_count() == 3 and landscape.get_parent().has_node("MeadowPlants"), "开局地形仅包含原地形、草木和格线，无预置道路、桥或河道")
 	for feature in ["Water", "Ripples"]:
 		var mesh := landscape.find_child(feature, true, false) as MeshInstance3D
 		_assert_true(is_instance_valid(mesh) and not mesh.visible, "开局隐藏原地形的 %s 水景层" % feature)

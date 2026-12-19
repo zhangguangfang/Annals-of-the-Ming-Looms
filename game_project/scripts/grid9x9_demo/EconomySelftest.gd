@@ -44,7 +44,7 @@ func run() -> void:
 	book = game.economy
 	desk = game.desk_modal
 	await snap("lesson")
-	check(game.court_launcher.is_visible_in_tree() and game.build_launcher.is_visible_in_tree() and not game.dock_cards_row.is_visible_in_tree() and game.ledger_btn.is_visible_in_tree(), "序章保留敕令、建造入口与总览")
+	check(game.court_launcher.is_visible_in_tree() and game.build_launcher.is_visible_in_tree() and not game.dock_cards_row.is_visible_in_tree() and game.street.button.is_visible_in_tree(), "序章保留敕令、建造入口与总览")
 	check(not game.drawer_open and game.drawer_tab_btns.size() == 6 and not game.map_toolbar.visible and not game.bureau.strip.visible, "序章侧栏默认收起并隐藏地图工具")
 	game.drawer_tab_btns["warehouse"].pressed.emit()
 	check(game.drawer_open and game.market_grain_btn.is_visible_in_tree(), "点击仓市页签展开侧栏")
@@ -52,7 +52,7 @@ func run() -> void:
 	game.court_launcher.pressed.emit()
 	check(game.court_action_btn.is_visible_in_tree() and game.court_fabric_btn.is_visible_in_tree(), "敕令弹窗展示布料与衣物入口")
 	game.court_overlay.hide()
-	game.ledger_btn.pressed.emit()
+	game.street.button.pressed.emit()
 	check(panel.visible and game.paused, "教学中可查账")
 	panel.close()
 	game.prologue.finish()
@@ -104,7 +104,8 @@ func run() -> void:
 	check("延期 9 秒" in book.timing(rows_for_second()), "延期预警包含前单")
 	game._process_production(4.0)
 	check(book.forecast()[0].eta == 10, "已做工时不重复计入")
-	game.ledger_btn.pressed.emit()
+	check(not game.street.button.disabled and game.street.button.text == game.street.STAGES[game.street.stage], "阶段牌仅显示当前阶段，缺粮时仍可查账")
+	game.street.button.pressed.emit()
 	await snap("overview")
 	var overview_text := ""
 	for lbl in panel.body.find_children("*","Label",true,false):

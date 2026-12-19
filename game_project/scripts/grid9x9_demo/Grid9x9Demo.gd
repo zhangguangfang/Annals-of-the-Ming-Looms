@@ -4,17 +4,30 @@ class_name Grid9x9Demo
 const SONGTING_MAP := preload("res://assets/songting/map.glb")
 const WAREHOUSE_PATH := "res://assets/songting/warehouse_1x1.glb"
 const STORAGE_IDS := ["warehouse", "official_granary"]
-const START_WAREHOUSE_CELL := Vector2i(6, 1)
+var START_WAREHOUSE_CELL := Vector2i(6, 1)
 const SONGTING_MEADOW := preload("res://scripts/grid9x9_demo/SongtingMeadow.gdshader")
 const NETWORKS := preload("res://scripts/grid9x9_demo/SongtingNetworks.gd")
 const ConstructionArt := preload("res://scripts/grid9x9_demo/ConstructionArt.gd")
 const FIELD_CROPS := ["wheat_field", "cotton_field", "ramie_field"]
-const INSTANT_BUILDS := ["road", "grain_field", "silkworm_house"] + FIELD_CROPS
+const INSTANT_BUILDS := ["road", "grain_field", "silkworm_house", "mulberry_field", "wall", "gate", "forest", "rocks"] + FIELD_CROPS
 const MILL_RADIUS := 2
 const MILL_BONUS := 1.30
 const FarmArt := preload("res://scripts/grid9x9_demo/FarmArt.gd")
+const NATURE := {
+	"forest": [preload("res://assets/songting/forest_1.scn"), preload("res://assets/songting/forest_2.scn"), preload("res://assets/songting/forest_3.scn")],
+	"rocks": [preload("res://assets/songting/rocks_1.scn"), preload("res://assets/songting/rocks_2.scn"), preload("res://assets/songting/rocks_3.scn")],
+}
+var next_nature := {}
 
+const YUDENG_SCENE := "res://Fuyue_City/Yudeng.tscn"
+const YONGLE_TAILOR_GLB := "res://Fuyue_City/Art/Model/Yongle_Tailor_Shop_Town.glb"
 const SONGTING_MODELS := {
+	"mulberry_field": preload("res://assets/songting/mulberry_field_1x1.glb"),
+	"tailor_v2": preload("res://assets/songting/tailor_shop_1x1_v2.glb"),
+	"ink_workshop": preload("res://assets/songting/ink_workshop_1x1.glb"),
+	"blacksmith": preload("res://assets/songting/blacksmith_1x1.glb"),
+	"porcelain_workshop": preload("res://assets/songting/porcelain_workshop_1x1.glb"),
+	"academy": preload("res://assets/songting/yunjian_academy_2x2.glb"),
 	"office": preload("res://assets/songting/yamen_2x2.glb"),
 	"residence": preload("res://assets/songting/courtyard_house_1x1.glb"),
 	"mill": preload("res://assets/songting/mill_workshop_1x1.glb"),
@@ -51,12 +64,14 @@ const Resident := preload("res://scripts/grid9x9_demo/SongtingResident.gd")
 const LABEL_3D_FONT := preload("res://assets/fonts/MingKai.tres")
 const DEFAULT_RESIDENT_NAMES_FILE := "user://ming_resident_names.json"
 
-const GRID_N := 9
-const CELL_M := 7.0
-const GRID_CENTER := (GRID_N - 1) * 0.5
-const HALF_EXTENT := GRID_N * CELL_M * 0.5
-const OFFICE_CELLS := [Vector2i(4, 1), Vector2i(5, 1), Vector2i(4, 2), Vector2i(5, 2)]
-const IRRIGATED_BUILDINGS := ["grain_field", "wheat_field", "cotton_field", "ramie_field", "silkworm_house", "mill", "dye_workshop", "silk_wash"]
+var GRID_N := 9
+var town_offset := Vector2i.ZERO
+var max_zoom := 19.0
+const CELL_M := Resident.CELL_M
+var GRID_CENTER := (GRID_N - 1) * 0.5
+var HALF_EXTENT := GRID_N * CELL_M * 0.5
+var OFFICE_CELLS := [Vector2i(4, 1), Vector2i(5, 1), Vector2i(4, 2), Vector2i(5, 2)]
+const IRRIGATED_BUILDINGS := ["grain_field", "wheat_field", "cotton_field", "ramie_field", "silkworm_house", "mulberry_field", "mill", "dye_workshop", "silk_wash"]
 const SEASON_SECONDS := 18.0
 const RESOURCE_MONTH_SECONDS := SEASON_SECONDS / 3.0
 const RESOURCE_FRAME_PATH := "res://assets/songting/ui/resources/Gemini_Generated_Image_4f57ef77ce8a0efc.png"
@@ -64,7 +79,7 @@ const CAMERA_FOCUS_HEIGHT := 0.16 * CELL_M
 const CAMERA_DISTANCE := 19.0 * CELL_M
 const HOME_YAW := PI / 4.0
 const HOME_PITCH := 0.78
-const HOME_ZOOM := 16.5
+var HOME_ZOOM := 16.5
 const MIN_CAMERA_PITCH := asin((1.65 * CELL_M - CAMERA_FOCUS_HEIGHT) / CAMERA_DISTANCE)
 const MAX_CAMERA_PITCH := deg_to_rad(82.0)
 const OUTSIDE := Vector2i(-99, -99)
@@ -193,7 +208,19 @@ const BUILDINGS := [
 	{"id": "village_house", "cat": "housing", "label": "村宅", "short": "1×1 · 装饰", "cost": 0.0, "workers": 0, "phase": 1, "width": 1, "desc": "坊市装饰，占 1 格。"},
 	{"id": "house_i", "cat": "housing", "label": "I型民房", "short": "1×1 · 装饰", "cost": 0.0, "workers": 0, "phase": 1, "width": 1, "desc": "坊市装饰，占 1 格。"},
 	{"id": "house_l", "cat": "housing", "label": "L型民房", "short": "1×1 · 装饰", "cost": 0.0, "workers": 0, "phase": 1, "width": 1, "desc": "坊市装饰，占 1 格。"},
+	{"id": "forest", "cat": "landmark", "label": "树林", "short": "1×1 · 随机三式", "cost": 0.0, "workers": 0, "phase": 1, "desc": "在空地栽植一片树林，三种树丛随机出现。"},
+	{"id": "rocks", "cat": "landmark", "label": "石头堆", "short": "1×1 · 随机三式", "cost": 0.0, "workers": 0, "phase": 1, "desc": "在空地叠放一组山石，三种石景随机出现。"},
+	{"id": "mulberry_field", "cat": "livelihood", "label": "桑园", "short": "养蚕 · 产蚕茧", "cost": 12.0, "workers": 1, "phase": 3, "cycle": 6.0, "badge": Color("58855c"), "desc": "利用桑叶养蚕，收获蚕茧，供缫丝院生产生丝。"},
+	{"id": "silk_market", "cat": "landmark", "label": "绸缎市集", "short": "点击市集接民单 · 民单+2", "cost": 24.0, "workers": 0, "phase": 1, "cycle": 0.0, "badge": Color("b54932"), "desc": "建成后点击绸缎市集查看民单，每座市集增加两个订单名额。"},
+	{"id": "blacksmith", "cat": "landmark", "label": "铁匠铺", "short": "1×1 · 装饰", "cost": 0.0, "workers": 0, "phase": 1, "width": 1, "desc": "坊市装饰，占 1 格。"},
+	{"id": "porcelain_workshop", "cat": "landmark", "label": "瓷器作坊", "short": "1×1 · 装饰", "cost": 0.0, "workers": 0, "phase": 1, "width": 1, "desc": "坊市装饰，占 1 格。"},
+	{"id": "academy", "cat": "landmark", "label": "云笺书院", "short": "2×2 · 装饰", "cost": 0.0, "workers": 0, "phase": 1, "width": 2, "desc": "坊市装饰，占 4 格。"},
+	{"id": "tailor_v2", "cat": "crafts", "label": "裁缝铺", "short": "1×1 · 装饰", "cost": 0.0, "workers": 0, "phase": 1, "desc": "挂衣与布匹陈设。"},
+	{"id": "ink_workshop", "cat": "crafts", "label": "墨坊", "short": "1×1 · 装饰", "cost": 0.0, "workers": 0, "phase": 1, "desc": "制墨作坊主题景观。"},
+	{"id": "yongle_tailor", "cat": "crafts", "label": "永乐裁缝铺", "short": "1×1 · 装饰", "cost": 0.0, "workers": 0, "phase": 1, "desc": "永乐款裁缝铺景观。"},
 	{"id": "road", "cat": "networks", "label": "石板道路", "short": "1×1 · 自动拼接", "cost": 0.0, "workers": 0, "phase": 1, "desc": "点击空地铺路，道路自动与相邻路段拼接。"},
+	{"id": "wall", "cat": "networks", "label": "城墙", "short": "1×1 · 自动衔接", "cost": 0.0, "workers": 0, "phase": 1, "desc": "沿相邻格铺设城墙，墙端、转角和交汇处自动拼接。"},
+	{"id": "gate", "cat": "networks", "label": "城门", "short": "1×1 · 顺墙开门", "cost": 0.0, "workers": 0, "phase": 1, "desc": "在空地或直墙上建城门。自动顺墙转向，门洞可接道路。"},
 	{"id": "plain_canal", "cat": "networks", "label": "素河道", "short": "1×1 · 两类河道互通", "cost": 0.0, "workers": 0, "phase": 1, "desc": "点击空地开挖素河道，可接素河道或景观河道。"},
 	{"id": "scenic_canal", "cat": "networks", "label": "景观河道", "short": "1×1 · 两类河道互通", "cost": 0.0, "workers": 0, "phase": 1, "desc": "点击空地开挖带河岸装饰的景观河道，可接素河道。"},
 	{"id": "bridge", "cat": "networks", "label": "桥梁", "short": "1×1 · 仅架于直河道", "cost": 0.0, "workers": 0, "phase": 1, "desc": "点击已有的素河道或景观河道直段架桥，桥头自动与道路拼接。"},
@@ -299,6 +326,7 @@ var court_remaining := 270.0
 var court_done := false
 var court_failed := false
 var court_urgent_played := false
+var collected_order_notified := false
 const BatchPlan := preload("res://scripts/grid9x9_demo/BatchPlan.gd")
 var production_queue: Array[Dictionary] = []
 var batch_serial := 0
@@ -367,6 +395,7 @@ var cam_pitch := HOME_PITCH
 var cam_zoom := HOME_ZOOM
 var world_env: WorldEnvironment
 var sun_light: DirectionalLight3D
+var demo_session := false
 var auto_save_last_season := -1
 var dragging_orbit := false
 var drag_start := Vector2.ZERO
@@ -396,8 +425,14 @@ var era_prompt: ColorRect
 var era_question: Label
 var speed_upright: Array[Texture2D] = []
 var speed_seal: TextureButton
+var fast_forward: TextureButton
+var fast_mark: TextureRect
+var previous_speed := 1.0
+var queued_events: Array[Callable] = []
+var active_event: Callable
 var shown_speed := -1
-var free_build_btn: Button
+var free_build_btn := Button.new()
+var debug_console := preload("res://scripts/grid9x9_demo/DebugConsole.gd").new()
 var court_overlay: ColorRect
 var court_launcher: Button
 var court_dates: Array[Label] = []
@@ -416,6 +451,7 @@ var build_hint: PanelContainer
 var hint_expanded := true
 var hint_motion: Tween
 var build_paper: Texture2D
+var event_scroll_paper: Texture2D
 var build_thumbnails := {}
 var lesson_build_id := ""
 var lesson_build_cat := ""
@@ -444,6 +480,7 @@ var civilian_box: VBoxContainer
 var market_civilian_box: VBoxContainer
 var goal_lbl: Label
 var ability_box: HBoxContainer
+var notice_stack: VBoxContainer
 var toast_panel: PanelContainer
 var toast_lbl: Label
 var toast_timer := 0.0
@@ -464,7 +501,6 @@ var masters := preload("res://scripts/grid9x9_demo/Masters.gd").new()
 var sound := preload("res://scripts/grid9x9_demo/Soundscape.gd").new()
 const EraTransition := preload("res://scripts/grid9x9_demo/EraTransition.gd")
 var era_film: EraTransition
-var ledger_btn := Button.new()
 var market_buttons := {}
 
 func _apply_brush_cursor() -> void:
@@ -485,7 +521,7 @@ func _ready() -> void:
 	resource_month_opening = _hud_resource_totals()
 	_setup_lighting()
 	_setup_camera()
-	_build_9x9_terrain()
+	_build_terrain()
 	_place_weaving_office()
 	warehouse_scene = _load_warehouse_scene()
 	_register_building(START_WAREHOUSE_CELL, "warehouse", 0, 0.0, true)
@@ -503,6 +539,7 @@ func _ready() -> void:
 	Settings.changed.connect(_on_settings_changed)
 	_apply_graphics_settings()
 	_apply_ui_settings()
+	demo_session = SaveManager.pending_demo
 	var pending := SaveManager.consume_pending_load()
 	if not pending.is_empty():
 		SaveManager.skip_prologue_first_page = false
@@ -548,7 +585,7 @@ func _on_settings_changed() -> void:
 	_apply_graphics_settings()
 	_apply_ui_settings()
 	if camera != null:
-		cam_zoom = minf(cam_zoom, float(Settings.get_value("camera_max_zoom")))
+		cam_zoom = minf(cam_zoom, minf(max_zoom, float(Settings.get_value("camera_max_zoom"))))
 		_update_camera()
 
 
@@ -608,7 +645,7 @@ func _reset_camera() -> void:
 	cam_target = Vector3(0.0, CAMERA_FOCUS_HEIGHT, 0.0)
 	cam_yaw = HOME_YAW
 	cam_pitch = HOME_PITCH
-	cam_zoom = minf(HOME_ZOOM, float(Settings.get_value("camera_max_zoom")))
+	cam_zoom = minf(HOME_ZOOM, minf(max_zoom, float(Settings.get_value("camera_max_zoom"))))
 	_set_top_down(false)
 
 
@@ -624,9 +661,9 @@ func _in_grid(cell: Vector2i) -> bool:
 	return cell.x >= 0 and cell.x < GRID_N and cell.y >= 0 and cell.y < GRID_N
 
 
-func _build_9x9_terrain() -> void:
+func _build_terrain() -> void:
 	terrain_root = Node3D.new()
-	terrain_root.name = "Terrain9x9"
+	terrain_root.name = "Terrain%dx%d" % [GRID_N, GRID_N]
 	add_child(terrain_root)
 	buildings_root = Node3D.new()
 	buildings_root.name = "Buildings"
@@ -638,6 +675,13 @@ func _build_9x9_terrain() -> void:
 	walker_root.name = "ArtisanWalkers"
 	add_child(walker_root)
 
+	_build_landscape()
+	meadow_plants.name = "MeadowPlants"
+	terrain_root.add_child(meadow_plants)
+	meadow_plants.plant(GRID_N, CELL_M)
+
+
+func _build_landscape() -> void:
 	var map := SONGTING_MAP.instantiate() as Node3D
 	map.name = "SongtingLandscape"
 	map.scale = Vector3(GRID_N / 3.0, 1.0, GRID_N / 3.0) * CELL_M
@@ -651,9 +695,6 @@ func _build_9x9_terrain() -> void:
 			var meadow := ShaderMaterial.new()
 			meadow.shader = SONGTING_MEADOW
 			mesh.material_override = meadow
-	meadow_plants.name = "MeadowPlants"
-	map.add_child(meadow_plants)
-	meadow_plants.plant(GRID_N, CELL_M)
 	_add_songting_grid()
 
 
@@ -733,6 +774,9 @@ func _refresh_networks(cells: Array[Vector2i]) -> void:
 			affected[cell + step] = true
 	for cell: Vector2i in affected.keys():
 		var rec: Dictionary = occupied.get(cell, {})
+		if rec.get("id") == "gate":
+			for step: Vector2i in NETWORKS.DIRECTIONS:
+				affected[cell + step] = true
 		if rec.get("bridge", false) and NETWORKS.layout_at(occupied, cell, rec["id"]).x != NETWORKS.STRAIGHT:
 			_cancel_bridge_site(rec)
 			rec.erase("bridge")
@@ -753,7 +797,7 @@ func _model_label_height(model: Node3D, label_parent: Node3D) -> float:
 
 
 func _place_weaving_office() -> void:
-	var rec := {"id": "office", "label": "官营织造署", "origin": Vector2i(4, 1), "node": null, "label_node": null}
+	var rec := {"id": "office", "label": "官营织造署", "origin": OFFICE_CELLS[0], "node": null, "label_node": null}
 	var root := Node3D.new()
 	root.name = "WeavingOffice2x2"
 	var center := (_cell_to_world(OFFICE_CELLS.front()) + _cell_to_world(OFFICE_CELLS.back())) * 0.5
@@ -827,11 +871,17 @@ func _spawn_building_visual(cell: Vector2i, b_id: String, turn: int = 0) -> Dict
 	var width := int(spec.get("width", 1))
 	var far_cell := cell + Vector2i.ONE * (width - 1)
 	root.position = (_cell_to_world(cell, 0.02) + _cell_to_world(far_cell, 0.02)) * 0.5
-	root.rotation.y = -turn * PI * 0.5
+	root.rotation.y = 0.0 if b_id == "gate" else -turn * PI * 0.5
 	buildings_root.add_child(root)
 	if NETWORKS.MODELS.has(b_id):
 		return {"node": root, "label_node": null}
 	var model := _add_building_model(b_id, root)
+	if NATURE.has(b_id):
+		var style: int = next_nature[b_id]
+		next_nature.erase(b_id)
+		if hover_model_id == b_id:
+			hover_model_id = ""
+		return {"node": root, "label_node": null, "style": style}
 	var label_h := 6.0
 	if SONGTING_MODELS.has(b_id) or b_id == "warehouse":
 		label_h = _model_label_height(model, root)
@@ -865,6 +915,12 @@ func _load_warehouse_scene() -> PackedScene:
 
 
 func _add_building_model(b_id: String, root: Node3D) -> Node3D:
+	if b_id == "gate":
+		return _instantiate_songting(NETWORKS.MODELS.gate[NETWORKS.STRAIGHT], root, 1.0)
+	if NATURE.has(b_id):
+		if not next_nature.has(b_id):
+			next_nature[b_id] = randi_range(0, NATURE[b_id].size() - 1)
+		return _instantiate_songting(NATURE[b_id][next_nature[b_id]], root)
 	if b_id == "warehouse" and warehouse_scene != null:
 		return _instantiate_songting(warehouse_scene, root)
 	if SONGTING_MODELS.has(b_id):
@@ -876,12 +932,35 @@ func _add_building_model(b_id: String, root: Node3D) -> Node3D:
 			FarmArt.make_silkworm_house(instance)
 		return instance
 
-	var model := _make_fallback_box(Color("9d7750"))
-	root.add_child(model)
+	var model: Node3D = null
+	match b_id:
+		"silk_market":
+			var ps := load(YUDENG_SCENE) as PackedScene
+			if ps:
+				model = ps.instantiate() as Node3D
+				model.set("town_detail", true)
+				model.set("dynamic_lights", false)
+				model.scale = Vector3.ONE * 0.54
+				model.position.y = 0.25
+				root.add_child(model)
+				if model.has_method("set_active"):
+					model.call("set_active", true)
+				if model.has_method("set_illumination"):
+					model.call("set_illumination", 0.35, false)
+		"yongle_tailor":
+			var ps := load(YONGLE_TAILOR_GLB) as PackedScene
+			if ps:
+				model = ps.instantiate() as Node3D
+				model.scale = Vector3.ONE * 1.02
+				root.add_child(model)
+
+	if model == null:
+		model = _make_fallback_box(Color("9d7750"))
+		root.add_child(model)
 	return model
 
 
-# === 市井百态立体明代小人（适配松汀 9×9 动态沙盘零穿模巡路与姓名自定义） ===
+# === 市井百态立体明代小人（适配松汀 动态沙盘零穿模巡路与姓名自定义） ===
 
 func _add_residents() -> void:
 	residents = [
@@ -902,7 +981,8 @@ func _add_residents() -> void:
 	]
 	for person in residents:
 		resident_root.add_child(person)
-		person.place_on_cell(person.current_cell, occupied)
+		person.map_side = GRID_N
+		person.place_on_cell(person.current_cell + town_offset, occupied)
 		person.task_completed.connect(_on_resident_task_completed)
 	_load_resident_names()
 	_sync_master_visuals()
@@ -1332,6 +1412,11 @@ func _process(delta: float) -> void:
 	if era_film != null:
 		sound.recompute_night(delta)
 		return
+	if debug_console.visible:
+		return
+	if time_speed == 50.0 and not game_over:
+		_supply_fast_forward()
+		_pause_for_collected_order()
 	_sync_speed_button()
 	_handle_keyboard_pan(delta)
 	_refresh_hover()
@@ -1379,7 +1464,7 @@ func _process(delta: float) -> void:
 	if era_index == 1 and not hongzhi_refugee_triggered and era_elapsed >= flood_time and not modal_host.visible:
 		hongzhi_refugee_triggered = true
 		_trigger_hongzhi_refugee_event()
-	if era_elapsed >= float(era["duration"]) and not modal_host.visible and not game_over:
+	if era_elapsed >= float(era["duration"]) and not game_over:
 		if era_index < ERAS.size() - 1:
 			_begin_interlude(false)
 			return
@@ -1425,7 +1510,8 @@ func _handle_keyboard_pan(delta: float) -> void:
 
 func _modal_blocking() -> bool:
 	return (
-		(desk_modal and desk_modal.visible)
+		debug_console.visible
+		or (desk_modal and desk_modal.visible)
 		or (court_overlay and court_overlay.visible)
 		or (era_prompt and era_prompt.visible)
 		or (market_overlay and market_overlay.visible)
@@ -1478,7 +1564,7 @@ func _animate_world(delta: float) -> void:
 				continue
 			w["elapsed"] = float(w.get("elapsed", 0.0)) + sim_dt
 			actor.advance(sim_dt, occupied, all_actors)
-			if actor.transient_finished or float(w["elapsed"]) >= 16.0:
+			if actor.transient_finished or float(w["elapsed"]) >= maxf(16.0, GRID_N * CELL_M / actor.speed):
 				actor.queue_free()
 			else:
 				alive_walkers.append(w)
@@ -1514,6 +1600,16 @@ func _input(event: InputEvent) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F10:
+		if debug_console.visible:
+			debug_console.hide()
+		else:
+			debug_console.open()
+		return
+	if debug_console.visible:
+		if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
+			debug_console.hide()
+		return
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F8:
 		var muted := sound.toggle_mute()
 		_toast("音景已静音（F8 恢复）" if muted else "音景已开启", COL_INK)
@@ -1566,6 +1662,11 @@ func _unhandled_input(event: InputEvent) -> void:
 			elif mb_ed.button_index == MOUSE_BUTTON_RIGHT:
 				_close_resident_editor()
 				return
+	if modal_host.visible and active_event.is_valid() and not game_over:
+		if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_SPACE:
+			paused = not paused
+			_sync_speed_button()
+		return
 	if _modal_blocking() or dragging_orbit:
 		return
 
@@ -1614,7 +1715,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				var factor := 0.9 if mb.button_index == MOUSE_BUTTON_WHEEL_UP else 1.0 / 0.9
 				if bool(Settings.get_value("invert_zoom")):
 					factor = 1.0 / factor
-				cam_zoom = clampf(cam_zoom * factor, 1.1, float(Settings.get_value("camera_max_zoom")))
+				cam_zoom = clampf(cam_zoom * factor, 1.1, minf(max_zoom, float(Settings.get_value("camera_max_zoom"))))
 				_update_camera()
 			MOUSE_BUTTON_LEFT:
 				_handle_world_click(mb.position, false)
@@ -1634,6 +1735,12 @@ func _handle_world_click(screen_pos: Vector2, is_right_click: bool) -> void:
 				return
 			prologue.click(target)
 		return
+	if bureau.layers.mode == 3:
+		var workplace: Vector2i = bureau.layers.staffing_cell_at(screen_pos)
+		if workplace == OUTSIDE:
+			workplace = inspector.pick(screen_pos, _raycast_cell(screen_pos))
+		_on_cell_clicked(workplace, is_right_click)
+		return
 	if editing_resident != null:
 		if not is_right_click:
 			var picked_open := _pick_resident(screen_pos)
@@ -1643,10 +1750,13 @@ func _handle_world_click(screen_pos: Vector2, is_right_click: bool) -> void:
 		_close_resident_editor()
 		return
 
-	if not is_right_click and not demolish_mode:
+	if not is_right_click and (not demolish_mode or bureau.layers.mode == 4):
 		var picked := _pick_resident(screen_pos)
 		if picked != null:
-			_open_resident_editor(picked)
+			if bureau.layers.mode == 4:
+				bureau.layers.open_customer_order(picked)
+			else:
+				_open_resident_editor(picked)
 			return
 
 	var cell := _raycast_cell(screen_pos)
@@ -1689,7 +1799,7 @@ func _refresh_hover(force: bool = false) -> void:
 	hovered_resident = null
 
 	var can_probe := not dragging_orbit and not _modal_blocking() and get_window().has_focus() and get_viewport().get_visible_rect().has_point(pointer)
-	if can_probe and not demolish_mode and not prologue:
+	if can_probe and not demolish_mode and not prologue and bureau.layers.mode not in [3, 4]:
 		if hovered_ui == null:
 			var picked := _pick_resident(pointer)
 			if picked != null:
@@ -1771,7 +1881,7 @@ func _update_building_preview(turn: int) -> void:
 
 
 func _has_manual_build_direction(b_id: String) -> bool:
-	return b_id != "bridge" and not NETWORKS.MODELS.has(b_id)
+	return b_id == "gate" or (b_id != "bridge" and not NETWORKS.MODELS.has(b_id))
 
 
 func _rotate_selected_building() -> void:
@@ -1790,7 +1900,7 @@ func _rotate_selected_building() -> void:
 
 func _can_place(cell: Vector2i, b_id: String) -> Dictionary:
 	if not _in_grid(cell):
-		return {"ok": false, "reason": "超出 9×9 坊市边界"}
+		return {"ok": false, "reason": "超出 %d×%d 坊市边界" % [GRID_N, GRID_N]}
 	var spec: Dictionary = building_specs_by_id.get(b_id, {})
 	if spec.is_empty():
 		return {"ok": false, "reason": "未知建筑"}
@@ -1802,6 +1912,11 @@ func _can_place(cell: Vector2i, b_id: String) -> Dictionary:
 		return {"ok": true, "reason": ""}
 	if b_id == "river_dock":
 		return _dock_placement(cell)
+	if b_id in ["wall","gate"]:
+		if not NETWORKS.wall_fits(occupied, cell, b_id):
+			return {"ok": false, "reason": "城门只能接直墙，转角或交汇处请用城墙。"}
+		if b_id == "gate" and occupied.get(cell, {}).get("id", "wall") == "wall":
+			return {"ok": true, "reason": "", "turn": NETWORKS.gate_turn(occupied, cell, build_turn)}
 	if b_id == "bridge":
 		var rec: Dictionary = occupied.get(cell, {})
 		var kind := String(rec.get("id", ""))
@@ -1823,7 +1938,7 @@ func _can_place(cell: Vector2i, b_id: String) -> Dictionary:
 			return {"ok": false, "reason": "请点击已建成的「织作坊」进行升级"}
 	for tile in _footprint(cell, int(spec.get("width", 1))):
 		if not _in_grid(tile):
-			return {"ok": false, "reason": "建筑占地超出 9×9 坊市边界"}
+			return {"ok": false, "reason": "建筑占地超出 %d×%d 坊市边界" % [GRID_N, GRID_N]}
 		if occupied.has(tile):
 			return {"ok": false, "reason": "地块已被建筑、道路或河道占用"}
 	if b_id == "mill" and not _has_water_bonus(cell):
@@ -1883,7 +1998,10 @@ func _footprint(anchor: Vector2i, width: int) -> Array[Vector2i]:
 	return cells
 
 
-func _on_cell_clicked(cell: Vector2i) -> void:
+func _on_cell_clicked(cell: Vector2i, is_right_click := false) -> void:
+	if bureau.layers.mode == 3:
+		_adjust_staffing(cell, -1 if is_right_click else 1)
+		return
 	if build_window.visible and demolish_mode:
 		_demolish_at(cell)
 		return
@@ -1938,6 +2056,9 @@ func _build_at(cell: Vector2i, b_id: String) -> bool:
 	economy.post("营建升级", -cost)
 	var under_construction := b_id not in INSTANT_BUILDS
 	var turn := build_turn if _has_manual_build_direction(b_id) else 0
+	if b_id == "gate" and occupied.has(cell):
+		occupied[cell].node.queue_free()
+		occupied.erase(cell)
 	var paid := cost
 	if b_id in FIELD_CROPS:
 		var field: Dictionary = occupied[cell]
@@ -1972,6 +2093,8 @@ func _register_building(cell: Vector2i, b_id: String, turn: int, cost: float, ex
 		"node": vis["node"], "label_node": vis["label_node"],
 		"active": true,
 	}
+	if vis.has("style"):
+		rec["style"] = vis.style
 	var cells := _footprint(cell, int(spec.get("width", 1)))
 	for tile in cells:
 		occupied[tile] = rec
@@ -2019,6 +2142,8 @@ func _year_seconds() -> float:
 
 func _start_construction(rec: Dictionary, bid: String) -> void:
 	var spec: Dictionary = building_specs_by_id[bid]
+	rec.erase("staff_target")
+	rec.staff_count = 0
 	rec.active = false
 	rec.construction_id = bid
 	rec.construction_remaining = _year_seconds()
@@ -2079,7 +2204,7 @@ func _process_construction(dt: float) -> void:
 		if bid == "residence":
 			artisan_capacity += 2
 			label += "（匠席 +2）"
-		elif bid == "market_stalls":
+		elif bid in ["market_stalls", "silk_market"]:
 			new_market = true
 		elif bid == "river_dock":
 			rec.label_node.text = label
@@ -2165,7 +2290,7 @@ func _demolish_at(cell: Vector2i) -> void:
 		occupied.erase(tile)
 	_refresh_networks(cells)
 	_recalc_building_staffing()
-	if b_id == "market_stalls":
+	if b_id in ["market_stalls", "silk_market"]:
 		_refresh_civilian_orders()
 	var message := "已拆除【%s】。" % String(rec["label"])
 	if refund > 0.0:
@@ -2191,11 +2316,44 @@ func _has_water_bonus(cell: Vector2i) -> bool:
 # === 匠人排班、考成赏罚与生产循环 ===
 
 func _effective_artisans() -> int:
+	if time_speed == 50.0:
+		return maxi(99, artisans)
 	return maxi(0, artisans - conscripted_artisans)
 
 
 func _recalc_assigned_artisans() -> int:
 	return _effective_artisans() - assigned_artisans
+
+
+func _adjust_staffing(cell: Vector2i, change: int) -> void:
+	if not occupied.has(cell) or game_over:
+		return
+	var rec: Dictionary = occupied[cell]
+	var need := int(building_specs_by_id.get(rec.id, {}).get("workers", 0))
+	if need == 0:
+		_toast("此处无需派工。")
+		return
+	if rec.has("construction_remaining"):
+		_toast("请等建筑落成后再派工。")
+		return
+	var count := int(rec.get("staff_count", 0))
+	if count + change < 0 or count + change > need:
+		_toast("此处已满员。" if change > 0 else "此处没有在岗匠人。")
+		return
+	if change > 0 and _recalc_assigned_artisans() < change:
+		_toast("没有空闲匠人，请先右键点击其他作坊撤回匠人。", COL_CINNABAR)
+		return
+	# 只调动指定建筑，撤回的人留在空闲池，供下一次点击派出。
+	if staff_first == rec.origin:
+		staff_first = OUTSIDE
+	rec.staff_target = count + change
+	rec.staff_count = rec.staff_target
+	rec.active = rec.staff_count == need
+	assigned_artisans += change
+	_update_building_label(rec.origin, rec)
+	_refresh_all_ui()
+	bureau.refresh_tabs()
+	bureau.layers.queue_redraw()
 
 
 func _recalc_building_staffing() -> void:
@@ -2208,6 +2366,8 @@ func _recalc_building_staffing() -> void:
 			continue
 		ordered.append(cell)
 	ordered.sort_custom(func(a: Vector2i, b: Vector2i) -> bool:
+		if occupied[a].has("staff_target") != occupied[b].has("staff_target"):
+			return occupied[a].has("staff_target")
 		return _staff_priority(String(occupied[a]["id"])) < _staff_priority(String(occupied[b]["id"]))
 	)
 	if staff_first != OUTSIDE and ordered.has(staff_first):
@@ -2218,14 +2378,14 @@ func _recalc_building_staffing() -> void:
 		var b_id := String(rec["id"])
 		var spec: Dictionary = building_specs_by_id.get(b_id, {})
 		var req := int(spec.get("workers", 0))
-		if req == 0:
-			rec["active"] = true
-		elif avail >= req:
-			avail -= req
-			assigned_artisans += req
-			rec["active"] = true
-		else:
-			rec["active"] = false
+		# 自动排班只开满员作坊。手动排班可为双人提花坊保留一个工位。
+		var count := req if avail >= req else 0
+		if rec.has("staff_target"):
+			count = mini(avail, int(rec.staff_target))
+		rec.staff_count = count
+		rec.active = count == req
+		avail -= count
+		assigned_artisans += count
 		_update_building_label(cell, rec)
 
 
@@ -2233,7 +2393,7 @@ func _staff_priority(b_id: String) -> int:
 	match b_id:
 		"grain_field", "wheat_field": return 1
 		"mill": return 2
-		"cotton_field", "ramie_field", "silkworm_house": return 3
+		"cotton_field", "ramie_field", "silkworm_house", "mulberry_field": return 3
 		"silk_wash": return 4
 		"dye_workshop": return 5
 		"loom": return 6
@@ -2326,7 +2486,7 @@ func _shop_speed(b_id: String, has_water: bool, cell: Vector2i) -> float:
 			if has_water: local_mult *= 1.30
 			if unlocked_abilities.has("baifu_flow"): local_mult *= 1.20
 			if unlocked_abilities.has("military_farm"): local_mult *= 1.25
-		"cotton_field", "ramie_field", "silkworm_house":
+		"cotton_field", "ramie_field", "silkworm_house", "mulberry_field":
 			if has_water: local_mult *= 1.25
 			if unlocked_abilities.has("rush_shift"): local_mult *= 1.30
 		"dye_workshop":
@@ -2390,7 +2550,7 @@ func _produce_cycle(b_id: String, has_water: bool) -> void:
 		"ramie_field":
 			inv["ramie"] = int(inv["ramie"]) + 1
 			economy.produced("ramie")
-		"silkworm_house":
+		"silkworm_house", "mulberry_field":
 			inv["silkworm"] = int(inv["silkworm"]) + 1
 			economy.produced("silkworm")
 		"silk_wash":
@@ -2555,7 +2715,7 @@ func _settle_season() -> void:
 
 
 func _maybe_autosave() -> void:
-	if prologue != null or game_over:
+	if demo_session or prologue != null or game_over or interlude_date > 0.0:
 		return
 	var interval := int(Settings.get_value("auto_save_interval"))
 	if interval <= 0:
@@ -2575,6 +2735,9 @@ func _maybe_autosave() -> void:
 
 
 func _manual_save() -> void:
+	if demo_session or interlude_date > 0.0:
+		_toast("演示或换朝期间暂停存档。")
+		return
 	var payload := SaveManager.save_game(self, "slot_1")
 	if not payload.is_empty():
 		_toast("已保存当前进度至「存档一」。", COL_TEAL)
@@ -2648,11 +2811,15 @@ func capture_save_state() -> Dictionary:
 			item["construction_remaining"] = float(rec["construction_remaining"])
 			item["construction_id"] = String(rec.get("construction_id", bid))
 			item["construction_stage"] = String(rec.get("construction_stage", ""))
+		for field in ["staff_target", "style"]:
+			if rec.has(field):
+				item[field] = rec[field]
 		buildings.append(item)
 
 	var season_name: String = ["春", "夏", "秋", "冬"][(season_count - 1) % 4]
 	var state := {
 		"version": 1,
+		"grid_size": GRID_N,
 		"year": _current_year(),
 		"season_name": season_name,
 		"silver": silver, "grain": grain, "artisans": artisans,
@@ -2813,7 +2980,7 @@ func _apply_save_state(state: Dictionary) -> void:
 	unlocked_abilities = (state.get("unlocked_abilities", {}) as Dictionary).duplicate(true)
 	era_goals_done = (state.get("era_goals_done", {}) as Dictionary).duplicate(true)
 	staff_first = _load_cell(state.get("staff_first", [-99, -99]))
-	free_build = bool(state.get("free_build", false))
+	_set_free_build(bool(state.get("free_build", false)))
 
 	var saved_masters: Dictionary = state.get("masters", {})
 	masters.masters.clear()
@@ -2871,7 +3038,7 @@ func _apply_save_state(state: Dictionary) -> void:
 	cam_target = state.get("cam_target", Vector3(0.0, CAMERA_FOCUS_HEIGHT, 0.0))
 	cam_yaw = float(state.get("cam_yaw", HOME_YAW))
 	cam_pitch = float(state.get("cam_pitch", HOME_PITCH))
-	cam_zoom = clampf(float(state.get("cam_zoom", HOME_ZOOM)), 1.1, float(Settings.get_value("camera_max_zoom")))
+	cam_zoom = clampf(float(state.get("cam_zoom", HOME_ZOOM)), 1.1, minf(max_zoom, float(Settings.get_value("camera_max_zoom"))))
 	_update_camera()
 	auto_save_last_season = -1
 	_sync_master_visuals()
@@ -2902,6 +3069,8 @@ func _rebuild_buildings_from_save(buildings: Array, docks: Array) -> void:
 			continue
 		var spec: Dictionary = building_specs_by_id[bid]
 		var turn := int(item.get("turn", 0))
+		if NATURE.has(bid):
+			next_nature[bid] = clampi(int(item.get("style", 0)), 0, NATURE[bid].size() - 1)
 		var vis := _spawn_building_visual(origin, bid, turn)
 		var rec := {
 			"id": bid, "label": String(spec["label"]), "origin": origin,
@@ -2910,6 +3079,10 @@ func _rebuild_buildings_from_save(buildings: Array, docks: Array) -> void:
 			"node": vis["node"], "label_node": vis["label_node"],
 			"active": bool(item.get("active", true)),
 		}
+		if vis.has("style"):
+			rec.style = vis.style
+		if item.has("staff_target"):
+			rec.staff_target = clampi(int(item.staff_target), 0, int(spec.workers))
 		if bool(item.get("bridge", false)):
 			rec["bridge"] = true
 		if item.has("construction_remaining"):
@@ -3062,7 +3235,7 @@ func _trigger_curated_era_event(event_id: String, is_interlude: bool = false) ->
 		})
 	if actions.is_empty():
 		actions.append({"label": "知悉并录档", "cb": func() -> void: _record_history(ev_title, ev_story, meta)})
-	_show_event_modal(ev_title, ev_story, actions, COL_GOLD if not is_interlude else COL_CINNABAR, meta)
+	_show_event_modal(ev_title, ev_story, actions, COL_GOLD if not is_interlude else COL_CINNABAR, meta, event_id == "tumu_crisis")
 
 
 func _curated_option_hint(event_id: String, opt_id: String, fallback: String) -> String:
@@ -3370,12 +3543,13 @@ func _trigger_libu_inspection_event() -> void:
 
 
 func _spawn_walker(incoming: bool, caption: String) -> void:
-	var south_gate := Resident.find_nearest_walkable(Vector2i(4, 8), occupied)
-	var plaza := Resident.find_nearest_walkable(Vector2i(4, 3), occupied)
+	var south_gate := Resident.find_nearest_walkable(Vector2i(OFFICE_CELLS[0].x, GRID_N - 1), occupied, GRID_N)
+	var plaza := Resident.find_nearest_walkable(OFFICE_CELLS[0] + Vector2i(0, 2), occupied, GRID_N)
 	var start_c := south_gate if incoming else plaza
 	var goal_c := plaza if incoming else south_gate
 	var role_id := "weaver" if incoming else "porter"
 	var actor := Resident.new(role_id, caption, 27, "新入籍匠户" if incoming else "出逃匠户", start_c, Vector2i.UP if incoming else Vector2i.DOWN, not incoming)
+	actor.map_side = GRID_N
 	actor.transient = true
 	actor.transient_goal = goal_c
 	actor.speed = 2.4
@@ -3419,20 +3593,24 @@ func _advance_interlude(dt: float) -> void:
 	var key := "interlude_" + String(event.id)
 	var pending := not triggered_events.has(key)
 	var stop := float(event.date) if pending else float(ERAS[era_index + 1].year_start)
-	# 快进和长帧也必须停在抉择当季。
+	# 快进和长帧也要在事件当季触发，只有土木堡会暂停。
 	var previous_date := interlude_date
 	interlude_date = stop if interlude_fast else minf(stop, interlude_date + dt / INTERLUDE_SECONDS_PER_YEAR)
 	_process_construction((interlude_date - previous_date) * _year_seconds())
 	if interlude_date >= stop:
-		modal_host.hide()
-		_clear_children(modal_host)
-		interlude_clock = null
+		if interlude_clock != null:
+			modal_host.hide()
+			_clear_children(modal_host)
+			interlude_clock = null
 		if pending:
 			triggered_events[key] = true
 			_refresh_all_ui()
 			_trigger_curated_era_event(event.id, true)
 		else:
 			_enter_era(era_index + 1, true)
+		return
+	if interlude_clock == null and modal_host.visible:
+		_refresh_calendar()
 		return
 	if interlude_clock == null:
 		_clear_children(modal_host)
@@ -3452,6 +3630,7 @@ func _advance_interlude(dt: float) -> void:
 func _enter_era(idx: int, show_popup: bool) -> void:
 	var play_film := show_popup and idx in [1, 2] and idx != era_index
 	interlude_date = 0.0
+	debug_console.end_era()
 	_cancel_batch(court_order)
 	_cancel_batch(court_fabric_order)
 	era_index = clampi(idx, 0, ERAS.size() - 1)
@@ -3493,6 +3672,8 @@ func _enter_era(idx: int, show_popup: bool) -> void:
 	court_done = false
 	court_failed = false
 	court_urgent_played = false
+	collected_order_notified = false
+	_pause_for_collected_order()
 	active_trend_id = "jiangnan_poetry" if era_index == 0 else ("hongzhi_thrift" if era_index == 1 else "canal_merchants")
 	trend_seasons_left = 2
 	_refresh_civilian_orders()
@@ -3533,7 +3714,7 @@ func _enter_era(idx: int, show_popup: bool) -> void:
 			if era_film != null:
 				era_film.queue_free()
 				_finish_era_film()
-		}], COL_GOLD, era_meta)
+		}], COL_GOLD, era_meta, true)
 		_record_history("时代更替 · " + String(era["name"]), msg, era_meta)
 		if play_film:
 			_end_camera_drag(true)
@@ -3554,7 +3735,7 @@ func _finish_era_film() -> void:
 
 
 func _process_court_timer(dt: float) -> void:
-	if court_done or court_failed:
+	if court_done or court_failed or time_speed == 50.0:
 		return
 	court_remaining = maxf(0.0, court_remaining - dt)
 	var total := float(court_order.get("duration", 270.0))
@@ -3643,6 +3824,8 @@ func _process_civilian_timers(dt: float) -> void:
 	var expired_indices: Array[int] = []
 	for i in range(civilian_orders.size()):
 		var ord: Dictionary = civilian_orders[i]
+		if time_speed == 50.0 and (ord.get("urgent", false) or not _job_for(ord).is_empty()):
+			continue
 		var rem := float(ord.get("remaining", float(ord.get("duration", 95.0)))) - dt
 		ord["remaining"] = rem
 		if rem <= 20.0 and (ord.get("urgent", false) or not _job_for(ord).is_empty()) and not bool(ord.get("_urgent_notified", false)):
@@ -3671,7 +3854,7 @@ func _refresh_civilian_orders() -> void:
 	var slots := 2
 	for cell in occupied:
 		var rec: Dictionary = occupied[cell]
-		if cell == rec["origin"] and String(rec["id"]) == "market_stalls" and not rec.has("construction_remaining"):
+		if cell == rec["origin"] and String(rec["id"]) in ["market_stalls", "silk_market"] and not rec.has("construction_remaining"):
 			slots += 2
 	if market_penalty_seasons > 0:
 		slots = maxi(1, slots - 2)
@@ -3756,6 +3939,7 @@ func _live_order(result: Dictionary) -> Dictionary:
 	if serial < 0 or game_over:
 		return {}
 	var orders: Array = civilian_orders.duplicate()
+	orders.append_array(debug_console.orders.values())
 	if not court_done and not court_failed:
 		orders.append(court_order)
 	if not court_fabric_done:
@@ -3783,9 +3967,10 @@ func _shop_name(shop: String) -> String:
 
 func _blocker(plan: Dictionary) -> String:
 	var spec: Dictionary = plan.result.selection.fabric_spec
-	if spec.material == "silk" and current_phase < 3:
+	var debug_order := bool(plan.result.order.get("debug_order", false))
+	if not debug_order and spec.material == "silk" and current_phase < 3:
 		return "生丝工艺待第三阶开放（永乐开局后 120 秒）"
-	if (spec.weave == "jin" or plan.result.selection.gold) and current_phase < 4:
+	if not debug_order and (spec.weave == "jin" or plan.result.selection.gold) and current_phase < 4:
 		return "织金工艺待万历开放"
 	for stage in plan.stages:
 		if _staffed(stage.shop) == 0:
@@ -3885,11 +4070,7 @@ func _on_desk_submitted(result: Dictionary) -> void:
 	for key in plan.buy:
 		actions.append({"label": "缺%s × %d　·　定位来源" % [RES_NAMES[key], plan.buy[key]], "cb": _locate_material.bind(key)})
 	actions.append({"label": "暂不排产", "cb": func(): pass})
-	var limit := float(ERAS[era_index].duration) - era_elapsed
-	if not result.is_fabric_order:
-		limit = minf(limit, court_remaining)
-	if not result.is_court:
-		limit = float(order.remaining)
+	var limit := economy.limit(plan)
 	var note := "剩余 %d 秒，确认即扣料，完工自动交付。误期不退工料。" % ceili(limit)
 	if not production_queue.is_empty():
 		note += " 当前在制 %d 批。" % production_queue.size()
@@ -3948,11 +4129,7 @@ func _work_batch(shop: String, dt: float, speed: float) -> bool:
 		var stage: Dictionary = job.stages[0]
 		if stage.shop != shop:
 			continue
-		var limit := float(ERAS[era_index].duration) - era_elapsed
-		if not job.result.is_court:
-			limit = float(job.order.remaining)
-		elif not job.result.is_fabric_order:
-			limit = minf(limit, court_remaining)
+		var limit := economy.limit(job)
 		job.elapsed += clampf(limit, 0.0, dt) * speed
 		if job.elapsed >= stage.qty * stage.seconds:
 			job.done += stage.qty * stage.seconds
@@ -3971,7 +4148,14 @@ func _deliver_batch(job: Dictionary) -> void:
 	var payout := float(result["payout"])
 	var qual := float(result["quality"])
 	_archive_delivery(result, job)
-	if bool(result["is_court"]) and bool(result.get("is_fabric_order", false)):
+	var debug_order := bool(job.order.get("debug_order", false))
+	if debug_order:
+		var payment := economy.revenue(job)
+		economy.post("官府交付", payment)
+		garment_stock[0].payout = payment
+		debug_console.orders.erase(sel.form)
+		_toast("官府调试单交付 · %s" % sel.form_label, COL_GOLD)
+	elif bool(result["is_court"]) and bool(result.get("is_fabric_order", false)):
 		court_fabric_done = true
 		var mult := _exam_court_payout_mult()
 		if unlocked_abilities.has("libu_praise"): mult += 0.20
@@ -4009,14 +4193,15 @@ func _deliver_batch(job: Dictionary) -> void:
 	garment_stock[0]["profit"] = garment_stock[0].payout - job.cost
 	if bool(result["is_court"]):
 		var fabric_done := bool(result.get("is_fabric_order", false))
-		var done_title := String((court_fabric_order if fabric_done else court_order).get("title", ""))
+		var done_title := String(job.order.get("title", ""))
 		_record_history(("官造布料 · " if fabric_done else "官造成衣 · ") + done_title,
 			"品质 %d，拨银 %d 两，本批利润 %+d 两。%s" % [roundi(qual), int(garment_stock[0].payout), int(garment_stock[0].profit), "已登入库房匹料。" if fabric_done else "已录成衣柜。"])
 	else:
 		_record_history("民礼成交 · " + String(sel.get("form_label", "")),
 			"%s，售得 %d 两，品质 %d，本批利润 %+d 两。" % [String(sel.get("fabric_tags", "")), int(garment_stock[0].payout), roundi(qual), int(garment_stock[0].profit)])
-	street.deliver(job)
-	_advance_masters(result)
+	if not debug_order:
+		street.deliver(job)
+		_advance_masters(result)
 	_record_compendium(result, job, int(garment_stock[0].payout))
 	sound.play("deliver")
 	if not result.is_court:
@@ -4174,6 +4359,9 @@ func _advance_masters(result: Dictionary) -> void:
 
 
 func _on_desk_rejected(reason: String, penalty_exam: float) -> void:
+	if desk_modal._order.get("debug_order", false):
+		_toast(reason + "（调试单不扣考成）", COL_CINNABAR)
+		return
 	if prologue:
 		if not prologue.rescued:
 			prologue.rescued = true
@@ -4452,6 +4640,21 @@ func _build_ui() -> void:
 	speed_seal.offset_top = 106
 	speed_seal.offset_bottom = 219
 	speed_seal.pressed.connect(_cycle_speed)
+	fast_forward = _art_button(_build_art("time_27", Rect2(180, 256, 1700, 1520)), Vector2(120, 107))
+	root.add_child(fast_forward)
+	fast_forward.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	fast_forward.offset_left = -236
+	fast_forward.offset_right = -116
+	fast_forward.offset_top = 109
+	fast_forward.offset_bottom = 216
+	fast_forward.pressed.connect(_toggle_fast_forward)
+	fast_mark = TextureRect.new()
+	fast_mark.texture = _build_art("time_28", Rect2(144, 490, 1680, 1100))
+	fast_mark.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	fast_mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	fast_mark.position = Vector2(6, 21)
+	fast_mark.size = Vector2(94, 62)
+	fast_forward.add_child(fast_mark)
 	_sync_speed_button()
 
 	era_forward = _art_button(_build_art("time_9", Rect2(222, 232, 1604, 1604)), Vector2(72, 72))
@@ -4463,19 +4666,6 @@ func _build_ui() -> void:
 	era_forward.offset_bottom = 91
 	era_forward.pressed.connect(_ask_next_era)
 
-	free_build_btn = Button.new()
-	free_build_btn.text = "自由建造"
-	free_build_btn.tooltip_text = "免费建造所有建筑，跳过时代和升级前置条件。"
-	free_build_btn.toggle_mode = true
-	free_build_btn.focus_mode = Control.FOCUS_NONE
-	free_build_btn.add_theme_font_size_override("font_size", 17)
-	free_build_btn.toggled.connect(_set_free_build)
-	root.add_child(free_build_btn)
-	free_build_btn.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	free_build_btn.offset_left = -708
-	free_build_btn.offset_right = -566
-	free_build_btn.offset_top = 34
-	free_build_btn.offset_bottom = 76
 
 
 
@@ -4768,17 +4958,23 @@ func _build_ui() -> void:
 	dock_cards_row.add_theme_constant_override("separation", 6)
 	build_scroll.add_child(dock_cards_row)
 
-	# --- 优雅飘字提示 ---
+	# 顶部操作区下方。预警与临时提示自动纵向排布，长文案可向下扩展。
+	notice_stack = VBoxContainer.new()
+	root.add_child(notice_stack)
+	notice_stack.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	notice_stack.offset_left = -310
+	notice_stack.offset_right = 310
+	notice_stack.offset_top = 184
+	notice_stack.offset_bottom = 184
+	notice_stack.add_theme_constant_override("separation", 14)
+	notice_stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
 	toast_panel = PanelContainer.new()
-	toast_panel.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	toast_panel.offset_left = -310
-	toast_panel.offset_right = 310
-	toast_panel.offset_top = 100
-	toast_panel.offset_bottom = 138
+	toast_panel.custom_minimum_size.y = 56
 	toast_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	toast_panel.visible = false
-	toast_panel.add_theme_stylebox_override("panel", _style_box(Color("fbf5e7f5"), COL_GOLD, 2, 8, 14, 7, true))
-	root.add_child(toast_panel)
+	toast_panel.add_theme_stylebox_override("panel", _style_box(Color("fbf5e7f5"), COL_GOLD, 2, 8, 14, 12, true))
+	notice_stack.add_child(toast_panel)
 	toast_lbl = Label.new()
 	toast_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	toast_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -4806,8 +5002,8 @@ func _build_ui() -> void:
 		"建造　点击「建造」选择建筑，按 R 转向，左键放置",
 		"拆除　建造时右键点击目标拆除，按 Esc 退出建造",
 		"交互　点击建筑查看详情，点击人物改名，按 I 查看库房全览",
-		"订单　点击市集摊位接民单，点击「敕令」查看朝廷要求",
-		"时间　空格暂停或继续，点击印章切换暂停、1 倍和 5 倍速",
+		"订单　点击市集摊位或绸缎市集接民单，点击「敕令」查看朝廷要求",
+		"时间　空格暂停或继续，印章切换暂停、1 倍和 5 倍，纸笔开关 50 倍速",
 		"快捷　M 循环五类地图模式，F8 静音/开启昼夜音景",
 	])
 	hint_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -4847,35 +5043,27 @@ func _build_ui() -> void:
 		hint_motion.tween_property(hint_panel, "position:x", 14.0 if hint_expanded else -hint_panel.size.x, 0.22)
 	)
 
-	ledger_btn.position = Vector2(368, 122)
-	ledger_btn.focus_mode = Control.FOCUS_NONE
-	ledger_btn.add_theme_font_override("font",font_serif)
-	ledger_btn.add_theme_font_size_override("font_size",16)
-	ledger_btn.add_theme_color_override("font_color",COL_IVORY)
-	ledger_btn.add_theme_stylebox_override("normal",_style_box(COL_TEAL,COL_GOLD,1,5,13,7))
-	ledger_btn.add_theme_stylebox_override("hover",_style_box(COL_TEAL_LIGHT,COL_GOLD,1,5,13,7))
-	ledger_btn.add_theme_stylebox_override("pressed",_style_box(COL_TEAL,COL_GOLD,1,5,13,7))
-	ledger_btn.pressed.connect(economy_panel.open)
-	root.add_child(ledger_btn)
 	inspector.setup(self, root)
 	_make_court_ui(root)
 	_make_market_ui(root)
 	_make_era_prompt(root)
 	_build_inventory_modal(root)
 
-	# 地图模式工具条（正常 / 生产 / 水利 / 人口 / 商业 + 典藏入口），由 BureauInfo 填充
+	# 右下角地图模式，图例展开时向上增长，按钮保持原位。
 	map_toolbar = VBoxContainer.new()
-	map_toolbar.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	map_toolbar.offset_left = -320
-	map_toolbar.offset_right = 320
-	map_toolbar.offset_top = 172
-	map_toolbar.add_theme_constant_override("separation", 4)
-	map_toolbar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(map_toolbar)
+	map_toolbar.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	map_toolbar.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	map_toolbar.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	map_toolbar.position -= Vector2(18, 16)
+	map_toolbar.alignment = BoxContainer.ALIGNMENT_END
+	map_toolbar.add_theme_constant_override("separation", 6)
+	map_toolbar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	# --- 尚衣绘坊织造台、可视化库房总账阁与事件弹窗层 ---
 	desk_modal = DESK_SCRIPT.new()
 	desk_modal.locate_material.connect(_locate_material)
+	desk_modal.archive_requested.connect(bureau.open_desk_form)
 	desk_modal.submitted.connect(_on_desk_submitted)
 	desk_modal.rejected_ritual.connect(_on_desk_rejected)
 	ui_layer.add_child(desk_modal)
@@ -4894,6 +5082,8 @@ func _build_ui() -> void:
 
 	add_child(bureau)
 	bureau.setup(self, drawer_stack, map_toolbar)
+	ui_layer.add_child(debug_console)
+	debug_console.setup(self)
 
 	_refresh_drawer_tabs()
 
@@ -5024,7 +5214,7 @@ func _fit_drawer_scroll() -> void:
 func _set_free_build(enabled: bool) -> void:
 	free_build = enabled
 	free_build_btn.set_pressed_no_signal(enabled)
-	free_build_btn.text = "自由建造 · 开" if enabled else "自由建造"
+	free_build_btn.text = "自由建造 · 开" if enabled else "自由建造 · 关"
 	if not enabled and not _building_unlocked(building_specs_by_id[selected_build_id]):
 		_select_first_available_building()
 	_rebuild_dock_cards()
@@ -5063,6 +5253,49 @@ func _calendar_field(frame: Control, left_edge: int, right_edge: int, face: Font
 	return field
 
 
+func _supply_fast_forward() -> void:
+	silver = maxf(silver, 9999.0)
+	grain = maxf(grain, 9999.0)
+	court_exam = 100.0
+	grain_status = "abundant"
+	consecutive_famine_seasons = 0
+	artisans = maxi(artisans, artisan_capacity)
+	for key in inv:
+		inv[key] = maxi(999, int(inv[key]))
+
+
+func _pause_for_collected_order() -> void:
+	if collected_order_notified or paused or time_speed != 50.0 or prologue or interlude_date > 0.0:
+		return
+	if court_done or court_failed or compendium.entries.is_empty():
+		return
+	var entry: Dictionary = compendium.find_entry_for_form(String(court_order.get("req_form", "")))
+	if entry.is_empty():
+		return
+	collected_order_notified = true
+	paused = true
+	_toast("敕令衣样已入图鉴，已暂停。按空格继续 50 倍速。", COL_TEAL)
+	_sync_speed_button()
+
+
+func _toggle_fast_forward() -> void:
+	if game_over or _modal_blocking():
+		return
+	if time_speed == 50.0 and not paused:
+		time_speed = previous_speed
+	else:
+		if prologue:
+			prologue.finish()
+		if time_speed != 50.0:
+			previous_speed = time_speed
+		time_speed = 50.0
+		_supply_fast_forward()
+	paused = false
+	_pause_for_collected_order()
+	_recalc_building_staffing()
+	_refresh_all_ui()
+
+
 func _cycle_speed() -> void:
 	_select_speed(1 if paused else (2 if time_speed == 1.0 else 0))
 
@@ -5070,19 +5303,24 @@ func _cycle_speed() -> void:
 func _select_speed(state: int) -> void:
 	if game_over or _modal_blocking():
 		return
+	var was_fast := time_speed == 50.0
 	paused = state == 0
 	if not paused:
 		time_speed = 5.0 if state == 2 else 1.0
+		if was_fast:
+			_recalc_building_staffing()
 	_sync_speed_button()
 
 
 func _sync_speed_button() -> void:
-	var state := 0 if paused else (2 if time_speed == 5.0 else 1)
+	var state := 0 if paused else (3 if time_speed == 50.0 else (2 if time_speed == 5.0 else 1))
 	if state == shown_speed:
 		return
 	shown_speed = state
-	speed_seal.texture_normal = speed_upright[state]
-	speed_seal.tooltip_text = ["已暂停 · 点击恢复 1 倍", "1 倍速 · 点击切换至 5 倍", "5 倍速 · 点击暂停"][state]
+	fast_mark.visible = state == 3
+	fast_forward.tooltip_text = "恢复 %d 倍速" % int(previous_speed) if state == 3 else "开启 50 倍速 · 跳过序章、资源充裕、免逾期"
+	speed_seal.texture_normal = speed_upright[0 if state == 3 else state]
+	speed_seal.tooltip_text = ["已暂停 · 点击恢复 1 倍", "1 倍速 · 点击切换至 5 倍", "5 倍速 · 点击暂停", "50 倍速 · 点击暂停"][state]
 
 
 func _build_art(filename: String, region: Rect2) -> Texture2D:
@@ -5096,12 +5334,13 @@ func _build_art(filename: String, region: Rect2) -> Texture2D:
 		if raw != null:
 			raw.generate_mipmaps()
 			source = ImageTexture.create_from_image(raw)
-	if filename == "txtui" and source != null:
+	if filename in ["txtui", "event_scroll"] and source != null:
 		var paper_image := source.get_image()
 		if paper_image.is_compressed():
 			paper_image.decompress()
 		paper_image = paper_image.get_region(Rect2i(region))
-		paper_image.resize(432, 216, Image.INTERPOLATE_LANCZOS)
+		var paper_size := Vector2i(740, 466) if filename == "event_scroll" else Vector2i(432, 216)
+		paper_image.resize(paper_size.x, paper_size.y, Image.INTERPOLATE_LANCZOS)
 		paper_image.generate_mipmaps()
 		return ImageTexture.create_from_image(paper_image)
 	var atlas := AtlasTexture.new()
@@ -5137,15 +5376,35 @@ func _build_paper_style(inset: int) -> StyleBoxTexture:
 	return paper
 
 
+func _event_scroll_style() -> StyleBoxTexture:
+	if event_scroll_paper == null:
+		event_scroll_paper = _build_art("event_scroll", Rect2(40, 230, 2110, 1330))
+	var paper := StyleBoxTexture.new()
+	paper.texture = event_scroll_paper
+	# 保留两端卷轴与系绳，正文区域随事件内容拉伸。
+	paper.set_texture_margin(SIDE_LEFT, 88)
+	paper.set_texture_margin(SIDE_RIGHT, 50)
+	paper.set_texture_margin(SIDE_TOP, 48)
+	paper.set_texture_margin(SIDE_BOTTOM, 48)
+	paper.set_content_margin(SIDE_LEFT, 106)
+	paper.set_content_margin(SIDE_RIGHT, 66)
+	paper.set_content_margin(SIDE_TOP, 58)
+	paper.set_content_margin(SIDE_BOTTOM, 58)
+	paper.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_STRETCH
+	paper.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_STRETCH
+	return paper
+
+
 func _show_left_launchers(enabled: bool) -> void:
 	build_launcher.visible = enabled
 	court_launcher.visible = enabled
 	build_hint.visible = enabled and prologue == null
-	ledger_btn.visible = enabled
 
 
 func _set_build_open(opened: bool) -> void:
 	if opened:
+		if bureau.layers.mode == 3:
+			bureau.layers.select(0)
 		inspector.close()
 	if build_window.visible == opened:
 		return
@@ -5477,7 +5736,7 @@ func _sync_civilian_box(box: VBoxContainer) -> void:
 
 
 func _hud_resource_totals() -> Vector4i:
-	return Vector4i(roundi(silver), roundi(grain), artisans, roundi(court_exam))
+	return Vector4i(roundi(silver), roundi(grain), _effective_artisans() if time_speed == 50.0 else artisans, roundi(court_exam))
 
 
 func _make_court_ui(root: Control) -> void:
@@ -5676,6 +5935,8 @@ func _refresh_calendar() -> void:
 
 
 func _refresh_all_ui() -> void:
+	if time_speed == 50.0 and not game_over:
+		_supply_fast_forward()
 	inspector.refresh()
 	var era: Dictionary = ERAS[era_index]
 	# ① 资源与人口条
@@ -5709,10 +5970,6 @@ func _refresh_all_ui() -> void:
 	silver_val_lbl.add_theme_color_override("font_color", COL_CINNABAR if silver < 0.0 else COL_INK)
 
 	var net := _estimated_season_grain_prod() - _season_grain_need()
-	var risk := "  ·  每季缺粮 %.1f" % -net if net < 0 else ""
-	ledger_btn.text = "经营总览" + risk
-	ledger_btn.tooltip_text = "查看季账、缺粮风险、订单调度与市场行情"
-	ledger_btn.reset_size()
 	var net_str := "+%d" % roundi(net) if net >= 0.0 else "%d" % roundi(net)
 	var grain_summary := "仓廪充盈"
 	var grain_color := COL_INK
@@ -5730,6 +5987,8 @@ func _refresh_all_ui() -> void:
 	artisan_val_lbl.get_parent_control().tooltip_text = "在籍匠人 %d\n已派工 %d / 可用 %d · 席位 %d" % [
 		artisans, assigned_artisans, _effective_artisans(), artisan_capacity,
 	]
+	if time_speed == 50.0:
+		artisan_val_lbl.get_parent_control().tooltip_text = "快进临时增援 · 已派工 %d / 可用 %d" % [assigned_artisans, _effective_artisans()]
 	var band := "上等" if court_exam >= 80.0 else ("称职" if court_exam >= 50.0 else "严督")
 	exam_val_lbl.text = str(totals.w)
 	exam_val_lbl.get_parent_control().tooltip_text = "朝廷考成 · %s\n%s" % [band, _exam_buff_desc()]
@@ -5836,13 +6095,25 @@ func _record_history(entry_title: String, body: String, meta: Dictionary = {}) -
 		bureau.record_history(entry_title, body, meta)
 
 
-func _show_event_modal(title: String, body: String, actions: Array, border_col: Color, meta: Dictionary = {}) -> void:
+func _show_event_modal(title: String, body: String, actions: Array, border_col: Color, meta: Dictionary = {}, pause_clock := false) -> void:
+	var present := _show_event_modal.bind(title, body, actions, border_col, meta)
+	if game_over:
+		queued_events.clear()
+	elif modal_host.visible and not pause_clock:
+		queued_events.append(present)
+		return
+	elif modal_host.visible and active_event.is_valid():
+		# 土木堡优先，先前未处理的普通事件在决议后恢复。
+		queued_events.push_front(active_event)
+	active_event = Callable() if pause_clock or game_over else present
+	var was_paused := paused
+	if pause_clock:
+		paused = true
 	if inventory_modal:
 		inventory_modal.hide()
 	_close_resident_editor()
 	_clear_children(modal_host)
 	modal_host.visible = true
-	paused = true
 
 	var banner_tex: Texture2D = null
 	var banner_key := String(meta.get("banner", meta.get("image", "")))
@@ -5859,8 +6130,9 @@ func _show_event_modal(title: String, body: String, actions: Array, border_col: 
 	modal_host.add_child(center)
 
 	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(710 if banner_tex != null else 590, 0)
-	panel.add_theme_stylebox_override("panel", _style_box(Color("f7f0e1"), border_col, 2, 10, 22, 16, true))
+	panel.custom_minimum_size = Vector2(840 if banner_tex != null else 720, 0)
+	panel.add_theme_stylebox_override("panel", _event_scroll_style())
+	panel.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	center.add_child(panel)
 
 	var vb := VBoxContainer.new()
@@ -5946,9 +6218,12 @@ func _show_event_modal(title: String, body: String, actions: Array, border_col: 
 		var cb: Callable = act["cb"]
 		btn.pressed.connect(func() -> void:
 			modal_host.visible = false
-			if not game_over:
-				paused = false
+			active_event = Callable()
+			if pause_clock and not game_over:
+				paused = was_paused
 			cb.call()
+			if not modal_host.visible and not queued_events.is_empty():
+				queued_events.pop_front().call()
 			_refresh_all_ui()
 		)
 		hb.add_child(btn)

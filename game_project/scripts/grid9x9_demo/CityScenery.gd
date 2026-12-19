@@ -162,7 +162,7 @@ func advance(dt: float, game, level: int) -> void:
 	for cell in boats:
 		var b: Dictionary = boats[cell]
 		var phase := clock*0.53 + float(cell.x+cell.y)
-		b.hull.position = Resident.cell_to_world_xz(cell) + b.axis*(1.74*sin(phase)) + Vector3.UP*(0.19+0.04*sin(phase*5.0))
+		b.hull.position = game._cell_to_world(cell) + b.axis*(1.74*sin(phase)) + Vector3.UP*(0.19+0.04*sin(phase*5.0))
 	if level < 4:
 		return
 	if not sun:

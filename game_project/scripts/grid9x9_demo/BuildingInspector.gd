@@ -21,6 +21,9 @@ const TIPS := {
 	"silk_wash": "煮茧抽丝，每轮将蚕室送来的 1 份蚕茧制成 1 份生丝，供织作坊和裁缝成衣坊使用。临水煮练可提升品质。",
 	"jacquard_loom": "挽花工与织手合力提经。每轮用生丝 2 份、染料 1 份织袍料。另有金线时再用 1 份，改织金锦。由织作坊升级而来。",
 	"market_stalls": "商贾在此送来民间订单。每座市集增开 2 个民单名额。按客人所求定样排产，交货换取库银。",
+	"silk_market": "商贾在此送来民间订单。每座市集增开 2 个民单名额。按客人所求定样排产，交货换取库银。",
+	"wall": "相邻城墙和城门会自动拼接。可在直墙上直接加建城门。",
+	"gate": "城门随墙线转向，门洞两侧可接石板道路，供行人出入。",
 	"road": "石板路与邻近路段自动相接。接到桥头，行人便可沿路穿过河道。作坊之间的调料不耗路费。",
 	"plain_canal": "与两类河道相通。隔岸可架桥，直岸可设码头。田地、磨坊紧贴河道便有活水之利，染坊还须将水口朝向河道。",
 	"scenic_canal": "带有岸景的水道，可与素河道连通。引水至田畔可催熟庄稼，接入磨坊可加快磨粮，直河段上可架桥。",
@@ -29,6 +32,11 @@ const TIPS := {
 }
 const DECOR := {
 	"embroidery_workshop": "陈列绷架与花样的绣房。要绣官补或缝制成衣，请建裁缝成衣坊。",
+	"forest": "松、樟、银杏与枫树搭配成林。只作景观，不占用匠人。",
+	"rocks": "峰石、苔石与岸石错落成堆。只作景观，不占用匠人。",
+	"blacksmith": "炉火与砧台点缀街市，适宜与手工作坊相邻。",
+	"porcelain_workshop": "烧造瓷器的窑坊，可与摊位相邻布置一条市街。",
+	"academy": "坊中读书讲学的院落，适合安置在河岸或静巷。",
 	"temple": "坊中祭孔行礼的庙宇，宜在门前留出一片开阔街道。",
 	"gold_silver": "陈列金银细工的作坊，不生产织造所用的金线。",
 }
@@ -185,7 +193,7 @@ func inspect(target: Vector2i) -> void:
 		if spec.cat == "housing":
 			intro = "寻常人家的居所，用来布置街巷。若要增添匠额，请建匠坊四合院。"
 		details.text = intro + "仅作景观，不产出物资。"
-	action.text = {"office": "查看敕令", "market_stalls": "查看民单", "warehouse": "查看库房总账", "official_granary": "查看库房总账"}.get(bid, "")
+	action.text = {"office": "查看敕令", "market_stalls": "查看民单", "silk_market": "查看民单", "warehouse": "查看库房总账", "official_granary": "查看库房总账"}.get(bid, "")
 	scroll.scroll_vertical = 0
 	show()
 	refresh()
@@ -227,7 +235,7 @@ func _activate() -> void:
 	match bid:
 		"office": game._open_court_desk()
 		"warehouse", "official_granary": game._open_warehouse_modal("all")
-		"market_stalls": game._open_market_orders()
+		"market_stalls", "silk_market": game._open_market_orders()
 
 
 func close() -> void:

@@ -41,6 +41,24 @@ func snap(tag: String) -> void:
 		img.save_png(dir + "/" + tag + ".png")
 
 
+func click_control(control: Control) -> bool:
+	var center := control.get_global_rect().get_center()
+	var motion := InputEventMouseMotion.new()
+	motion.position = center
+	motion.global_position = center
+	root.push_input(motion, true)
+	if root.gui_get_hovered_control() != control:
+		return false
+	for down in [true, false]:
+		var event := InputEventMouseButton.new()
+		event.position = center
+		event.global_position = center
+		event.button_index = MOUSE_BUTTON_LEFT
+		event.pressed = down
+		root.push_input(event, true)
+	return true
+
+
 func press(host, caption: String) -> bool:
 	for b in host.find_children("*", "Button", true, false):
 		if b.text == caption and b.is_visible_in_tree():
@@ -78,7 +96,7 @@ func check_film(era: int, skip: bool) -> void:
 	game._process(10.0)
 	film._process(1.0)
 	check(game.paused and game.era_elapsed == 0 and game.grain == food and game.court_remaining == deadline, "短卷期间时间、粮食与交期冻结")
-	check(game.sound.music_era == era and game.sound.day_player.playing and game.sound.night_player.volume_linear == 0 and not game.sound.play("confirm"), "短卷只播放本朝配乐")
+	check(game.sound.music_era == era and game.sound.film_music != null and game.sound.film_music.playing and game.sound.night_player.volume_linear == 0 and not game.sound.play("confirm"), "短卷只播放本朝配乐")
 	if skip:
 		var click := InputEventMouseButton.new()
 		click.button_index = MOUSE_BUTTON_LEFT
@@ -89,7 +107,7 @@ func check_film(era: int, skip: bool) -> void:
 		film._process(3.7)
 		check(game.era_film == film, "短卷未被经营倍速加快")
 		film._process(0.11)
-	check(game.era_film == null and not game.sound.in_film and game.paused and game.modal_host.visible, "观毕或跳过后仍需领命")
+	check(game.era_film == null and game.sound.film_music == null and game.paused and game.modal_host.visible, "观毕或跳过后仍需领命")
 
 
 func run() -> void:
@@ -101,13 +119,28 @@ func run() -> void:
 	bureau = game.bureau
 	clock = game.court_remaining
 	check(bureau != null and not game.drawer_open and game.drawer_tab_btns.size() == 6, "侧栏默认收起，含仓市/财政/排产/民单/匠人/时代六页")
-	check(not bureau.strip.visible and not game.map_toolbar.visible, "序章期间隐藏生产进度与地图工具")
+	check(not bureau.strip.visible and not game.map_toolbar.visible, "序章期间隐藏预警与地图工具")
 	await snap("00_prologue")
 	game.prologue.skip.pressed.emit()
 	await snap("01_main_collapsed")
 	await process_frame
-	check(bureau.strip.visible and game.map_toolbar.visible and bureau.layers.buttons.size() == 5, "出师后显示进度条与五类地图模式")
-	check(not bureau.alert.visible and bureau.progress.text.begins_with("生产"), "无危机时只显示生产进度")
+	check(game.map_toolbar.visible and bureau.layers.buttons.size() == 5, "出师后显示五类地图模式")
+	var book: Button = bureau.archive_button
+	var build_rect: Rect2 = game.build_launcher.get_global_rect()
+	check(book.is_visible_in_tree() and book.global_position.x == build_rect.position.x and book.global_position.y > build_rect.end.y, "百科典藏位于建造正下方并左对齐")
+	book.mouse_entered.emit()
+	await create_timer(0.25).timeout
+	check(bureau.archive_paper.position.x == 0 and book.size.x == build_rect.size.x, "悬停展开百科典藏纸框，整条可点击")
+	book.mouse_exited.emit()
+	await create_timer(0.2).timeout
+	check(book.size.x == book.size.y and bureau.archive_paper.position.x == -bureau.archive_paper.size.x, "移出后收起典藏文字和点击区域")
+	var modes: Array = bureau.layers.buttons
+	var last_rect: Rect2 = modes.back().get_global_rect()
+	var margin: Vector2 = game.hud_root.size - last_rect.end
+	check(margin.x >= 0 and margin.x < 32 and margin.y >= 0 and margin.y < 32, "地图按钮靠右下角排列")
+	check(modes.all(func(b): return b.text.is_empty() and b.get_child(0) is TextureRect and b.get_child(0).texture != null), "五个模式按钮仅使用图标")
+	check(modes[0].get_child(0).texture.atlas.resource_path.ends_with("/map.png") and modes[0].button_pressed, "正常模式默认选中地图图标")
+	check(not bureau.strip.visible and not bureau.alert.visible, "无危机时隐藏顶部预警栏")
 	check(game.sound.streams_loaded >= 2 and game.sound.day_player.stream != null and game.sound.night_player.stream != null, "昼夜音轨已加载")
 	game.sound.set_manual_night(1.0)
 	check(game.sound.night_player.volume_db > game.sound.day_player.volume_db, "夜间音景切到夜曲")
@@ -123,7 +156,7 @@ func run() -> void:
 	check(game.drawer_open and game.tab_warehouse.visible and game.market_grain_btn.is_visible_in_tree(), "仓市页：展开侧栏并显示应急采买")
 	game.drawer_tab_btns["finance"].pressed.emit()
 	await process_frame
-	check(bureau.panels["finance"].visible and game.ledger_btn.is_visible_in_tree(), "财政页：显示本季收支并接入经营总览")
+	check(bureau.panels["finance"].visible and game.street.button.is_visible_in_tree(), "财政页显示本季收支，阶段牌可打开经营总览")
 	var finance_text := ""
 	for lbl in bureau.lists["finance"].find_children("*", "Label", true, false):
 		finance_text += lbl.text + "\n"
@@ -158,7 +191,7 @@ func run() -> void:
 		game._build_at(Vector2i(item[0], 3), item[1])
 	game._process_construction(game._year_seconds())
 	bureau.summarize()
-	check(bureau.progress.text.contains("缺"), "进度条优先提示停工/缺匠作坊")
+	check(bureau.strip.get_children() == [bureau.alert], "建成生产建筑后顶部仅保留预警控件")
 	game.drawer_tab_btns["workers"].pressed.emit()
 	await process_frame
 	check(bureau.lists["workers"].get_child_count() >= 5, "匠人页列出各作坊用工")
@@ -173,6 +206,19 @@ func run() -> void:
 	check(bureau.layers.mode == 3, "优先派工自动切到人口模式查看分配")
 	bureau._prioritize(loom_cell)
 	check(game.staff_first == game.OUTSIDE and bool(game.occupied[mill_cell].active), "再次点击恢复自动排班")
+	await snap("03b_staffing")
+	var mill_point: Vector2 = bureau.layers.staffing_tags[mill_cell].get_center()
+	var loom_point: Vector2 = bureau.layers.staffing_tags[loom_cell].get_center()
+	game._handle_world_click(loom_point, false)
+	check(not game.inspector.visible and not game.occupied[loom_cell].active, "劳动力视图不弹出详情，无空闲匠人时不抢工")
+	game._handle_world_click(mill_point, true)
+	check(not game.occupied[mill_cell].active and game._recalc_assigned_artisans() == 1, "右键撤回一名匠人且保留建筑")
+	game._handle_world_click(loom_point, false)
+	game._recalc_building_staffing()
+	check(game.occupied[loom_cell].active and not game.occupied[mill_cell].active and game.assigned_artisans == 2, "左键增派一人，重排后保留手动调配")
+	for cell in [mill_cell, loom_cell]:
+		bureau._prioritize(cell)
+		bureau._prioritize(cell)
 	game.artisans = 3
 	game._recalc_building_staffing()
 	bureau.layers.select(0)
@@ -215,9 +261,10 @@ func run() -> void:
 	game.desk_modal._submit_btn.pressed.emit()
 	check(press(game.modal_host.get_child(-1), "确认扣料并排产"), "官造布料可确认排产")
 	bureau.summarize()
-	check(game.production_queue.size() == 1 and bureau.progress.text.begins_with("生产   1 批"), "顶部进度条显示在制批次")
+	check(game.production_queue.size() == 1 and bureau.strip.get_children() == [bureau.alert], "排产后不再显示顶部生产进度")
 	game.drawer_tab_btns["queue"].pressed.emit()
 	await snap("04_sidebar_queue")
+	check(bureau.panels["queue"].get_child(0).text.begins_with("在制 1 批"), "侧栏排产页显示在制批次")
 	for i in 200:
 		if game.production_queue.is_empty():
 			break
@@ -228,13 +275,13 @@ func run() -> void:
 	# 地图模式
 	game.paused = false
 	game._refresh_drawer_tabs()
-	bureau.layers.select(1)
+	modes[1].pressed.emit()
 	await process_frame
 	bureau.layers._process(0.0)
 	var label_hidden := not (game.occupied[Vector2i(2, 3)].label_node as Label3D).visible
 	check(bureau.layers.mode == 1 and bureau.layers.visible and label_hidden, "生产模式遮挡三维标签并可绘制")
 	await snap("05_map_production")
-	bureau.layers.select(2)
+	modes[2].pressed.emit()
 	game.occupied[Vector2i(2, 2)] = {"id": "plain_canal", "origin": Vector2i(2, 2)}
 	bureau.layers._process(0.0)
 	await process_frame
@@ -242,22 +289,38 @@ func run() -> void:
 	check(("受益 2 处" in bureau.layers.legend.text), "水利模式标出受益的田地与临河磨坊")
 	await snap("06_map_water")
 	game.occupied.erase(Vector2i(2, 2))
-	bureau.layers.select(3)
+	modes[3].pressed.emit()
 	await process_frame
 	check(("派工" in bureau.layers.legend.text) and ("在岗" in bureau.layers.legend.text), "人口模式图例标明派工与在岗")
 	await snap("07_map_population")
-	bureau.layers.select(4)
+	modes[4].pressed.emit()
 	await process_frame
-	check(("潜在顾客" in bureau.layers.legend.text) and ("成交" in bureau.layers.legend.text), "商业模式图例区分潜在顾客与成交")
+	check(("点击顾客或气泡查看订单" in bureau.layers.legend.text) and ("成交" in bureau.layers.legend.text), "商业模式提示点击顾客或气泡")
 	await snap("08_map_commerce")
+	check(modes[4].button_pressed and modes[4].get_global_rect() == last_rect, "切换地图模式时高亮跟随，图例不挤动按钮")
+	var bubbles: Array = bureau.layers.order_bubbles
+	check(not bubbles.is_empty(), "有民单的顾客显示订单气泡")
+	if not bubbles.is_empty():
+		var bubble = bubbles[0]
+		var target: Dictionary = bubble.order
+		check(target.audience.any(func(entry): return game.street.ROLES[entry.group] == bubble.customer.role), "气泡显示在匹配客群的居民头顶")
+		var customer_pos: Vector2 = game.camera.unproject_position(bubble.customer.to_global(Vector3(0, 2.14, 0)))
+		game._handle_world_click(customer_pos, false)
+		check(game.desk_modal.visible and game.desk_modal._order.title == target.title and not game.resident_editor.visible and not game.resident_card.visible, "点击顾客直接打开对应民单，不显示改名界面")
+		game.desk_modal.hide()
+		game.civilian_orders.reverse()
+		bubble.pressed.emit()
+		check(game.desk_modal.visible and game.desk_modal._order.title == target.title, "民单顺序变化后点击气泡仍打开原订单")
+		game.desk_modal.hide()
+		game.civilian_orders.reverse()
 	send_key(KEY_M)
 	await process_frame
 	bureau.layers._process(0.0)
 	check(bureau.layers.mode == 0 and not bureau.layers.visible and (game.occupied[Vector2i(2, 3)].label_node as Label3D).visible, "M 键回到正常模式并恢复三维标签")
 	send_key(KEY_M)
 	await process_frame
-	check(bureau.layers.mode == 1, "M 键循环切换地图模式")
-	bureau.layers.select(0)
+	check(bureau.layers.mode == 1 and modes[1].button_pressed, "M 键循环切换地图模式并更新高亮")
+	modes[0].pressed.emit()
 
 	# 官造成衣交付，自动收入图鉴
 	game.current_phase = 3
@@ -280,15 +343,23 @@ func run() -> void:
 	check(game.court_done and game.compendium.entries.size() == 1, "官造成衣交付并自动收入衣冠图鉴")
 
 	# 典藏（第三层）
-	bureau.open_archive(0)
+	book.pressed.emit()
 	await process_frame
 	check(bureau.archive.visible and game.paused and bureau.index.item_count == game.DESK_SCRIPT.FORMS.size() and bureau.art.texture != null, "衣冠图鉴列出全部服饰并显示图样")
 	var collected_idx := -1
+	var masked := 0
 	for j in bureau._page_forms.size():
 		if String(bureau._page_forms[j].id) == "civil_round_collar":
 			collected_idx = j
+			continue
+		bureau._read_entry(j)
+		var shade: TextureRect = bureau.locked_garment
+		if shade.is_visible_in_tree() and shade.texture != null and shade.texture.get_size() == bureau.art.texture.get_size() and shade.self_modulate == Color(0, 0, 0, 0.72):
+			masked += 1
+	check(masked == bureau._page_forms.size() - 1, "所有未收录服饰均叠加同尺寸的半透明黑色轮廓")
 	bureau.index.select(collected_idx)
 	bureau._read_entry(collected_idx)
+	check(not bureau.locked_garment.visible, "切回已收录服饰时恢复原色")
 	check(collected_idx >= 0 and bureau.detail.text.contains("材质") and bureau.detail.text.contains("累计"), "图鉴藏品展示五维物料与成交记录")
 	check(bureau.title.text.contains("圆领补服") and "永乐" in bureau.detail.text, "图鉴藏品记录形制与年代")
 	bureau.rename_input.text = "御赐孔雀圆领袍"
@@ -386,14 +457,19 @@ func run() -> void:
 	game.era_elapsed = game.ERAS[0].duration - 0.1
 	game.season_timer = 0.0
 	game.court_done = true
-	game._process(0.2)
+	game.speed_seal.pressed.emit()
+	game.fast_forward.pressed.emit()
+	check(game.time_speed == 50.0 and game.fast_mark.visible and game.fast_forward.get_global_rect().end.x < game.speed_seal.get_global_rect().position.x, "纸笔在印章左侧，点击叠显 50 倍")
+	game.fast_forward.pressed.emit()
+	check(game.time_speed == 5.0 and not game.fast_mark.visible, "再点纸笔恢复原有五倍速")
+	game.fast_forward.pressed.emit()
+	game._process(0.004)
 	check(game._current_year() == 1425 and game.era_title_lbl.text == "洪熙", "永乐结束后先进入洪熙")
 	var old_grain: float = game.grain
-	game._process(24.25 * game.INTERLUDE_SECONDS_PER_YEAR)
+	game._process(24.25 * game.INTERLUDE_SECONDS_PER_YEAR / 50.0)
 	check(game._current_year() == 1449 and not game.paused and not game.triggered_events.has("interlude_tumu_crisis"), "正统十四年入秋前不触发")
-	game.time_speed = 5.0
 	game._process(2.0)
-	check(game.era_index == 0 and game.paused and game.era_title_lbl.text == "正统" and game.calendar_year_lbl.text == "1449年" and game.calendar_season_lbl.text == "秋", "五倍速跨年停在正统十四年秋")
+	check(game.era_index == 0 and game.paused and game.era_title_lbl.text == "正统" and game.calendar_year_lbl.text == "1449年" and game.calendar_season_lbl.text == "秋", "五十倍速跨年停在正统十四年秋")
 	game._process(30.0)
 	check(game._current_year() == 1449 and game.grain == old_grain, "决议期间不走时、不扣粮")
 	await process_frame
@@ -403,6 +479,7 @@ func run() -> void:
 	check(root.get_visible_rect().encloses(choices.back().get_global_rect()), "第四项决议完整显示")
 	await snap("14_tumu_1449")
 	check(press_starts(game.modal_host, "倾局供应朝廷"), "正统年间裁决军衣去向")
+	check(not game.paused and game.time_speed == 50.0, "土木堡决议后恢复五十倍速")
 	check(bureau.history[0].subtitle.contains("1449年"), "土木堡局志保留事发年份")
 	game._process(2.0)
 	check_film(1, false)
@@ -413,6 +490,9 @@ func run() -> void:
 	game.era_elapsed = 39.9
 	game._process(0.2)
 	check(game.hongzhi_refugee_triggered and game._current_year() == 1490 and game.modal_host.visible, "弘治三年独立触发松汀水患")
+	var before_flood: float = game.era_elapsed
+	game._process(0.1)
+	check(not game.paused and game.era_elapsed > before_flood, "水患弹窗不暂停")
 	await snap("15_hongzhi_1490")
 	# 重新开局，走玩家主动换朝入口。
 	game.queue_free()
@@ -428,7 +508,8 @@ func run() -> void:
 	check(game.era_index == 1 and press_starts(game.modal_host, "遵旨领命"), "手动快进裁决后进入弘治")
 	game._ask_next_era()
 	game._confirm_next_era()
-	check(game._current_year() == 1537 and game.era_title_lbl.text == "嘉靖" and press_starts(game.modal_host, "谨守服制"), "飞鱼服之辨发生在嘉靖十六年")
+	check(game._current_year() == 1537 and game.era_title_lbl.text == "嘉靖" and not game.paused, "飞鱼服之辨发生在嘉靖十六年且不暂停")
+	check(press_starts(game.modal_host, "谨守服制"), "嘉靖抉择可在换朝前处理")
 	game._process(0.1)
 	check(game.era_index == 2 and game._current_year() == 1573, "嘉靖抉择后才进入万历")
 	check_film(2, false)
@@ -436,6 +517,74 @@ func run() -> void:
 	var saved: Dictionary = game.capture_save_state()
 	game._apply_save_state(saved)
 	check(game.era_index == 2 and game.era_film == null, "读取万历存档不重播短卷")
+	game.queue_free()
+	await process_frame
+	game = load("res://scenes/Grid9x9Demo.tscn").instantiate()
+	root.add_child(game)
+	game.set_process(false)
+	game.compendium.set_storage_path("user://ming_compendium_bureau_selftest.json")
+	bureau = game.bureau
+	game.fast_forward.pressed.emit()
+	check(game.prologue == null and game.time_speed == 50.0, "纸笔直接跳过序章")
+	check(game.paused and game.collected_order_notified, "已入鉴圆领补服敕令暂停五十倍速")
+	game._open_court_desk()
+	var desk = game.desk_modal
+	await process_frame
+	var help_rect: Rect2 = desk._archive_help.get_global_rect()
+	check(desk._archive_help.is_visible_in_tree() and desk._stage_clip.get_global_rect().encloses(help_rect) and help_rect.end.y < desk._seal_panel.get_global_rect().position.y, "绿色问号完整显示在衣样印章上方")
+	bureau.compendium_filter = "civilian"
+	var collected: Dictionary = game.compendium.find_entry_for_form("civil_round_collar")
+	game.compendium.rename_entry(collected.key, "御赐孔雀圆领袍")
+	await snap("16_garment_help")
+	check(click_control(desk._archive_help), "鼠标点击命中绿色问号，未被预览层遮挡")
+	await snap("17_garment_archive")
+	check(bureau.archive.visible and not desk.visible and bureau.title.text == "御赐孔雀圆领袍", "穿过分类筛选直达已改名的对应衣样")
+	var escape := InputEventKey.new()
+	escape.pressed = true
+	escape.keycode = KEY_ESCAPE
+	game._unhandled_input(escape)
+	check(desk.visible and not bureau.archive.visible and game.paused, "Esc 返回制衣并保留原暂停状态")
+	desk._select_form(1)
+	desk._zoom_btn.pressed.emit()
+	var selection: Dictionary = desk._evaluate().sel.duplicate(true)
+	desk._archive_help.pressed.emit()
+	check(bureau._page_forms[bureau.index.get_selected_items()[0]].id == selection.form, "切换衣样后问号指向当前预览")
+	await process_frame
+	for btn in bureau.archive.find_children("*", "Button", true, false):
+		if btn.text.begins_with("合卷"):
+			check(click_control(btn), "鼠标点击合卷按钮")
+			break
+	check(desk.visible and desk._zoom_mode and desk._evaluate().sel == selection, "关闭典藏保留改样及放大状态")
+	desk.hide()
+	bureau.open_archive(0)
+	bureau.close_archive()
+	check(not desk.visible, "独立打开百科后不回制衣")
+	game._open_court_fabric_desk()
+	check(not desk._archive_help.visible, "纯布料单隐藏衣样问号")
+	desk.hide()
+	game.fast_forward.pressed.emit()
+	game.grain = 0.0
+	game.silver = 0.0
+	game.court_exam = 0.0
+	game.inv.cotton = 0
+	game.court_remaining = 0.1
+	game.civilian_orders[0].urgent = true
+	game.civilian_orders[0].remaining = 0.1
+	game.season_timer = game.SEASON_SECONDS - 0.1
+	game._process(0.01)
+	check(not game.paused and game.era_elapsed > 0, "同一敕令恢复后不重复暂停")
+	check(game.grain >= 9999 and game.silver >= 9999 and game.court_exam == 100 and game.inv.cotton >= 999 and game.grain_status == "abundant", "跨季保持粮银、原料与考成充足")
+	check(not game.game_over and not game.court_failed and game.civilian_overdue_count == 0, "保护敕令和急单不逾期")
+	game._enter_era(1, false)
+	check(not game.paused, "未收录的曳撒敕令不暂停")
+	game._enter_era(2, false)
+	check(game.paused, "新朝再次要求同款衣样时重新暂停一次")
+	game.fast_forward.pressed.emit()
+	game.fast_forward.pressed.emit()
+	game.grain = 15.0
+	var remaining: float = game.court_remaining
+	game._process(0.1)
+	check(game.time_speed == 1.0 and game.grain == 15.0 and game.court_remaining < remaining, "退出快进后恢复正常库存和倒计时")
 	game.sound.stop_all()
 	await create_timer(0.3).timeout
 	game.queue_free()

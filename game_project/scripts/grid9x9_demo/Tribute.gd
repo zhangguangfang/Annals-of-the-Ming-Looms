@@ -5,6 +5,8 @@ const Props := preload("res://scripts/grid9x9_demo/CityScenery.gd")
 const FONT := preload("res://assets/fonts/MingKai.tres")
 const DIRS := [Vector2i.DOWN,Vector2i.RIGHT,Vector2i.LEFT,Vector2i.UP]
 var pending := []
+var map_side := Resident.GRID_N
+var office := Vector2i(4, 1)
 var active := false
 var at_office := false
 var awarded := false
@@ -36,8 +38,9 @@ func plan(occupied: Dictionary) -> void:
 	cells.clear()
 	route.clear()
 	var start := Vector2i(-1,-1)
-	for c in [Vector2i(4,3),Vector2i(5,3),Vector2i(3,2),Vector2i(6,2),Vector2i(3,1),Vector2i(6,1),Vector2i(4,0),Vector2i(5,0)]:
-		if Resident.is_walkable_cell(c,occupied) and not occupied.get(c,{}).get("bridge",false):
+	for offset in [Vector2i(0,2),Vector2i(1,2),Vector2i(-1,1),Vector2i(2,1),Vector2i(-1,0),Vector2i(2,0),Vector2i(0,-1),Vector2i(1,-1)]:
+		var c: Vector2i = office + offset
+		if Resident.is_walkable_cell(c,occupied, map_side) and not occupied.get(c,{}).get("bridge",false):
 			start = c
 			break
 	if start.x < 0:
@@ -53,14 +56,14 @@ func plan(occupied: Dictionary) -> void:
 			if costs[c] < costs[current]:
 				current = c
 		open.erase(current)
-		var edge := current.x in [0,8] or current.y in [0,8]
-		var score := (100.0 if edge else 0.0) + current.y*2.0 - float(costs[current]) - absf(current.x-4.0)*0.35
+		var edge := current.x in [0,map_side-1] or current.y in [0,map_side-1]
+		var score := (100.0 if edge else 0.0) + current.y*2.0 - float(costs[current]) - absf(current.x-office.x)*0.35
 		if score>best and not occupied.get(current,{}).get("bridge",false):
 			best = score
 			last = current
 		for d in DIRS:
 			var n: Vector2i = current+d
-			if not Resident.can_step_between(current,n,occupied):
+			if not Resident.can_step_between(current,n,occupied, map_side):
 				continue
 			var cost := float(costs[current]) + (0.30 if occupied.has(n) else 1.0)
 			if cost < float(costs.get(n,INF)):
@@ -75,7 +78,7 @@ func plan(occupied: Dictionary) -> void:
 		last = parent[last]
 	cells.append(start)
 	for c in cells:
-		route.append(Resident.cell_to_world_xz(c))
+		route.append(Resident.cell_to_world_xz(c, map_side))
 	forward = (route[-1]-route[-2]).normalized()
 	side = Vector3.UP.cross(forward)
 	entry = route[-1]
@@ -142,7 +145,7 @@ func start_event(occupied: Dictionary) -> void:
 
 
 func grounded(point: Vector3, occupied: Dictionary) -> Vector3:
-	point.y = Resident.sample_ground_y(point,occupied)
+	point.y = Resident.sample_ground_y(point,occupied, map_side)
 	return point
 
 
@@ -158,7 +161,7 @@ func advance(dt: float,occupied: Dictionary) -> void:
 		if not active:
 			return
 	for i in range(1,cells.size()):
-		if not Resident.can_step_between(cells[i-1],cells[i],occupied):
+		if not Resident.can_step_between(cells[i-1],cells[i],occupied, map_side):
 			finish()
 			return
 	phase += dt

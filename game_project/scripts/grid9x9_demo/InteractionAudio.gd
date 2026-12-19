@@ -11,7 +11,7 @@ const CLIPS := [
 static func building(id: String) -> String:
 	match id:
 		"grain_field", "wheat_field": return "field"
-		"ramie_field", "cotton_field", "silkworm_house": return "leaves"
+		"ramie_field", "cotton_field", "silkworm_house", "mulberry_field": return "leaves"
 		"mill": return "mill"
 		"warehouse": return "warehouse"
 		"official_granary": return "grain"
@@ -32,7 +32,7 @@ static func button(b: BaseButton, game) -> String:
 	# 优先按控件身份判断，动态生成的按钮可用 sfx 元数据指定音色。
 	if b.has_meta("sfx"):
 		return String(b.get_meta("sfx"))
-	if b == game.speed_seal or b == game.era_forward:
+	if b == game.speed_seal or b == game.fast_forward or b == game.era_forward:
 		return "time"
 	if b == game.court_launcher or b == game.court_action_btn or b == game.court_fabric_btn:
 		return "decree"

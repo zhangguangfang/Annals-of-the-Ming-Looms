@@ -98,7 +98,7 @@ func limit(job: Dictionary) -> float:
 	if not job.result.is_court:
 		return float(job.get("order", job.result.order).remaining)
 	var left := float(game.ERAS[game.era_index].duration) - float(game.era_elapsed)
-	return left if job.result.is_fabric_order else minf(left, game.court_remaining)
+	return left if job.result.is_fabric_order or job.result.order.get("debug_order", false) else minf(left, game.court_remaining)
 
 
 # Event simulation. At each stage boundary the first eligible order in each
@@ -221,7 +221,7 @@ func has_founding_workshops() -> Dictionary:
 		if rec.origin != cell or rec.has("construction_remaining"):
 			continue
 		var bid := String(rec.get("id", ""))
-		if bid in ["grain_field", "wheat_field", "ramie_field", "cotton_field", "silkworm_house"]:
+		if bid in ["grain_field", "wheat_field", "ramie_field", "cotton_field", "silkworm_house", "mulberry_field"]:
 			found["farm"] = true
 		elif bid == "mill":
 			found["mill"] = true

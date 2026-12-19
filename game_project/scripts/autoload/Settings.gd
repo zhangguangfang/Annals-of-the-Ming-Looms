@@ -19,7 +19,7 @@ const DEFAULTS := {
 	"window_mode": "window",
 	"ui_scale": 1.0,
 	"quality_preset": 1,
-	"camera_max_zoom": 19.0,
+	"camera_max_zoom": 40.0,
 	"camera_move_speed": 1.0,
 	"camera_rotate_speed": 1.0,
 	"invert_zoom": false,
@@ -69,7 +69,7 @@ func load_settings() -> void:
 	data["quality_preset"] = clampi(int(data.get("quality_preset", 1)), 0, 2)
 	data["auto_save_interval"] = clampi(int(data.get("auto_save_interval", 1)), 0, 3)
 	data["ui_scale"] = clampf(float(data.get("ui_scale", 1.0)), 0.85, 1.1)
-	data["camera_max_zoom"] = clampf(float(data.get("camera_max_zoom", 19.0)), 14.0, 30.0)
+	data["camera_max_zoom"] = clampf(float(data.get("camera_max_zoom", 40.0)), 14.0, 40.0)
 	data["camera_move_speed"] = clampf(float(data.get("camera_move_speed", 1.0)), 0.4, 2.2)
 	data["camera_rotate_speed"] = clampf(float(data.get("camera_rotate_speed", 1.0)), 0.4, 2.2)
 

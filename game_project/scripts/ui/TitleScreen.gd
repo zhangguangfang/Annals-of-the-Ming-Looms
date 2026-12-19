@@ -28,7 +28,8 @@ const COL_BORDER := Color("b9a47c")
 const COL_IVORY := Color("faf4e6")
 
 const MENU_ITEMS := [
-	["new", "新游戏"],
+	["new", "新城　24×24"],
+	["classic", "经典　9×9"],
 	["load", "读取存档"],
 	["demo", "演示存档"],
 	["credits", "史料与制作"],
@@ -36,6 +37,7 @@ const MENU_ITEMS := [
 	["quit", "退出"],
 ]
 
+var _new_grid := 24
 var _font: Font
 var _title_font: FontVariation
 var _era_index := 0
@@ -318,7 +320,7 @@ func _build_scroll() -> void:
 	var colophon := _label("岁办织造 · 匠籍在册 · 三朝衣冠", 16, Color("cdbb95"))
 	colophon.position = Vector2(38, 862)
 	add_child(colophon)
-	var version := _label("大明织造录 · R1 试玩版", 15, Color("a99a7d"))
+	var version := _label("大明织造录 · V4 PRO", 15, Color("a99a7d"))
 	version.position = Vector2(1320, 862)
 	version.size = Vector2(240, 24)
 	version.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -475,7 +477,8 @@ func _on_menu_pressed(item_id: String) -> void:
 		return
 	_play_sfx("confirm")
 	match item_id:
-		"new":
+		"new", "classic":
+			_new_grid = 24 if item_id == "new" else 9
 			_play_intro_and_start_game()
 		"load":
 			_open_modal("load")
@@ -747,7 +750,7 @@ func _build_settings_modal() -> void:
 	)
 
 	_section_header("镜头")
-	_add_slider_row("镜头范围上限", "camera_max_zoom", 14.0, 30.0, 0.5, func(v: float) -> String: return "%.1f" % v)
+	_add_slider_row("镜头范围上限", "camera_max_zoom", 14.0, 40.0, 0.5, func(v: float) -> String: return "%.1f" % v)
 	_add_slider_row("镜头移动速度", "camera_move_speed", 0.4, 2.2, 0.05, func(v: float) -> String: return "%.2f×" % v)
 	_add_slider_row("镜头旋转速度", "camera_rotate_speed", 0.4, 2.2, 0.05, func(v: float) -> String: return "%.2f×" % v)
 	_add_toggle_row("反向缩放", "invert_zoom")
@@ -905,7 +908,7 @@ func _build_credits_modal() -> void:
 	_credits_section("素材与 AI 使用",
 		"3D 建筑与场景资产、2D 事件插画与主视觉、分层服饰与纹样、程序合成配乐与拟音均已登记来源；AI 辅助承担初稿与草稿，由队员完成形制核查、取舍与实机装配。详见随包《02_选题依据与真实出处表》《03_素材来源与授权凭证清单》《04_AI使用与现场人工修改记录》。")
 	_credits_section("版本",
-		"《大明织造录》R1 独立试玩版　·　Godot 4.7.2　·　2026 文脉新生 Hackathon\n三朝主视觉为本次现场新绘/新生成资产；主界面、设置、存档与史料入口为第一版实现。")
+		"《大明织造录》V4 PRO　·　Godot 4.7.2　·　2026 文脉新生 Hackathon\n三朝主视觉为本次现场新绘/新生成资产；主界面、设置、存档与史料入口为第一版实现。")
 	var back_btn := _make_button("返回", 19, true)
 	back_btn.pressed.connect(_close_modal)
 	_modal_footer.add_child(back_btn)
@@ -1191,7 +1194,7 @@ func _skip_all_intro() -> void:
 	_intro_layer.visible = false
 	SaveManager.set_pending_load({}, false)
 	SaveManager.skip_prologue_first_page = true
-	_go_to_scene("res://scenes/Grid9x9Demo.tscn", false)
+	_go_to_scene(SaveManager.scene_for_grid(_new_grid), false)
 
 
 func _start_story() -> void:
@@ -1218,7 +1221,7 @@ func _on_story_finished() -> void:
 		create_tween().tween_property(_music_player, "volume_db", -28.0, 0.35)
 	SaveManager.set_pending_load({}, false)
 	SaveManager.skip_prologue_first_page = true
-	_go_to_scene("res://scenes/Grid9x9Demo.tscn", false)
+	_go_to_scene(SaveManager.scene_for_grid(_new_grid), false)
 
 
 func _load_payload(payload: Dictionary, demo: bool) -> void:
@@ -1227,7 +1230,7 @@ func _load_payload(payload: Dictionary, demo: bool) -> void:
 	_modal_layer.visible = false
 	SaveManager.skip_prologue_first_page = false
 	SaveManager.set_pending_load(payload, demo)
-	_go_to_scene("res://scenes/Grid9x9Demo.tscn", false)
+	_go_to_scene(SaveManager.scene_for_grid(int(payload.get("state", {}).get("grid_size", 9))), false)
 
 
 func _go_to_scene(path: String, quit: bool) -> void:

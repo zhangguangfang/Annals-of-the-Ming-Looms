@@ -221,3 +221,6 @@ func write_demo_payload(demo_id: String, payload: Dictionary) -> bool:
 	file.store_string(JSON.stringify(payload, "\t"))
 	file.close()
 	return true
+
+func scene_for_grid(side: int) -> String:
+	return "res://scenes/Grid24x24.tscn" if side == 24 else "res://scenes/Grid9x9Demo.tscn"

@@ -30,6 +30,8 @@ var view_changed := false
 func setup(owner_game, hud: Control) -> void:
 	game = owner_game
 	add_child(scenery)
+	tribute.map_side = game.GRID_N
+	tribute.office = game.OFFICE_CELLS[0]
 	add_child(tribute)
 	button = Button.new()
 	# 资源底图上下有透明留白，对齐可见边框。
@@ -40,14 +42,15 @@ func setup(owner_game, hud: Control) -> void:
 	button.focus_mode = Control.FOCUS_NONE
 	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	button.add_theme_font_override("font",game.font_serif)
-	button.add_theme_font_size_override("font_size",16)
-	button.add_theme_color_override("font_color",Color("ffeec9"))
-	button.add_theme_color_override("font_hover_color",Color.WHITE)
-	button.add_theme_color_override("font_disabled_color",game.COL_INK)
-	button.add_theme_stylebox_override("disabled",game._style_box(game.COL_PAPER,Color("bb936a"),1,8,6,3))
-	for state in ["normal","hover","pressed"]:
-		button.add_theme_stylebox_override(state, game._style_box(Color("204e49ee") if state=="normal" else Color("803728"),Color("c49852"),1,8,6,3))
-	button.pressed.connect(toggle_view)
+	button.add_theme_font_size_override("font_size",18)
+	button.add_theme_color_override("font_color",game.COL_INK)
+	button.add_theme_color_override("font_hover_color",game.COL_TEAL)
+	button.add_theme_color_override("font_pressed_color",game.COL_IVORY)
+	button.add_theme_stylebox_override("normal",game._style_box(game.COL_PAPER,Color("bb936a"),1,8,6,3))
+	button.add_theme_stylebox_override("hover",game._style_box(game.COL_IVORY,game.COL_GOLD,1,8,6,3))
+	button.add_theme_stylebox_override("pressed",game._style_box(game.COL_TEAL,game.COL_GOLD,1,8,6,3))
+	button.pressed.connect(game.economy_panel.open)
+	button.gui_input.connect(_on_stage_input)
 	hud.add_child(button)
 	update_button()
 
@@ -159,25 +162,27 @@ func refresh() -> void:
 	update_button()
 
 
+func _on_stage_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT and event.pressed:
+		button.accept_event()
+		toggle_view()
+
+
 func update_button() -> void:
-	var note: String = STAGES[stage]
+	button.text = STAGES[stage]
+	var tip := "左键打开经营总览"
 	var target := ""
 	if tribute.active:
 		target = tribute.caption
 	elif preferred:
 		target = preferred.display_name + " · " + current.dye_label
 	if not target.is_empty():
-		note += "\n" + ("回城 · " if following else "近观 · ") + target
-	button.add_theme_font_size_override("font_size", 14 if not target.is_empty() else 18)
-	button.text = note
-	button.reset_size()
-	button.disabled = target.is_empty()
-	var tip := "经营兴旺时，街巷会迎来更多行人。"
+		tip += "\n右键回城" if following else "\n右键近观 · " + target
 	if preferred:
-		tip = "%s穿上了你裁的%s，%s。" % [preferred.display_name,current.form_label,current.pattern_label]
+		tip += "\n%s穿上了你裁的%s，%s。" % [preferred.display_name,current.form_label,current.pattern_label]
 		if not dye_market().is_empty():
 			tip += "\n%s走俏，排产补购同色染料每份加 %d 两，余 %d 季。" % [current.dye_label,fever,expires-game.season_count]
-	button.tooltip_text = tip if target.is_empty() else target + "\n" + tip
+	button.tooltip_text = tip
 
 
 func tick(dt: float) -> void:
